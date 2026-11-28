@@ -3743,10 +3743,10 @@ function renderProblems(){
   $('#pKpis').innerHTML=`<div class="kpi"><span>Problems</span><b>${PROBLEMS.length}</b></div><div class="kpi"><span>Published</span><b style="color:var(--ok)">${c('pub')}</b></div><div class="kpi"><span>Drafts</span><b>${c('draft')}</b></div><div class="kpi"><span>Archived</span><b style="color:var(--ink3)">${c('arch')}</b></div>`;
   $('#cP').textContent=PROBLEMS.length;
   $('#pTbl').innerHTML=`<thead><tr><th>Slug</th><th>Title</th><th>Placement</th><th>Difficulty</th><th>Status</th><th>Reference</th><th class="num">Solves</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.length?rows.map(p=>`<tr data-act="psel" data-v="${esc(p.id)}" class="${sel===p.id?'sel':''}" tabindex="0">
-    <td data-l="Slug" class="id">${esc(p.id)}</td><td data-l="Title"><b style="font-weight:500">${esc(p.t)}</b></td><td data-l="Placement" class="muted"><span class="plc">${(o=>`<span class="py-dot"></span><span class="mono" title="Stage ${o.stage}">${o.sec}.${String(o.pos).padStart(2,'0')}</span>`)(placeOf(p))}<span>${esc(p.s)}</span></span></td>
-    <td data-l="Difficulty"><span class="diff ${p.d}">${DN[p.d]}</span></td><td data-l="Status"><span class="pill ${STN[p.st][1]}">${STN[p.st][0]}</span></td>
+    <td data-l="Slug" class="id">${esc(p.id)}</td><td data-l="Title"><b style="font-weight:500">${esc(p.t)}</b></td><td data-l="Placement" class="muted"><span class="plc">${(o=>`<span class="py-dot"></span><span class="mono" title="Stage ${esc(o.stage)}">${esc(o.sec)}.${esc(String(o.pos).padStart(2,'0'))}</span>`)(placeOf(p))}<span>${esc(p.s)}</span></span></td>
+    <td data-l="Difficulty"><span class="diff ${esc(p.d)}">${DN[p.d]}</span></td><td data-l="Status"><span class="pill ${STN[p.st][1]}">${STN[p.st][0]}</span></td>
     <td data-l="Reference">${p.ref?`<span class="c-ok" style="display:inline-flex;gap:6px;align-items:center">${I('done','s')}Validated</span>`:'<span class="muted">Not run</span>'}</td>
-    <td data-l="Solves" class="num">${p.solves}</td>
+    <td data-l="Solves" class="num">${esc(p.solves)}</td>
     <td data-l=""><div class="rowacts"><button class="icon-btn" data-act="pv-row" data-v="${esc(p.id)}" aria-label="Preview" title="Preview">${I('eye','s')}</button><button class="icon-btn" data-act="dry" data-v="${esc(p.id)}" aria-label="Dry run" title="Dry run">${I('play','s')}</button><button class="icon-btn" data-act="psel" data-v="${esc(p.id)}" aria-label="Edit" title="Edit">${I('edit','s')}</button></div></td></tr>`).join(''):`<tr><td colspan="8" class="muted" style="height:72px">No problems match.</td></tr>`}</tbody>`;
 }
 function renderInspector(){
@@ -3756,7 +3756,7 @@ function renderInspector(){
   A.classList.add('has-insp');
   $('#insp').innerHTML=`<div class="insp-top"><span class="pill ${STN[p.st][1]}">${STN[p.st][0]}</span><button class="icon-btn" data-act="insp-close" aria-label="Close details">${I('x')}</button></div>
     <h2>${esc(p.t)}</h2><div class="id">${esc(p.id)}</div>
-    <div class="props"><div><span>Placement</span>${(o=>`Python · Stage ${o.stage} · ${esc(p.s)} · #${o.pos}`)(placeOf(p))}</div><div><span>Languages</span><span class="plc"><span class="py-dot"></span>Python</span></div><div><span>Difficulty</span><span class="diff ${p.d}">${DN[p.d]}</span></div><div><span>Reward</span><span class="xp">${I('star')}${XPV[p.d]} Stardust</span></div><div><span>Tests</span>${p.tests}</div><div><span>Solves</span>${p.solves}</div><div><span>Reference solution</span>${p.ref?'<span class="c-ok">Validated</span>':'Not run'}</div></div>
+    <div class="props"><div><span>Placement</span>${(o=>`Python · Stage ${esc(o.stage)} · ${esc(p.s)} · #${esc(o.pos)}`)(placeOf(p))}</div><div><span>Languages</span><span class="plc"><span class="py-dot"></span>Python</span></div><div><span>Difficulty</span><span class="diff ${esc(p.d)}">${DN[p.d]}</span></div><div><span>Reward</span><span class="xp">${I('star')}${XPV[p.d]} Stardust</span></div><div><span>Tests</span>${esc(p.tests)}</div><div><span>Solves</span>${esc(p.solves)}</div><div><span>Reference solution</span>${p.ref?'<span class="c-ok">Validated</span>':'Not run'}</div></div>
     <h3>Status</h3>
     <div class="seg" role="group" aria-label="Status">${['draft','pub','arch'].map(k=>`<button data-act="pset" data-v="${k}" aria-pressed="${p.st===k}">${STN[k][0]}</button>`).join('')}</div>
     ${!p.ref&&p.st!=='pub'?'<p class="note" style="margin-top:10px">Run the reference solution before publishing.</p>':''}
@@ -3902,9 +3902,9 @@ function renderEd(){
       <div class="ed-row2"><label class="fl"><span>Title</span><input class="fin" data-ed="title" value="${esc(ED.title)}" placeholder="Sum of even numbers"></label>
       <label class="fl"><span>Slug <em>used in the URL</em></span><input class="fin mono" data-ed="slug" value="${esc(ED.slug)}" placeholder="sum-of-evens"></label></div>
       <div class="ed-row4">
-        <label class="fl"><span>Stage</span><select class="fin" data-ed="stage">${CURR_STAGES.map(s=>`<option value="${s.n}" ${s.n===ED.stage?'selected':''}>Stage ${s.n} · ${s.name}</option>`).join('')}</select></label>
-        <label class="fl"><span>Sector</span><select class="fin" data-ed="sec">${g.secs.map(s=>`<option value="${s.n}" ${s.n===ED.sec?'selected':''}>${s.n} · ${esc(s.name)}</option>`).join('')}</select></label>
-        <label class="fl"><span>Position</span><input class="fin" type="number" min="1" data-ed="pos" value="${+ED.pos}"></label>
+        <label class="fl"><span>Stage</span><select class="fin" data-ed="stage">${CURR_STAGES.map(s=>`<option value="${esc(s.n)}" ${s.n===ED.stage?'selected':''}>Stage ${esc(s.n)} · ${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="fl"><span>Sector</span><select class="fin" data-ed="sec">${g.secs.map(s=>`<option value="${esc(s.n)}" ${s.n===ED.sec?'selected':''}>${esc(s.n)} · ${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="fl"><span>Position</span><input class="fin" type="number" min="1" data-ed="pos" value="${esc(ED.pos)}"></label>
         <div class="fl"><span>Difficulty</span><div class="seg ed-seg" role="group" aria-label="Difficulty">${['e','m','h'].map(d=>`<button data-act="ed-diff" data-v="${d}" aria-pressed="${ED.d===d}"><span class="diff ${d}">${DN[d]}</span></button>`).join('')}</div></div>
       </div>
       <p class="ed-hint">${I('star','s')} Worth <b>${XPV[ED.d]} Stardust</b>. Each hint revealed before solving takes 25% off.</p>
@@ -3949,7 +3949,7 @@ function renderEd(){
       ${ED.st==='pub'?'<p class="note">Old submissions keep their results; changes apply to new ones.</p>':''}
     </section>
     <section class="ed-card ed-where"><h2>Learners will find it in</h2>
-      <div class="ed-path"><span class="py-dot"></span>Python<i>›</i>Stage ${+ED.stage} · ${CURR_STAGES[ED.stage-1].name}<i>›</i>${esc((g.secs.find(s=>s.n===ED.sec)||{}).name||'')}<i>›</i><span class="mono">${esc(ED.sec)}.${String(ED.pos).padStart(2,'0')}</span></div>
+      <div class="ed-path"><span class="py-dot"></span>Python<i>›</i>Stage ${esc(ED.stage)} · ${esc(CURR_STAGES[ED.stage-1].name)}<i>›</i>${esc((g.secs.find(s=>s.n===ED.sec)||{}).name||'')}<i>›</i><span class="mono">${esc(ED.sec)}.${esc(String(ED.pos).padStart(2,'0'))}</span></div>
       ${ED.stage>1?'<p class="note">This stage is still a draft, so learners will not see it yet.</p>':''}
     </section>
    </aside>
@@ -4018,9 +4018,9 @@ function renderPv(){
     <span class="pv-acts"><button class="btn btn-secondary btn-sm" data-act="pv-dry" ${ED.code.py.ref.trim()&&!PV.running?'':'disabled'}>${I('play','s')}${PV.running?'Running…':'Dry run reference'}</button><button class="btn btn-quiet btn-sm" data-act="pv-close">${I('chev-l','s')}Back to editor</button></span></div>
   <div class="pv-body">
     <section class="pane prob pv-prob">
-      <div class="pv-crumb"><span class="py-dot"></span>Python › Stage ${+ED.stage} · ${esc(g.name)} › ${esc(sc.name)}</div>
+      <div class="pv-crumb"><span class="py-dot"></span>Python › Stage ${esc(ED.stage)} · ${esc(g.name)} › ${esc(sc.name)}</div>
       <h1>${esc(ED.title)||'Untitled problem'}</h1>
-      <div class="meta"><span class="diff ${esc(ED.d)}">${DN[ED.d]}</span><span class="xp">${I('star')}${rw(rev)} Stardust</span><span class="note">${esc(sc.name)} · Mission ${String(ED.pos).padStart(2,'0')}</span></div>
+      <div class="meta"><span class="diff ${esc(ED.d)}">${DN[ED.d]}</span><span class="xp">${I('star')}${rw(rev)} Stardust</span><span class="note">${esc(sc.name)} · Mission ${esc(String(ED.pos).padStart(2,'0'))}</span></div>
       ${ED.statement.trim()?mdLite(ED.statement):'<p class="muted">No statement yet.</p>'}
       <h2>Tests</h2>
       ${T.length?`<table class="ttable"><thead><tr><th>Input</th><th>Expected</th><th>What it checks</th></tr></thead><tbody>${T.map(r=>{let a=r[0];try{if(Array.isArray(JSON.parse(r[0])))a=r[0].trim().slice(1,-1).trim()}catch(_){};return `<tr><td class="mono">${esc(a)}</td><td class="mono">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No tests yet.</p>'}
@@ -4414,7 +4414,7 @@ document.addEventListener('click',e=>{
     case 'ed-new': edOpen(null,v); break;
     case 'ed-open': edOpen(v); break;
     case 'ed-back': aview('problems'); break;
-    case 'ed-diff': ED.d=v; renderEd(); break;
+    case 'ed-diff': ED.d=({e:'e',m:'m',h:'h'})[v]||'e'; renderEd(); break;
     case 'ed-tadd': ED.tests.push(['','','']); ED.validated=false; ED.runs=null; renderEd(); break;
     case 'ed-tdel': if(ED.tests.length>1){ ED.tests.splice(+v,1); ED.validated=false; ED.runs=null; renderEd(); } break;
     case 'ed-hadd': if(ED.hints.length<3){ ED.hints.push(''); renderEd(); } break;
