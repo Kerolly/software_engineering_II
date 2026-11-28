@@ -1,162 +1,240 @@
-# SE2 (OrbitPy Proposal) Design System & Style Guide
+# Kodeling design system and style guide
 
-> **Status:** Proposed (SCRUM-10). Single source of truth for the DaisyUI theme and UI screens.  
-> **Product Name:** `SE2` placeholder in code (proposed brand name: **OrbitPy**, pending SCRUM-14 decision; team TTVZ)  
-> **UI Language:** English  
-> **Layout Priority:** Desktop-first (optimized for split-pane code editing, responsive down to tablet/mobile)  
-> **Default Theme:** `se2-dark` (with `se2-light` toggle supported)
+> **Status:** proposed (SCRUM-10). The single source of truth for the DaisyUI theme and the UI screens.
+> **Product name:** Kodeling (SCRUM-235). Code still uses the `SE2` placeholder until SCRUM-14 is closed; only the theme ids use the new name.
+> **UI language:** English. **Default theme:** `kodeling-dark`, with `kodeling-light` as the alternative.
+> **Layout:** desktop first (split-pane editor), fully responsive down to 360px.
+
+Everything in this guide is visible in the prototype and in the screenshots:
+
+| What | Where |
+| --- | --- |
+| Interactive prototype (every screen, both themes, mobile) | [prototype/](prototype/), online at https://claude.ai/artifact/5J7wueCKqmtqzN1NTv5K2f |
+| Screenshots (desktop, mobile, light) | [screens/](screens/) |
+| Tokens per theme, with usage notes | [design-system/tokens.json](design-system/tokens.json) |
+| Ready-to-import Tailwind v4 + DaisyUI v5 theme | [design-system/kodeling-theme.css](design-system/kodeling-theme.css) |
+| Brand book, components, product data | [design-system/](design-system/) |
+| Logo, planets, mission patches (SVG) | [assets/](assets/) |
 
 ---
 
-## 1. Brand Identity & Space Vocabulary
+## 1. Principles
 
-OrbitPy (proposed brand identity for SE2, SCRUM-14) turns beginner Python practice into space missions. Every domain concept maps consistently across the UI:
+- **Calm, not glowing.** No neon, no glow, no blue-to-purple gradients. Depth comes from a lit top edge on cards and recessed wells, not from shadows or light effects.
+- **Refined, not copied.** Large confident titles with tight tracking, plenty of air, one accent colour.
+- **Space is the story, not the decoration.** The theme lives in the words and in a few real objects (planets, patches, the star map), never in clip-art or emoji.
+- **Everything needed to solve is at hand.** Quiet, fast screens a learner can stay in for hours.
 
-| Domain Concept | Space Term | Icon / Visual Cue |
+## 2. Vocabulary
+
+| Concept | Word in the UI | Visual |
 | --- | --- | --- |
-| **Platform** | **OrbitPy** (SE2 proposal) | Stylized orbital ring around a Python-inspired dual-node planet |
-| **Problem** | **Mission** | Rocket / waypoint marker (`Easy`, `Medium`, `Hard`) |
-| **Topic** | **Sector** | Constellation / sector badge (e.g., *Sector 01: Variables & Conditions*) |
-| **XP** | **Stardust** | Four-point sparkling star (`#FBBF24`) |
-| **Daily Streak** | **Days in Orbit** | Orbital flame / satellite loop (`#FB923C`) |
-| **Streak Freeze** | **Cryo Shield** | Cyan ice-crystal shield (`#38BDF8`), unlocked at the configured shield unlock level |
+| Problem | **Mission** | Number `sector.position` in mono, e.g. `02.02` |
+| Topic | **Sector** | One planet per sector |
+| Group of sectors | **Stage** | `STAGE 1` overline |
+| XP | **Stardust** | Four-point star, `accent` |
+| Daily streak | **Days in orbit** | Flame, `flame` |
+| Streak freeze | **Cryo Shield** | Shield |
+| Badge | **Mission patch** | Embroidered patch, `KD-01` … `KD-06` |
+| Daily problem | **Daily transmission** | Calendar |
+| Sector finished | **Mission Complete** | Patch KD-06 |
+| Sector page | **Map** | Missions on a route |
 
----
+Short, concrete sentences that say what happens next ("1 more Easy mission to unlock Medium."). No exclamation marks except on Mission Complete.
 
-## 2. Color Palette & DaisyUI Theme Tokens
+## 3. Colour
 
-Designed around a deep-space navy canvas with high-contrast text (**WCAG AA compliant**, ≥ 4.5:1 for normal text across both themes) and crisp semantic status colors for all submission and per-test verdicts.
+### DaisyUI themes
 
-### DaisyUI Configuration (`se2-dark` & `se2-light`)
+The full theme is in [kodeling-theme.css](design-system/kodeling-theme.css). The main slots:
 
-| Token | `se2-dark` (Default) | `se2-light` | Usage |
+| Token | `kodeling-dark` (default) | `kodeling-light` | Usage |
 | --- | --- | --- | --- |
-| `base-100` | `#0B0F19` (Deep Space) | `#F8FAFC` (Starlight White) | Main page background |
-| `base-200` | `#131A2B` (Orbital Hull) | `#F1F5F9` (Lunar Mist) | Cards, problem statement panel, sidebar |
-| `base-300` | `#1E293B` (Slate Panel) | `#E2E8F0` (Border Slate) | Borders, dividers, table headers, input borders |
-| `base-content` | `#F1F5F9` (Crisp Starlight) | `#0F172A` (Midnight Ink) | Primary body text and headings |
-| `neutral` | `#1E293B` | `#334155` | Secondary buttons, badges, `INTERNAL_ERROR` / `NOT_EXECUTED` containers |
-| `neutral-content` | `#94A3B8` | `#F8FAFC` | Muted labels, timestamps, metadata, unexecuted test rows |
-| `primary` | `#38BDF8` (Nebula Cyan) | `#0369A1` (Deep Ocean Blue) | Primary CTAs (**Submit**, **Start Mission**, active nav) |
-| `primary-content` | `#082F49` | `#FFFFFF` | Text on primary buttons |
-| `secondary` | `#818CF8` (Cosmic Indigo) | `#4F46E5` (Royal Indigo) | Ranks, level progress bars, sector highlights |
-| `secondary-content` | `#0F172A` | `#FFFFFF` | Text on secondary elements |
-| `accent` | `#FBBF24` (Stardust Gold) | `#B45309` (Deep Amber) | XP / Stardust counters, unlocked badges, streak highlights |
-| `accent-content` | `#1C1917` | `#FFFFFF` | Text on accent badges |
-| `info` | `#38BDF8` | `#0369A1` | Informational banners, Cryo Shield (Streak Freeze) |
-| `success` | `#34D399` (Telemetry Green) | `#047857` (Deep Emerald) | `ACCEPTED` verdict, `PASS` test rows, solved checkmarks |
-| `warning` | `#FBBF24` (Solar Flare) | `#B45309` | Hint XP penalty warnings, `PENDING` / `RUNNING` states |
-| `error` | `#F87171` (Supernova Coral) | `#DC2626` (Crimson) | `WRONG_ANSWER`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED`, `COMPILE_ERROR`, `FAIL` rows |
+| `base-100` | `#0A0E18` | `#F6F8FC` | Page background |
+| `base-200` | `#101726` | `#FFFFFF` | Cards, panels, the problem statement |
+| `base-300` | `#161F31` | `#F3F6FB` | Hover, raised rows, table headers |
+| `base-content` | `#EDF2F9` | `#0B0F19` | Primary text |
+| `neutral` | `#1A2437` | `#EBF0F7` | Chips, tags, empty bars, secondary fills |
+| `neutral-content` | `#EDF2F9` | `#0B0F19` | Text **on** `neutral` only |
+| `primary` | `#38BDF8` | `#0270AE` | Brand cyan: Submit, main actions, progress, active tab, links |
+| `primary-content` | `#0B0F19` | `#FFFFFF` | Text on `primary` |
+| `secondary` | `#8B95FA` | `#4F46E5` | Rank pill, rank progress |
+| `accent` | `#F5B83D` | `#9B5C00` | Stardust values and icon |
+| `info` | `#38BDF8` | `#0270AE` | Informational banners, Cryo Shield |
+| `success` | `#34D399` | `#057B55` | `ACCEPTED`, `PASSED`, solved, Easy |
+| `warning` | `#F59E0B` | `#A65500` | `PENDING` / `RUNNING`, Medium, unlock messages, hint cost |
+| `error` | `#F87171` | `#CD2B2B` | Failing verdicts, Hard, validation errors |
 
-### Verdict & Per-Test Status Mapping (`api-conventions.md`)
+Each `*-content` token is `#0B0F19` in the dark theme and `#FFFFFF` in the light theme.
 
-| Status | Theme Token / Color | Visual Treatment |
+### Extra tokens (Tailwind classes)
+
+DaisyUI has no slot for these, so the theme file adds them as Tailwind colours:
+
+| Class | Dark | Light | Usage |
+| --- | --- | --- | --- |
+| `text-muted` | `#9FB0C8` | `#4A5A70` | Secondary text, descriptions, nav links |
+| `text-subtle` | `#7D8EA6` | `#5E6D82` | Captions, timestamps, metadata, the footer, `NOT_EXECUTED` rows, editor line numbers |
+| `border-line` / `border-line-strong` | `#1D2940` / `#2B3A55` | 8% / 15% ink | Hairlines, card edges / inputs, selected outlines |
+| `bg-well` | `#0B111E` | `#F2F5F9` | Recessed areas inside cards: inputs, detail panels |
+| `bg-code` | `#0C1220` | `#FBFCFE` | Editor background |
+| `text-flame` | `#FB923C` | `#E8590C` | Streak icon (icons only) |
+| `bg-band`, `text-band-content`, `text-band-muted` | `#111A2E`, `#EEF2F8`, `#9CB3CC` | same | Hero bands (Mission Control, profile, Map, Mission Complete). They stay navy in both themes, so content on them uses the dark values. |
+
+Muted text never uses `neutral-content`: that token is only for text on `neutral` fills.
+
+### Contrast
+
+Each value below is the **lowest** ratio over `base-100`, `base-200`, `base-300` and `neutral`, so it holds on every page, card, hover row and chip. Everything used as text passes WCAG AA (4.5:1).
+
+| Text | Dark | Light |
 | --- | --- | --- |
-| `ACCEPTED` / `PASS` | `success` (`#34D399` dark / `#047857` light) | Solid/tinted badge + check icon |
-| `PENDING` / `RUNNING` | `warning` (`#FBBF24` dark / `#B45309` light) | Subtle pulse indicator while grading |
-| `WRONG_ANSWER` / `FAIL` | `error` (`#F87171` dark / `#DC2626` light) | Diff view (expected vs. actual output) |
-| `TIME_LIMIT_EXCEEDED` | `error` (`#F87171` dark / `#DC2626` light) | Clock badge + timeout message |
-| `RUNTIME_ERROR` | `error` (`#F87171` dark / `#DC2626` light) | Traceback panel with `error` border |
-| `COMPILE_ERROR` | `error` (`#F87171` dark / `#DC2626` light) | Syntax/compiler diagnostic banner before test execution |
-| `INTERNAL_ERROR` | `neutral` / `info` (`#94A3B8` dark / `#334155` light) | Neutral *"System error — please try again"* banner with retry action (non-penalizing) |
-| `NOT_EXECUTED` (per-test) | `base-300` + `neutral-content` (`#94A3B8` dark / `#475569` light) | Greyed-out test row when execution halts early (e.g., on `COMPILE_ERROR`) |
+| `base-content` | 13.8 | 16.7 |
+| `text-muted` | 7.0 | 6.1 |
+| `text-subtle` | 4.7 | 4.6 |
+| `primary` | 7.3 | 4.7 |
+| `secondary` | 5.8 | 5.5 |
+| `accent` | 8.7 | 4.7 |
+| `success` | 8.1 | 4.6 |
+| `warning` | 7.2 | 4.7 |
+| `error` | 5.6 | 4.6 |
 
----
+| Pair | Dark | Light |
+| --- | --- | --- |
+| `primary-content` on `primary` (Submit) | 8.9 | 5.3 |
+| `secondary-content` on `secondary` | 7.1 | 6.3 |
+| `accent-content` on `accent` | 10.8 | 5.4 |
+| `success-content` on `success` | 10.0 | 5.3 |
+| `warning-content` on `warning` | 8.9 | 5.4 |
+| `error-content` on `error` | 6.9 | 5.3 |
+| `neutral-content` on `neutral` | 13.8 | 16.7 |
+| `band-content` / `band-muted` on `band` | 15.4 / 8.0 | same |
+| Line numbers / comments on `code` | 5.6 / 4.7 | 5.1 / 4.6 |
 
-## 3. Typography & Spacing Scale
+`flame` is used only for icons (3:1 needed): 6.9 dark, 3.1 light.
 
-### Font Families (Self-Hosted)
-- **Self-Hosting Policy:** Fonts are bundled locally via npm (`@fontsource/inter` and `@fontsource/jetbrains-mono`) rather than loaded from external CDNs (such as Google Fonts) to avoid third-party IP leaks and keep the Content Security Policy (`CSP`) strict.
-- **UI & Headings (`font-sans`):** `Inter`, system-ui, -apple-system, sans-serif
-- **Code Editor, Test Inputs/Outputs & Badges (`font-mono`):** `JetBrains Mono`, `Fira Code`, monospace
+### Verdict and test statuses
 
-### Type Scale
-- **Page Title (`h1`):** `1.75rem` (28px), `font-bold`, `tracking-tight`
-- **Section / Sector Title (`h2`):** `1.25rem` (20px), `font-semibold`
-- **Card / Problem Title (`h3`):** `1.0625rem` (17px), `font-semibold`
-- **Body / Problem Statement:** `0.9375rem` (15px), `leading-relaxed` (`1.65`)
-- **Code Editor & Test Tables:** `0.875rem` (14px), `font-mono`, `leading-normal` (`1.5`)
-- **Micro Labels / Metadata:** `0.75rem` (12px), `font-medium`, `uppercase tracking-wider`
+Statuses are the ones in [api-conventions.md](../api-conventions.md).
 
-### Spacing & Radii
-- **Base Grid Unit:** `4px` (`0.25rem`). Standard card padding: `20px` (`p-5`), section gap: `24px` (`gap-6`), split-pane gap: `12px` (`gap-3`).
-- **Border Radius:** Cards `12px` (`rounded-xl`), Buttons & Inputs `8px` (`rounded-lg`), Status Pills/Badges `9999px` (`rounded-full`).
+| Status | Colour | Treatment |
+| --- | --- | --- |
+| `ACCEPTED`, per-test `PASSED` | `success` | Check icon; the verdict card shows "Accepted" and the Stardust earned |
+| `PENDING`, `RUNNING` | `warning` | Spinner; "Checked again on the server" while grading |
+| `WRONG_ANSWER` | `error` | Expected vs. returned value, per test |
+| `RUNTIME_ERROR` | `error` | Traceback in the console tab; a memory limit shows its `error.type` |
+| `TIME_LIMIT_EXCEEDED` | `error` | Clock icon and the limit that was hit |
+| `COMPILE_ERROR` | `error` | Syntax error banner above the tests; tests show as `NOT_EXECUTED` |
+| `INTERNAL_ERROR` | `info` on `neutral` | "Something went wrong on our side. Try again." with a retry; never counts against the learner |
+| per-test `NOT_EXECUTED` | `text-subtle` on `base-300` | Greyed row with "Not run" |
 
----
+Difficulty is never shown by colour alone: always a dot plus the word (Easy, Medium, Hard).
 
-## 4. Core UI Components
+## 4. Typography
 
-### Header & Footer
-- **Top Navbar (`h-16`, `bg-base-200/80 backdrop-blur border-b border-base-300`):**
-  - **Left:** Platform logo + primary nav links (`Missions`, `Profile`, and `Admin` visible only for `ADMIN` role).
-  - **Right:** Compact telemetry pills: **Days in Orbit** (`🔥 5d` + Cryo Shield icon when active), **Stardust** (`✦ 120 XP`), **Rank Badge** (`Navigator · Lvl 3`), theme toggle, and user avatar dropdown (`Profile`, `Sign out`).
-- **Footer (`border-t border-base-300 bg-base-200/40 text-xs text-neutral-content`):**
-  - Left: `SE2 · Python Mission Control` · Right: `Team TTVZ · Software Engineering II` + quick status indicator.
+- **Geist** for the whole interface and **Geist Mono** for code, mission numbers and overlines.
+- Self-hosted from npm: `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` (OFL-1.1), imported once in `main.tsx`. No request goes to a third-party font CDN, and the CSP stays strict.
+- Numbers in tables and stats use `tabular-nums`.
 
-### Buttons
-- **Primary (`btn btn-primary`):** Solid Nebula Cyan (`#38BDF8` in `se2-dark`, `#0369A1` in `se2-light`) — used for **Submit** and main CTAs.
-- **Secondary / Run (`btn btn-outline border-base-300 hover:border-primary`):** Used for **Run** (local Pyodide check) so it is clearly distinct from **Submit** (scored server grading).
-- **Ghost (`btn btn-ghost btn-sm`):** Reset starter code, reveal hint, table actions.
-- **Danger (`btn btn-error btn-outline`):** Block user, archive mission.
+| Style | Size / line height | Weight | Tracking | Use |
+| --- | --- | --- | --- | --- |
+| Display | 80px / 1.02 (42px on phones) | 600 | −0.045em | Landing hero only |
+| Page title | 48px / 1.08 | 600 | −0.045em | One per screen |
+| Section title | 24px / 1.2 | 600 | −0.03em | Panel headings, Mission Complete |
+| Stat number | 30px / 1.15 | 600 | −0.04em | Stardust, Solved, Days in orbit |
+| Card title | 15px / 1.1 | 600 | −0.01em | Card headings |
+| Body | 16px / 1.55 | 400 | 0 | Default text, statements |
+| Mission title | 15px | 500 | 0 | Mission names in lists |
+| Body small | 14px / 1.55 | 400 | 0 | Hints, secondary text |
+| Label | 13px | 500 | 0 | Tags, pills, tabs, difficulty |
+| Caption | 12.5px | 400 | 0 | Meta lines, chart axes |
+| Code | 14px / 1.6, mono | 400 | 0 | Editor, test inputs |
+| Overline | 11px, mono, uppercase | 500 | 0.06em | `STAGE 1`, `KD-01`, `SECTOR 02` |
 
-### Cards & Forms
-- **Mission Card (`bg-base-200 border border-base-300 rounded-xl p-4 hover:border-primary/50 transition`):**
-  - Displays mission order number (`01`), title, difficulty pill (`Easy` green, `Medium` amber, `Hard` red), Stardust reward (`+XP` from mission config), and status icon (`Solved`, `In Progress`, `Not Started`, or `Locked`).
-- **Locked Mission State:** Card stays visible at `opacity-65` with a lock icon and explicit unlock requirement badge (derived from sector unlock rules).
-- **Form Controls (`input input-bordered bg-base-100 border-base-300 focus:border-primary`):** Consistent 40px height, clear inline validation error messages in `text-error text-xs`.
+## 5. Space, shape and motion
 
-### Code Editor Panel (CodeMirror 6)
-- **Container:** Full-height split-pane card (`bg-base-100 border border-base-300 rounded-xl overflow-hidden`).
-- **Editor Top Toolbar (`h-11 bg-base-200 px-4 border-b border-base-300`):** Language pill (`Python 3.12 · Pyodide Ready`), font size controls, and `Reset Code` button.
-- **Editor Surface:** CodeMirror 6 mapped to `base-100` (`#0B0F19`), subtle active line highlight (`#131A2B`), high-contrast line numbers (`#94A3B8` in `se2-dark` for ≥ 7:1 contrast; `#475569` in `se2-light`), matching bracket highlight in `#38BDF8`.
-- **Bottom Action Bar:** Left shows runtime status (`Browser ready` / `Grading on server...`); Right holds **Run** (local test) and **Submit** (scored).
+- **Spacing:** 4px grid. Tiles 16px padding, cards 24px, hero bands 32px; 12px between cards in a row, 48px between page blocks.
+- **Radii are concentric:** chips 6px (`--radius-selector`), buttons, inputs and anything inside a card 8px (`--radius-field`), cards 14px (`--radius-box`), hero bands 16px. Avatars and progress bars are round.
+- **Card edge:** a 1px gradient border, brighter on top (white 11%) than at the bottom (4%). On hover the edge brightens; the card does not move.
+- **Motion:** one curve, `cubic-bezier(.22, 1, .36, 1)`, 200–500 ms. Progress bars grow from zero, panels fade in and rise 6px. Nothing bounces or loops, except a soft pulse on "today". Everything respects `prefers-reduced-motion`.
 
-### Star-Map Activity Grid (Profile)
-- **Layout:** 26-week (6-month) contribution grid (`7 rows × 26 columns`, `12px × 12px` rounded-sm cells with `3px` gap), styled like a deep-space star chart.
-- **Intensity Scale (Accepted Submissions per Day):**
-  - `0 missions`: `#131A2B` (`border border-base-300/60`) — empty space
-  - `1 mission`: `#0C4A6E` — dim star
-  - `2 missions`: `#0369A1` — bright star
-  - `3+ missions`: `#38BDF8` with subtle outer glow (`0 0 6px rgba(56,189,248,0.5)`) — pulsar
-- **Tooltip on Hover:** `Nov 16, 2026 · 3 missions completed (+40 Stardust)`.
+## 6. Components
 
----
+The full list, with the tokens each one uses, is in [components.md](design-system/components.md). The ones every screen relies on:
 
-## 5. Gamification Visual System
+- **Navbar** (64px, `base-100` at 80% with blur, `border-line`). Left: the logo, then Mission Control, Map (a menu of sectors), Leaderboard, Profile, and Admin for admins. Right: Search (⌘K / Ctrl K command palette), a telemetry capsule (flame + days in orbit, star + Stardust, no emoji), the theme toggle, and the avatar menu. On phones the links move into the avatar menu.
+- **Buttons:**
+  - **Primary** (`btn-primary`) for the one main action of a view, for example Submit;
+  - **Secondary** for Run, which must look clearly different from Submit;
+  - **Quiet** (`btn-ghost`) for Reset, Cancel and Save draft;
+  - **Danger** (`btn-error`) only to confirm a destructive action such as Block account.
+  - Buttons are 44px (36px small) with 8px radius.
+- **Pills:** 22–24px, `radius-selector`, soft fill and strong text: `success` Published / Solved / Active, `error` Blocked / Archived, neutral Draft / To do, `primary` Up next / Attempted.
+- **Mission row:** a status icon, the number in mono, the title, tags, then difficulty, Stardust and a bookmark. Locked rows stay visible at reduced opacity with the unlock rule ("1 more Easy mission to unlock").
+- **Workspace:** a split pane with the statement (Description, Submissions, Notes tabs, the examples, the visible tests and the hints) and the editor. Above the editor: the file tab, a language picker (Python 3.12; JavaScript and C++ shown as "Coming later") and Reset. Below it: a results drawer with per-test rows and a console. Run executes in the browser; Submit is graded on the server.
+- **Code editor:** CodeMirror 6 in the prototype, on `bg-code`, with mono 14px / 1.75, `text-subtle` line numbers, a 2px `primary` caret, a soft active-line fill and a `primary` bracket match.
+- **Hints:** up to three, revealed in order. Each one asks first: "This mission will award 7.5 Stardust instead of 10."
+- **Mission Complete:** a compact dialog on `band` with no scrollbar. It shows the check, the Stardust earned, the rank bar, the new patch, the streak and any unlock, then "Next mission" and "Back to the map".
+- **Forms (admin):** 38px fields on `bg-well` with a `border-line` edge. Focus shows a `primary` edge and a 3px soft ring. Invalid JSON shows an `error` edge while typing.
 
-### Ranks & Dynamic Settings
-- **Configuration Source:** All numeric gamification parameters—including level XP thresholds, hint XP penalty percentages, and streak freeze unlock levels—are administrator-configurable settings (see `gamification.md` and `admin-panel.md`). The frontend reads these values dynamically from the settings/profile API rather than hardcoding them in UI components.
-- **Visual Rank Progression (Emblem Accents):**
+## 7. Gamification visuals
 
-| Level | Rank Title | Emblem Accent | Visual Cue |
-| --- | --- | --- | --- |
-| **1** | Cadet | Slate (`#94A3B8`) | Single-chevron cadet insignia |
-| **2** | Pilot | Sky (`#38BDF8`) | Dual-wing orbital chevron |
-| **3** | Navigator | Teal (`#2DD4BF`) | Compass star + **Cryo Shield** status indicator (when unlocked per admin config) |
-| **4** | Engineer | Indigo (`#818CF8`) | Hexagonal reactor emblem |
-| **5** | Captain | Violet (`#C084FC`) | Command ring crest |
-| **6** | Commander | Gold (`#FBBF24`) | Full supernova laurel emblem |
+The numbers (Stardust per difficulty, rank thresholds, unlocks, hint cost, patch thresholds) are **admin settings**. The UI reads them from the API and never hard-codes them; see [gamification.md](gamification.md) and [admin-panel.md](admin-panel.md). The defaults are listed in [data.md](design-system/data.md).
 
-### Badges (MVP Set of 6)
-All badge criteria and labels follow `gamification.md`:
-1. **First Launch** — *Complete your first accepted mission* (`SOLVED_COUNT >= 1`)
-2. **Cadet Training** — *Solve 10 Easy missions* (`SOLVED_EASY >= 10`)
-3. **In Orbit** — *Maintain a 7-day streak* (`STREAK >= 7`)
-4. **Sharpshooter** — *Solve 5 missions on the first attempt without hints* (`FIRST_TRY_SOLVED >= 5`)
-5. **Beyond the Belt** — *Solve your first Medium mission* (`SOLVED_MEDIUM >= 1`)
-6. **Mission Complete** — *Complete every mission in a sector* (`TOPIC_COMPLETED >= 1`)
+- **Ranks:**
+  - six levels, Cadet → Pilot → Navigator → Engineer → Captain → Commander;
+  - the current rank shows as a `secondary` pill ("Navigator · Level 3");
+  - the next rank shows as a thin progress bar with "60 Stardust to go".
+- **Mission patches:**
+  - the six badges from `gamification.md` (First Launch, Cadet Training, In Orbit, Sharpshooter, Beyond the Belt, Mission Complete) are drawn as embroidered patches, each with its own shape and scene;
+  - earned patches are in full colour with the date;
+  - the others are greyscale at 60% with a lock and a progress bar ("9 / 10");
+  - on hover a patch tilts −4°;
+  - SVGs are in [assets/patches/](assets/patches/).
+- **Planets:**
+  - one per sector, drawn as SVG with a surface texture, a terminator shadow and a rim light;
+  - below 64px they switch to a simpler surface, so they stay sharp;
+  - locked planets are shown in greyscale.
+- **Star map (profile):**
+  - one star per day for 12 or 26 weeks, with fixed row heights;
+  - a star is brighter with more accepted solutions that day, without glow;
+  - selecting a day shows what was solved;
+  - today has a soft ring.
+- **Days in orbit:**
+  - the current streak, the best streak, the last 7 days as checks, and a 4-week strip;
+  - the Cryo Shield shows as "Cryo Shield ready" once unlocked.
 
-*Visual states:* **Unlocked** badges render in full color with a `border-accent/60` glow and unlock date; **Locked** badges render in monochrome silhouette (`opacity-45`) with progress bar (e.g., `7 / 10 Easy`).
+## 8. Logo and language mark
 
----
+- **Logo:**
+  - four dots growing from left to right (`#1E3448`, `#2A5A8A`, `#3B8FD4`, `#38BDF8` in dark) above "Kodeling" in Geist 700;
+  - on hover the dots rise one after another;
+  - files are in [assets/logo/](assets/logo/).
+- **Language mark:** the official Python logo at 16–20px next to "Python", following the Python Software Foundation trademark policy. Languages that are not available yet show a small mono tag (JS, C++).
+- **Icons:** line icons on a 24px grid with a 1.75px stroke, in `currentColor`. No emoji anywhere in the interface.
 
-## 6. UI Screens Reference
+## 9. Screens
 
-All screens follow the exact DaisyUI tokens (`se2-dark` / `se2-light`) and top navigation bar above:
-- **Interactive UI Prototype (Claude Artifact):** https://claude.ai/artifact/9gGLVx27aVKmYdx4gXXScB
-- **Covered MVP Views:**
-  1. **Landing & Auth:** Hero overview, Login/Register, and Forced Password Change state
-  2. **Missions List:** Missions grouped by Sector (Topics) with Solved & Locked states
-  3. **Problem Workspace:** Split-pane statement, CodeMirror 6 editor, Run/Submit, per-test results (`PASS`, `FAIL`, `COMPILE_ERROR`, `INTERNAL_ERROR`, `NOT_EXECUTED`) & Hints
-  4. **Profile & Star-Map:** Dynamic rank progress, Days in Orbit streak, Cryo Shield, Star-Map grid & 6 Badges
-  5. **Admin Panel:** Mission Editor (Preview/Dry Run), Users (Block/Unblock), Dynamic Gamification Settings & Audit Log
+All screens use the same theme and navbar. The screenshots are in [screens/](screens/), and the prototype opens every one of them:
+
+1. **Landing:** the hero with the planet system, a live mission demo, how it works, the sectors and stages, the ranks and patches, and the call to action.
+2. **Onboarding:** experience, daily goal and starting sector, then a plan with the first Easy mission.
+3. **Mission Control:**
+   - the hero with the next mission and the Daily transmission;
+   - the stage tabs and sector cards;
+   - the mission table with tags, filters and sort;
+   - progress, Days in orbit and saved missions.
+4. **Map:** the stage route, the sector band with missions on a route, the selected mission card, what you will practise, and the Mission Complete patch.
+5. **Workspace:** the statement, tests and hints, the editor, results and console, the submissions history, notes and focus mode.
+6. **Mission Complete:** the dialog after an accepted submission.
+7. **Leaderboard:** this week and all time, the podium, the full ranking, your position.
+8. **Profile:** the header with the four stat tabs and their detail panels, the star map, mission patches, and sectors by stage.
+9. **Account:** profile, preferences (theme, editor text size, daily goal), notifications, reset and delete.
+10. **Admin:**
+    - **Problems:** list and details;
+    - **Problem editor:** placement, statement, tests as JSON, hints, starter code and reference solution per language, dry run, and the "Ready to publish" checklist;
+    - **Learner preview;**
+    - **Curriculum:** languages, stages and sectors;
+    - **Users:** details, progress and blocking with a reason;
+    - **Settings:** Stardust, ranks, unlocks, patch rules and limits;
+    - **Audit log.**
