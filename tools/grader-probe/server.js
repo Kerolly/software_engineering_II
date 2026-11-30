@@ -2,27 +2,18 @@
 // At every start (so at every Render wake-up) it runs a self-test: it starts children exactly like
 // the grader will (same Deno flags, snapshot, memory cap), one after the other: three trivial tests,
 // a memory bomb, an endless loop killed after 2 s (kill latency), escape attempts and the time limit
-// calibration on the 25 problems. It keeps the times and memory figures. Nobody can make it run anything: GET /health and GET /stats only read.
-// POST /probe exists only if PROBE_SECRET is set.
+// calibration on the 25 problems. It keeps the times and memory figures. Nobody can make it run
+// anything: GET /health and GET /stats only read. This is an experiment for the hosting test, not
+// the grader.
 const bootAt = new Date();
 const env = (name, fallback) => Deno.env.get(name) ?? fallback;
 const PORT = Number(env("PORT", "10000"));
-const SECRET = env("PROBE_SECRET", "");
 const PYODIDE = env("PROBE_PYODIDE_DIR", "/opt/pyodide");
 const CHILD = env("PROBE_CHILD", "/opt/grader/child.js");
 const SNAPSHOT = env("PROBE_SNAPSHOT", "/opt/grader/pyodide.snapshot");
 const WORKDIR = env("PROBE_WORKDIR", "/opt/grader/empty");
 const DENO = env("PROBE_DENO", "deno");
 const CALIBRATION = env("PROBE_CALIBRATION", "/opt/grader/calibration.json");
-
-const encoder = new TextEncoder();
-function secretMatches(header) {
-  const given = encoder.encode(header ?? "");
-  const wanted = encoder.encode("Bearer " + SECRET);
-  let diff = given.length ^ wanted.length;
-  for (let i = 0; i < wanted.length; i++) diff |= (given[i] ?? 0) ^ wanted[i];
-  return diff === 0;
-}
 
 async function readNumber(files) {
   for (const file of files) {
@@ -41,14 +32,35 @@ const containerPeakMB = () =>
 const containerLimitMB = () =>
   readNumber(["/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"]);
 
-async function peakResidentMB(pid) {
+// A process's resident memory, in MB: the peak so far, and now, split into anonymous memory and
+// mapped files. Mapped files (the Deno binary, Pyodide's files) are shared between processes.
+async function residentMB(pid) {
   try {
     const status = await Deno.readTextFile(`/proc/${pid}/status`);
-    const match = status.match(/VmHWM:\s+(\d+) kB/); // peak resident size so far
-    return match ? Number(match[1]) / 1024 : 0;
+    const kb = (field) => Number(status.match(new RegExp(`${field}:\\s+(\\d+) kB`))?.[1] ?? 0) / 1024;
+    return { peak: kb("VmHWM"), anon: kb("RssAnon"), file: kb("RssFile") };
   } catch {
-    return 0;
+    return { peak: 0, anon: 0, file: 0 };
   }
+}
+
+// What the whole service uses now, as the cgroup (and so Render's 512 MB limit) counts it: each page
+// once, anonymous memory plus file cache. Works with cgroup v2 (Render) and v1.
+async function serviceNowMB() {
+  const current = await readNumber(["/sys/fs/cgroup/memory.current", "/sys/fs/cgroup/memory/memory.usage_in_bytes"]);
+  for (const [file, anonKey, fileKey] of [
+    ["/sys/fs/cgroup/memory.stat", "anon", "file"],
+    ["/sys/fs/cgroup/memory/memory.stat", "total_rss", "total_cache"],
+  ]) {
+    try {
+      const stat = await Deno.readTextFile(file);
+      const value = (key) => Math.round(Number(stat.match(new RegExp(`^${key} (\\d+)$`, "m"))?.[1] ?? 0) / 1048576);
+      return { current, anon: value(anonKey), file: value(fileKey) };
+    } catch {
+      // try the next one
+    }
+  }
+  return { current, anon: null, file: null };
 }
 
 // Starts one child. The child is killed after 180 s in any case. With loopKillMs, it is killed that
@@ -71,11 +83,28 @@ async function runChild(mode, loopKillMs = null, stdinText = null) {
     stderr: "piped",
   }).spawn();
 
+  // Every 50 ms: the child's peak resident memory (what the grader's watchdog reads), and the
+  // moment the whole service used the most memory, with how each process and the cgroup count it.
   let peak = 0;
+  let serviceAtPeak = null;
   let watching = true;
   const watcher = (async () => {
     while (watching) {
-      peak = Math.max(peak, await peakResidentMB(child.pid));
+      const childNow = await residentMB(child.pid);
+      peak = Math.max(peak, childNow.peak);
+      const service = await serviceNowMB();
+      if (service.current !== null && (serviceAtPeak === null || service.current > serviceAtPeak.serviceMB)) {
+        const parentNow = await residentMB(Deno.pid);
+        serviceAtPeak = {
+          serviceMB: service.current,
+          serviceAnonMB: service.anon,
+          serviceFileMB: service.file,
+          childAnonMB: Math.round(childNow.anon),
+          childFileMB: Math.round(childNow.file),
+          parentAnonMB: Math.round(parentNow.anon),
+          parentFileMB: Math.round(parentNow.file),
+        };
+      }
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   })();
@@ -128,6 +157,7 @@ async function runChild(mode, loopKillMs = null, stdinText = null) {
     childTotalMs: Math.round(exitedAt - start),
     childExitCode: status.code,
     childPeakRssMB: Math.round(peak),
+    serviceAtPeak,
     killToExitMs: killedAt === null ? null : Math.round(exitedAt - killedAt),
     child: lines,
     childStderrTail: (await stderrText).slice(-300),
@@ -156,8 +186,7 @@ const selfTest = { state: "running" };
 })();
 
 const publicHeaders = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
-let busy = false;
-Deno.serve({ hostname: "0.0.0.0", port: PORT }, async (req) => {
+Deno.serve({ hostname: "0.0.0.0", port: PORT }, (req) => {
   const url = new URL(req.url);
   if (req.method === "GET" && url.pathname === "/health") {
     return new Response("ok", { headers: publicHeaders });
@@ -169,27 +198,6 @@ Deno.serve({ hostname: "0.0.0.0", port: PORT }, async (req) => {
       deno: Deno.version.deno,
       selfTest,
     }, { headers: publicHeaders });
-  }
-  if (req.method === "POST" && url.pathname === "/probe" && SECRET.length >= 16) {
-    if (!secretMatches(req.headers.get("authorization"))) {
-      return new Response("unauthorized", { status: 401 });
-    }
-    if (busy || selfTest.state === "running") {
-      return new Response("busy", { status: 503, headers: { "Retry-After": "30" } });
-    }
-    busy = true;
-    try {
-      const result = await runChild(url.searchParams.get("mode") === "bomb" ? "bomb" : "trivial");
-      return Response.json({
-        bootAt: bootAt.toISOString(),
-        uptimeMs: Math.round(performance.now()),
-        parentRssMB: Math.round(Deno.memoryUsage().rss / 1048576),
-        containerPeakMB: await containerPeakMB(),
-        ...result,
-      });
-    } finally {
-      busy = false;
-    }
   }
   return new Response("not found", { status: 404 });
 });
