@@ -204,6 +204,7 @@ All configuration comes from environment variables. `.env.example` is committed 
 | [docs/overview.md](docs/overview.md) | **Start here for the app itself**: what it does, user and admin journeys, parts of the system, glossary, and what to read for each kind of work |
 | [docs/design/gamification.md](docs/design/gamification.md) | XP, levels, streak, unlocks and badges |
 | [docs/design/admin-panel.md](docs/design/admin-panel.md) | Admin panel: problems, hints, users, settings |
+| [docs/design/style-guide.md](docs/design/style-guide.md) | Kodeling design system: theme tokens, typography, components, and links to the prototype, screenshots and assets |
 | [docs/problem-template.md](docs/problem-template.md) | How to write a problem |
 | [docs/roadmap.md](docs/roadmap.md) | The first big tasks of each teammate, in order, with dependencies |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | The checklist every pull request starts with |
