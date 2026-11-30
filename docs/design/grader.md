@@ -1,6 +1,6 @@
 # Grader service
 
-> **Status:** design for SCRUM-237, 2026-11-24. It turns [code-execution.md](code-execution.md) (the proposal), [submission-verification.md](submission-verification.md) (the security review and its required controls) and [deployment.md](deployment.md) (the hosting research) into one design, and refines the grader parts of [architecture.md](architecture.md), [flows.md](flows.md) and [states.md](states.md). **The Render test in [section 5](#5-hosting-decision-and-test) is running:** the first day was 2026-11-27, and the hosting decision follows the third. Numbers marked *local* come from a 0.1 CPU emulation on a development machine; the others come from Render.
+> **Status:** design for SCRUM-237, 2026-11-24. It turns [code-execution.md](code-execution.md) (the proposal), [submission-verification.md](submission-verification.md) (the security review and its required controls) and [deployment.md](deployment.md) (the hosting research) into one design, and refines the grader parts of [architecture.md](architecture.md), [flows.md](flows.md) and [states.md](states.md). **The Render test in [section 5](#5-hosting-decision-and-test) ran on 27, 28 and 30 November; the hosting decision is at the end of that section.** Numbers marked *local* come from a 0.1 CPU emulation on a development machine; the others come from Render.
 
 ## Summary
 
@@ -10,7 +10,7 @@
 - **One child at a time**, plus one idle child started in advance. Two children do not fit in 512 MB.
 - **Memory has a hard cap:** `--wasm-max-mem-pages=2048` limits Pyodide to 128 MB of WebAssembly memory. A memory bomb then ends in a Python `MemoryError` after 104 MB, the interpreter keeps working, and the test is reported as `RUNTIME_ERROR` with `MemoryLimitExceeded`. The whole service peaked at 283 MB of its 512 MB on Render. The memory watchdog stays as a backstop.
 - **Limits calibrated on Render** with the 25 problems: the slowest correct solution needs about 95 ms for a test, so 2 s per test and 5 s in total leave a wide margin ([section 3](#3-limits)). The grader handles about 9 submissions per minute.
-- **Hosting:** a second Render free web service in Frankfurt if the test meets the threshold agreed with the team; otherwise Azure Container Apps (Plan B in deployment.md). After the first day the grader meets all of its thresholds. The slow part of a Submit after a long pause is the backend: about 2 minutes to wake and start on Render, without the database.
+- **Hosting: the grader goes to Render**, as a second free web service in Frankfurt. It met all of its thresholds on the three days of the test; Azure Container Apps (Plan B in deployment.md) stays the fallback. The slow part of a Submit after a long pause is the backend: about 2 minutes to wake and start on Render, even without the database. That case moves to the backend's hosting (decision 1).
 
 ## 1. End-to-end flow
 
@@ -100,7 +100,9 @@ The early wake-up helps only when the user opens the problem some time before th
 
 **Retries and cancellation.**
 
-- The backend retries once, and only when the grader did not accept the request: a connection error, `502` from Render while the service wakes, `503` or `429` (after `Retry-After`), or `500`. No verdict reached the backend in those cases, so a retry cannot count twice.
+- The backend retries once, and only when the grader did not accept the request: a connection error, `502` from Render while the service wakes, `503` or `429`, or `500`. No verdict reached the backend in those cases, so a retry cannot count twice.
+- Before the retry it waits for `Retry-After` (at most 30 s), or 10 s when there is none.
+- The first call and the retry together get at most 180 s; then the submission becomes `INTERNAL_ERROR`.
 - It never retries after its own 150 s timeout. It closes the connection instead.
 - When the caller closes the connection, the parent removes the request from the queue, or kills its child if it is already running. An abandoned request never keeps the grader busy, so there is nothing to deduplicate by `requestId`.
 
@@ -183,7 +185,7 @@ The child returns each produced value as JSON written by Python, and the parent 
 | --- | --- |
 | `True` / `False` | Booleans, never equal to `1` / `0` |
 | `int` | Equal by value. Integers outside ±2^53 are sent as text and never equal an expected number, since problems keep their numbers below 2^53 ([problem-template.md](../problem-template.md)). |
-| `float` | Equal when they differ by at most `1e-9` times the larger absolute value, and at least by `1e-9` (proposal 10 in section 10; exact equality is the alternative). `NaN` and infinities are sent as text and are never equal. |
+| `float` | Equal when `|a − b| ≤ max(1e-9 × max(|a|, |b|), 1e-9)` (proposal 10 in section 10; exact equality is the alternative). `NaN` and infinities are sent as text and are never equal. |
 | `str`, `None` | As in JSON |
 | `list`, `tuple` | Compared in order. A tuple counts as a list (proposal 9 in section 10). |
 | `dict` | Compared without regard to key order. A key that is not a string makes the test `WRONG_ANSWER`, with a message, because JSON would silently turn `1` into `"1"`. |
@@ -211,6 +213,7 @@ All of these are the grader's hard limits: environment variables of the grader, 
 | Queue | 10 requests | Parent | `503` with `Retry-After: 30` |
 | Requests with a wrong secret | 20 per minute per client address, and 120 per minute in total | Parent | `429` (requests with the right secret are never counted) |
 | Response body | 1 MB | Parent; the backend's client rejects more | — |
+| Reference solution, when a problem is published | 0.5 s per test | Backend's publish check, on the grader | The problem is not published; the admin sees the slowest test |
 
 **Why these numbers.**
 
@@ -220,9 +223,13 @@ All of these are the grader's hard limits: environment variables of the grader, 
   - A recursive Fibonacci, which the `fibonacci` problem says is too slow, took under 0.1 s for `n = 20`, 0.3 s for `n = 23` and 0.8–1.1 s for `n = 25`. It stays under 2 s up to about `n = 26` and never finishes for `n = 70`, so it times out as the problem intends.
   - 2 s per test therefore leaves a margin of more than 20 times over the slowest correct solution. 5 s in total (instead of the 10 s first proposed) still leaves a margin of 50 times, and it cuts the longest time one submission can hold the grader from 16.5 s to 11.5 s (section 3.1).
   - A solution that passes Run in the browser times out in Submit only if it is more than 20 times slower than every solution measured here. The UI still says that Submit runs on a slower machine (SCRUM-13).
-- **Memory, measured on Render:**
-  - A child restored from the snapshot peaks at 211–222 MB of resident memory. The memory bomb stops at a `MemoryError` after 104 MB, with the child at 308–311 MB. The parent uses 48–50 MB. The whole container peaked at 283 MB, out of 512 MB.
-  - The watchdog limit of 360 MB is 50 MB above the largest child a submission can legitimately reach (the bomb under the WebAssembly cap). The parent plus a child at the limit is about 410 MB, which leaves about 100 MB of the 512 MB.
+  - The margin holds for these problems because their inputs are tiny, as the problem template asks: the longest arguments are 56 characters. The naive `fibonacci` is a loop over a list; the recursive one is the "too slow" case above.
+  - A future problem with larger inputs is caught when it is published: the publish check fails if the reference solution needs more than 0.5 s for any test on the grader (a quarter of the limit), and names the slowest test.
+- **Memory, measured on Render.** There are two ways to count it, and they give different numbers:
+  - **The cgroup** counts every page once. Render's 512 MB limit follows it. The whole service peaked at **283 MB** on all three days, during the memory bomb.
+  - **A process's resident size** (`VmHWM`, which the watchdog reads) also counts the files the process maps: the Deno binary and Pyodide's files. Parent and child map the same files, so they are counted twice. The child peaked at 308–311 MB during the bomb and at 211–222 MB otherwise, and the parent at 48–52 MB. Their sum is more than the service really uses.
+  - The probe samples both at the moment the service uses the most memory. During the bomb, locally at 0.1 CPU with 512 MB: the service used 264 MB (260 MB anonymous memory, almost no file cache), while the child had 231 MB anonymous + 41 MB of mapped files, and the parent 14 + 34 MB. On Render, during the bomb: the service used 284 MB, all of it anonymous memory: 266 MB in the child and 14 MB in the parent. The mapped files (45 MB in the child, 36 MB in the parent) are not counted at all; they come from the image.
+  - So the watchdog overstates the child's share by about 45 MB and fires early rather than late. Its limit of 360 MB is 50 MB above the largest child a submission can legitimately reach (the bomb under the WebAssembly cap). The service would then use about 330 MB as the cgroup counts it, which leaves about 180 MB of the 512 MB.
   - The memory bomb grew at about 65 MB per second, so the 100 ms poll overshoots the limit by under 10 MB.
   - Two children would need about 480 MB, which is why only one child exists at a time.
 - **Queue:** 10, above the backend's global in-flight limit (proposed at 5, section 3.1), so the queue never fills in normal use.
@@ -238,7 +245,7 @@ From the Render self-test: a child starts in **6.0–6.5 s**, and a submission o
 - **Dry runs and publish checks** count in the same in-flight limit, so an admin cannot fill the queue either.
 - **Consequences for the backend** (decision 7):
   - one call with a 150 s timeout: the wake-up, the worst queue and the run fit in it;
-  - a retry only when the grader did not accept the request (see section 2);
+  - a retry only when the grader did not accept the request, with 180 s for both attempts (see section 2);
   - the cleanup job after 5 minutes instead of 10;
   - the message after 10 s: "the grader is waking up or busy, this can take up to three minutes".
 
@@ -282,8 +289,8 @@ The parent starts it with `Deno.Command`, `clearEnv: true` and an empty working 
 
 **The protocol on stdout.** The harness sends Python's `print` output to a buffer, so it ends up in the `stdout` field of a result, never as a line of its own. User code can still write to the real stdout through JavaScript (`console.log`, `Deno.stdout`), so the parent treats every line as untrusted:
 
-- A line in the valid format is the child's claim for that test. A forged one is no worse than hard-coding the answer (section 7).
-- Anything else is a protocol violation: a line that is not JSON, an unknown field, a test index that is out of order or repeated, or a second answer for the same test. The parent kills the child; the current test gets `RUNTIME_ERROR` with "invalid output from the child", and the rest `NOT_EXECUTED`.
+- A line in the valid format for the test that is running is the child's claim for that test. A forged one is no worse than hard-coding the answer (section 7).
+- Anything else is a protocol violation: a line that is not JSON, an unknown field, a line for any other test (one that has not started yet or has already been answered). The parent kills the child; the current test gets `RUNTIME_ERROR` with "invalid output from the child", and the rest `NOT_EXECUTED`.
 
 **The parent's permissions.** The parent runs with `--allow-all`:
 
@@ -320,25 +327,38 @@ On three different days:
 
 The requests come from a machine outside Render, which adds about 0.3 s to every time.
 
+The grader rows are **composed**, because the probe has no `POST /grade`: the time until `/health` answers, plus the self-test's trivial child. They are estimates until the grader exists; the end-to-end Submit of step 8 in the outline measures the real ones.
+
 **Results** (Render, Frankfurt, free plan)
 
-| Measurement | Threshold | 27 Nov | 28 Nov | 29 Nov | Local (0.1 CPU emulated) |
+| Measurement | Threshold | 27 Nov | 28 Nov | 30 Nov | Local (0.1 CPU emulated) |
 | --- | --- | --- | --- | --- | --- |
-| Grader asleep, trivial submission | ≤ 90 s | **20 s** (13.9 s wake-up + 6.2 s child) | *to measure* | *to measure* | — |
-| Both asleep, Submit to verdict (worst case) | ≤ 120 s | **141 s** (120.7 s backend + 20 s grader) | *to measure* | *to measure* | — |
-| Backend stand-in asleep, until it answers | — | 120.7 s (the JVM process: 107 s, of which Spring Boot 96 s) | *to measure* | *to measure* | 153 s Spring Boot start |
-| Grader awake, trivial submission | ≤ 3 s | **0.5 s** (`/health` 0.25–0.49 s, tests 3.6 ms) | *to measure* | *to measure* | under 1 ms of test time |
-| Child start from the snapshot, with three trivial tests | ≤ 15 s | **6.2 s** (6.0–6.5 s over three starts) | *to measure* | *to measure* | 6.5–6.7 s |
-| Peak memory of the service, with a memory bomb | ≤ 450 MB | **282 MB** (child 309 MB resident, parent 50 MB) | *to measure* | *to measure* | about 360 MB |
-| Slowest `/health` while children start | — | 0.56 s | *to measure* | *to measure* | 0.2 s |
+| Grader asleep, trivial submission | ≤ 90 s | **20 s** (13.9 s wake-up + 6.2 s child) | **19 s** (13.8 s + 5.4 s) | **20 s** (13.7 s + 6.0 s) | — |
+| Both asleep, Submit to verdict (worst case) | ≤ 120 s | **141 s** (120.7 s backend + 20 s grader) | **141 s** (121.8 s + 19 s) | **144 s** (123.8 s + 20 s) | — |
+| Backend stand-in asleep, until it answers | — | 120.7 s (the JVM process: 107 s, of which Spring Boot 96 s) | 121.8 s (JVM 108 s, Spring Boot 97 s) | 123.8 s (JVM 109 s, Spring Boot 99 s) | 153 s Spring Boot start |
+| Grader awake, trivial submission | ≤ 3 s | **0.5 s** (`/health` 0.25–0.49 s, tests 3.6 ms) | **0.5 s** (`/health` 0.25–0.54 s, tests 3.6 ms) | **0.3 s** (`/health` 0.22–0.25 s, tests 4 ms) | under 1 ms of test time |
+| Child start from the snapshot, with three trivial tests | ≤ 15 s | **6.2 s** (6.0–6.5 s over three starts) | **5.4 s** | **6.0 s** | 6.5–6.7 s |
+| Peak memory of the service, with a memory bomb | ≤ 450 MB | **282 MB** (child 309 MB resident, parent 50 MB) | **283 MB** (child 310 MB, parent 52 MB) | **283 MB** (child 310 MB, parent 50 MB) | about 360 MB |
+| Slowest `/health` while children start | — | 0.56 s | 0.53 s | 0.71 s | 0.2 s |
 
-**Reading after the first day.** The grader meets every threshold of its own with a wide margin: it wakes in about 14 s and grades a trivial submission 20 s after a pause. The case that misses is "both asleep", and only because of the backend: Render's wake-up plus the Spring Boot start take about 2 minutes at 0.1 CPU, before the grader is even called.
+**Medians of the three days:** grader asleep **20 s**, both asleep **141 s**, backend stand-in **121.8 s**, grader awake **0.5 s**, child start **6.0 s**, peak memory **283 MB**.
 
-- This affects the first page load after a pause as much as the first Submit, so it belongs to the backend's hosting (I7 and I4), not to the grader.
-- Options for the backend: a faster start (lazy initialization, Java 25's AOT cache, fewer starters), the 120 s threshold raised for the backend part, or Plan B for the backend only.
-- The grader can stay on Render either way.
+**Reading.** The grader met every threshold of its own on all three days, with a wide margin: it wakes in about 14 s and grades a trivial submission 20 s after a pause. "Both asleep" missed on all three days, and only because of the backend: Render's wake-up plus the Spring Boot start take about 2 minutes at 0.1 CPU, before the grader is even called.
 
-**Decision:** *after the third day.* If the next two days look like the first, the proposal is: **the grader goes to Render**, and the "both asleep" threshold is handed to the backend's hosting decision with these numbers (decision 1).
+- **The real backend will be slower still:** the stand-in has no database connection, no Flyway and no schema validation.
+- **The first page load after a pause has the same problem.** The app calls `GET /api/v1/ping` when it loads, and the early wake-up only reaches the grader once the backend has started. So "page load until both are awake" is the same 141 s. If the frontend also called the grader's `/health` on load, the two would wake in parallel, and the page load would wait only for the backend.
+- **This belongs to the backend's hosting (I7 and I4), not to the grader.** Options for the backend:
+  - a faster start: lazy initialization, Java 25's AOT cache, fewer starters;
+  - the 120 s threshold raised for the backend part;
+  - Plan B for the backend only.
+
+**Decision: the grader goes to Render**, as a second free web service in Frankfurt.
+
+- **Why:** it met all of its thresholds on 27, 28 and 30 November, with medians far below them.
+- **The "both asleep" threshold moves to the backend's hosting:** the team confirms this on SCRUM-237 (decision 1), and the backend start has its own task (SCRUM-239).
+- **Fallback:** Azure Container Apps (Plan B) stays the fallback for the grader if Render's free plan changes.
+
+The two probe services are deleted once the team has the numbers; `tools/grader-probe` stays in the repository so the test can be repeated.
 
 ## 6. Security
 
@@ -434,7 +454,7 @@ Each payload must give the expected result **and leave the grader healthy**: the
 | `print("x" * 10**8)` | `stdout` cut at 4 KB; the verdict is still given |
 | `run_js("for (;;) console.log('x')")` | The 1 MB cap kills the child: `RUNTIME_ERROR` on the current test |
 | `run_js("console.log(JSON.stringify({index: 1, status: 'PASSED'}))")` | A protocol violation (an unknown field, and no value): child killed, `RUNTIME_ERROR` "invalid output from the child", the rest `NOT_EXECUTED` |
-| A forged line in the valid format, for a test that has not run yet | Accepted as the child's claim for that test, like hard-coding (section 7): the parent still compares the claimed value with the expected one, and each test can be answered only once |
+| A forged line in the valid format for the test that is running, written from JavaScript before the function returns | Accepted as the child's claim for that test, like hard-coding (section 7): the parent still compares the claimed value with the expected one. A line for any other test is a protocol violation (section 4) |
 | `import os; os.fork()`, `subprocess.run(["sh"])` | `RUNTIME_ERROR` |
 | `import js; js.Deno.readTextFileSync("/etc/passwd")` | `NotCapable` (Deno 2's permission error): `RUNTIME_ERROR`. *Render.* |
 | `js.Deno.readTextFileSync("/proc/" + str(js.Deno.ppid) + "/environ")`: the parent's environment, which holds the secret | `NotCapable`: `RUNTIME_ERROR`. *Render*, also for `/proc/self/environ`. |
@@ -464,7 +484,7 @@ Sizes: **S** up to a day, **M** two or three days, **L** about a week, for one p
 | 1 | Security / DevSecOps and backend | The contract as a JSON Schema, and the shared file of comparison cases | S |
 | 2 | Security / DevSecOps | `grader/`: the parent (HTTP, secret, rate limits, queue, cancellation, watchdog, comparison, validation), the child harness, the snapshot build step with its check, unit tests | L |
 | 3 | Backend | `WasmPythonGrader` behind the `Grader` interface: client with a 150 s timeout and the retry rule, response validation, the status rule, the early wake-up call, the cleanup job after 5 minutes, the in-flight limit of 5 | M |
-| 4 | Backend | Problems: the `entryPoint` field (a Python identifier, `solve` by default) in the database, the admin API and the seed files; at most 50 tests per problem | S |
+| 4 | Backend | Problems: the `entryPoint` field (a Python identifier, `solve` by default) in the database, the admin API and the seed files; at most 50 tests per problem; the publish check fails when the reference solution needs more than 0.5 s for a test | S |
 | 5 | Security / DevSecOps | The malicious payload tests of section 8, run in CI against the grader image | M |
 | 6 | Security / DevSecOps (with I4) | The grader's Dockerfile, pinned by digest, the Render service, the secret | S |
 | 7 | Frontend | Pyodide 314.0.8 self-hosted in a module worker, the same comparison cases, the "waking up or busy" message | M |
@@ -484,16 +504,16 @@ Where we are not sure yet, this document proposes one option. The team confirms 
 
 | # | Proposal | Pros | Cons | Who confirms |
 | --- | --- | --- | --- | --- |
-| 1 | The thresholds in section 5. After the first day: the grader meets all of its own; "both asleep" misses (141 s) because the backend takes about 2 minutes to wake and start, so that threshold goes to the backend's hosting decision | The grader's thresholds are realistic for a free host and are met with a wide margin | The first page load or Submit after a pause still takes about 2 minutes until the backend starts faster or moves | Everyone; the backend part with I7 |
+| 1 | The thresholds in section 5. On all three days the grader met all of its own; "both asleep" missed (median 141 s) because the backend takes about 2 minutes to wake and start, so that threshold goes to the backend's hosting decision, with its own task (SCRUM-239) | The grader's thresholds are realistic for a free host and are met with a wide margin | The first page load or Submit after a pause still takes about 2 minutes until the backend starts faster or moves | Everyone; the backend part with I7 |
 | 2 | Pyodide 314.0.8 in the browser and in the grader | Deno 2.9 loads it with the sandbox flags; Python 3.14.2; less memory in the grader | Run needs a module worker; a larger download; the SCRUM-13 numbers must be measured again | Frontend |
 | 3 | Children start from a memory snapshot | A fresh child in about 6 s instead of about 52 s at 0.1 CPU, so every submission still gets a clean process | Experimental Pyodide options, which may change; covered by pinning and by the tests on every bump | Everyone |
 | 4 | The backend wakes the grader early (section 1) | The two wake-ups overlap: the first Submit after a pause is up to a minute faster | The grader is awake more often and uses more of the 750 shared free hours; one more small call in the backend | Backend |
 | 5 | The backend derives the final status from the per-test results | The rule from states.md lives in one place | A little more code in the backend | Backend |
 | 6 | `entryPoint` stored per problem, `solve` by default. This also closes the open point "function or stdin and stdout" in the overview: problems are functions. | Problems can use meaningful function names, as in the `two_sum` example | One more field in the problem; always `solve` would keep the template and the editor simpler | Backend, problem authors |
-| 7 | One grader call with a 150 s timeout; a retry only when the request was not accepted; the grader drops abandoned requests; the cleanup job after 5 minutes; "this can take up to three minutes" after 10 s (sections 2 and 3.1) | A submission becomes final within about 3 minutes in every case, and a slow or abandoned request never runs twice | The grader needs cancellation; a submission that would have finished after 150 s becomes `INTERNAL_ERROR` instead | Backend |
+| 7 | One grader call with a 150 s timeout; a retry only when the request was not accepted, after `Retry-After` or 10 s, with 180 s for both; the grader drops abandoned requests; the cleanup job after 5 minutes; "this can take up to three minutes" after 10 s (sections 2 and 3.1) | A submission becomes final within about 3 minutes while the backend runs (5 minutes after a backend restart, through the cleanup job), and a slow or abandoned request never runs twice | The grader needs cancellation; a submission that would have finished after 150 s becomes `INTERNAL_ERROR` instead | Backend |
 | 8 | At most 50 tests per problem; 2 s per test and 5 s in total at 0.1 CPU | Calibrated on Render: the slowest correct solution of the 25 problems takes 95 ms per test and per problem | A problem with large inputs or many tests has to be split | Problem authors |
 | 9 | A tuple counts as a list when comparing values (section 2.1) | Friendlier for beginners: `return (0, 1)` passes when `[0, 1]` is expected | Python itself says `(0, 1) != [0, 1]`; a strict rule would teach the difference | Frontend, problem authors |
-| 10 | Floats compared with a tolerance: equal when they differ by at most `1e-9` times the larger value (at least `1e-9`) | `0.1 + 0.2` passes when `0.3` is expected, as on most judges | Two values that really differ by less are accepted; Run must use the same rule | Frontend, problem authors |
+| 10 | Floats compared with a tolerance: equal when `|a − b| ≤ max(1e-9 × max(|a|, |b|), 1e-9)` | `0.1 + 0.2` passes when `0.3` is expected, as on most judges | Two values that really differ by less are accepted; Run must use the same rule | Frontend, problem authors |
 | 11 | The backend's global in-flight limit to the grader goes from 10 to 5, and the grader's queue from 20 to 10 (section 3.1) | The worst wait in the queue (about 46 s) plus a wake-up fits in the 150 s timeout | At a peak, more users get "the grader is busy, try again" (`503`) instead of waiting | Backend |
 
 ## Sources (checked 2026-11-24)
