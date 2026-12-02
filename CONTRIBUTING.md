@@ -95,7 +95,7 @@ When you change frontend code, also run `npm run build` in `frontend/`. It is th
 
 ### Update a pinned action
 
-Every action in `.github/workflows/` is pinned to a full commit SHA, with its version in a comment. Dependabot is not set up yet, so nothing updates them for us. Check the actions we use once a month, and at once when one of them publishes a security advisory:
+Every action in `.github/workflows/` is pinned to a full commit SHA, with its version in a comment. Dependabot updates them once a month: it changes the SHA and the version comment together, in one `ci(deps): …` pull request for all the actions (see [Dependency updates (Dependabot)](#dependency-updates-dependabot)). Update an action by hand only when it publishes a security advisory before Dependabot's next run:
 
 1. Read the release notes of the new version on the action's **Releases** page.
 2. Find the commit of the new tag, for example:
@@ -146,3 +146,51 @@ Do not merge with an open critical or high alert, and do not dismiss an alert on
 | Critical, High | Fix it before merging |
 | Medium | Fix it before merging, or create a Jira task and link it in the pull request |
 | Low, Warning, Note | Fix it if it is cheap, otherwise dismiss it with a reason |
+
+## Dependency updates (Dependabot)
+
+Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens pull requests that update the dependencies of the backend (Maven), the frontend (npm) and the GitHub Actions workflows. Its alerts are in the **Security and quality** tab, under **Dependabot**.
+
+| Kind | When | What you get |
+| --- | --- | --- |
+| Version update | Once a month (and a first run as soon as the configuration is on `main`) | One pull request per part with all its minor and patch updates, and one pull request for each major update |
+| Security update | As soon as an advisory affects a dependency we use, whatever the schedule | One pull request per part with every available fix, linked to its alert |
+
+A new version is proposed only after it has been public for 7 days (`cooldown`), so a compromised release is usually found and removed before it reaches us. Security updates are not delayed.
+
+Alerts and security updates are turned on by the repository owner: **Settings** → **Advanced Security** → **Dependabot alerts** and **Dependabot security updates**. Version updates only need the configuration file.
+
+### Its pull requests do not follow our naming
+
+- The title is `build(deps): bump …` or `ci(deps): bump …`, and the branch starts with `dependabot/`. The **Conventions** job skips Dependabot's pull requests, and they need no Jira task.
+- Merge them like any other pull request and keep the title: it becomes the commit message on `main`.
+- Workflows that run on Dependabot's pull requests get a read-only token and no Actions secrets. CI needs neither; keep it that way, or every Dependabot pull request fails.
+
+### Review a Dependabot pull request
+
+1. Read the description. Dependabot copies the release notes and the changelog of each updated package; for a major update, look for the breaking changes.
+2. **CI** and **CodeQL** must be green. They are the real test of an update: the backend tests, the frontend tests and `npm run build` (the TypeScript check).
+3. For a major update, or when CI is red, check out the branch and run `just lint`, `just test` and `just dev`. If the update needs changes in our code, push them to the Dependabot branch in a separate commit, or close the pull request and create a Jira task for the migration.
+4. One approval, as for any pull request, then merge.
+
+Commands you can write as a comment on a Dependabot pull request:
+
+| Comment | Effect |
+| --- | --- |
+| `@dependabot rebase` | Brings the branch up to date with `main` |
+| `@dependabot recreate` | Rebuilds the pull request from scratch and drops any commits pushed to it |
+| `@dependabot ignore this major version` | No more pull requests for this major version, for example when we postpone a migration (single-dependency pull requests only) |
+
+### Handle a Dependabot alert
+
+An alert means that a version we use has a published vulnerability. Open it from **Security and quality** → **Dependabot**: it shows the package, the vulnerable and the fixed versions, the severity and the advisory.
+
+1. **A security update is open:** review and merge it like a version update.
+2. **No fix yet, or the fix needs code changes:** create a Jira task `[TTVZ][Security] …` with the link to the alert.
+3. **We are not affected** (for example, the vulnerable function is never called, or the package is only used in tests): use **Dismiss alert**, pick the closest reason and write in the comment why.
+
+| Severity | What to do |
+| --- | --- |
+| Critical, High | Merge the fix before any other pull request |
+| Medium | Merge the fix within a week, or create a Jira task |
+| Low | Let the next version update fix it, or dismiss it with a reason |
