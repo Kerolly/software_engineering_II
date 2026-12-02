@@ -18,7 +18,7 @@ A finding is not a judgement on whoever wrote the code. Most of them are caught 
 | `audit/F-NN-fixed` | The first commit where it no longer reproduces, usually the merge of the fix. |
 | `audit-baseline` | Later: the MVP on `main` before the security hardening tasks, the reference state for the automated scans. |
 
-Tags are annotated and never moved. To check out a state:
+Tags are never moved or deleted. To check out a state:
 
 ```bash
 git fetch --tags
