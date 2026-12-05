@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="pl" width="200" height="200" viewBox="-32 -32 164 164" aria-hidden="true">
+    <defs>
+      <radialGradient id="bpl7" cx="36%" cy="32%" r="78%"><stop offset="0" stop-color="#e3f1f8"></stop><stop offset=".45" stop-color="#6fa3c4"></stop><stop offset="1" stop-color="#173450"></stop></radialGradient>
+      <radialGradient id="spl7" cx="30%" cy="27%" r="88%"><stop offset="0" stop-color="#fff" stop-opacity=".18"></stop><stop offset=".38" stop-color="#000" stop-opacity="0"></stop><stop offset=".7" stop-color="#000" stop-opacity=".45"></stop><stop offset="1" stop-color="#000" stop-opacity=".86"></stop></radialGradient>
+      <radialGradient id="apl7" cx="50%" cy="50%" r="50%"><stop offset=".86" stop-color="#e3f1f8" stop-opacity="0"></stop><stop offset=".97" stop-color="#e3f1f8" stop-opacity=".28"></stop><stop offset="1" stop-color="#e3f1f8" stop-opacity="0"></stop></radialGradient>
+      <linearGradient id="rpl7" x1="0" x2="1"><stop offset="0" stop-color="#6fa3c4" stop-opacity=".2"></stop><stop offset=".3" stop-color="#e3f1f8" stop-opacity=".9"></stop><stop offset=".7" stop-color="#6fa3c4" stop-opacity=".8"></stop><stop offset="1" stop-color="#173450" stop-opacity=".3"></stop></linearGradient>
+      <clipPath id="cpl7"><circle cx="50" cy="50" r="44"></circle></clipPath>
+      <clipPath id="fpl7"><rect x="-60" y="50" width="220" height="80"></rect></clipPath>
+      <filter id="tpl7" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.11" numOctaves="4" seed="8"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 0.090 0 0 0 0 0.204 0 0 0 0 0.314 1.9 0 0 0 -0.62"></feColorMatrix></filter>
+     <filter id="upl7" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.013200000000000002 0.24200000000000002" numOctaves="3" seed="17"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 0.890 0 0 0 0 0.945 0 0 0 0 0.973 1.6 0 0 0 -0.72"></feColorMatrix></filter>
+    </defs>
+    <g transform="rotate(-17 50 50)"><ellipse cx="50" cy="50" rx="78" ry="15" fill="none" stroke="url(#rpl7)" stroke-width="7" opacity=".7"></ellipse><ellipse cx="50" cy="50" rx="68" ry="12.5" fill="none" stroke="#e3f1f8" stroke-width="1.2" opacity=".35"></ellipse><ellipse cx="50" cy="50" rx="85" ry="16.5" fill="none" stroke="#6fa3c4" stroke-width="1.5" opacity=".3"></ellipse></g>
+    <g clip-path="url(#cpl7)">
+      <circle cx="50" cy="50" r="44" fill="url(#bpl7)"></circle>
+      <rect x="0" y="0" width="100" height="100" filter="url(#tpl7)" opacity=".9"></rect>
+      <rect x="0" y="0" width="100" height="100" filter="url(#upl7)" opacity=".55"></rect>
+      <circle cx="50" cy="50" r="44" fill="url(#spl7)"></circle>
+    </g>
+    <circle cx="50" cy="50" r="46" fill="url(#apl7)"></circle>
+    <g transform="rotate(-17 50 50)" clip-path="url(#fpl7)"><ellipse cx="50" cy="50" rx="78" ry="15" fill="none" stroke="url(#rpl7)" stroke-width="7" opacity=".7"></ellipse><ellipse cx="50" cy="50" rx="68" ry="12.5" fill="none" stroke="#e3f1f8" stroke-width="1.2" opacity=".35"></ellipse><ellipse cx="50" cy="50" rx="85" ry="16.5" fill="none" stroke="#6fa3c4" stroke-width="1.5" opacity=".3"></ellipse></g>
+  </svg>
