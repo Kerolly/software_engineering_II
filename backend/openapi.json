@@ -6,8 +6,8 @@
     "version" : "v1"
   },
   "servers" : [ {
-    "url" : "http://localhost",
-    "description" : "Generated server url"
+    "url" : "/",
+    "description" : "Default server"
   } ],
   "paths" : {
     "/api/v1/ping" : {
@@ -19,7 +19,7 @@
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PingResponse"
                 }

@@ -7,6 +7,8 @@ import java.util.TreeMap;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import io.swagger.v3.oas.models.servers.Server;
+import java.util.List;
 
 @Configuration
 public class OpenApiConfig {
@@ -17,7 +19,8 @@ public class OpenApiConfig {
             .info(new Info()
                 .title("Kodeling API")
                 .version("v1")
-                .description("REST API for the Kodeling Python learning platform"));
+                .description("REST API for the Kodeling Python learning platform"))
+            .servers(List.of(new Server().url("/").description("Default server")));
     }
 
     @Bean

@@ -1,23 +1,24 @@
 package com.ttvz.kodeling.common.id;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
-
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import org.junit.jupiter.api.Test;
 
 class UuidV7Test {
 
     @Test
     void generatesVersion7Rfc9562UuidsInMonotonicOrder() {
-        UUID first = UuidV7.generate();
-        UUID second = UuidV7.generate();
+        UUID previous = UuidV7.generate();
+        assertThat(previous.version()).isEqualTo(7);
+        assertThat(previous.variant()).isEqualTo(2);
 
-        assertThat(first.version()).isEqualTo(7);
-        assertThat(first.variant()).isEqualTo(2);
-        assertThat(second.version()).isEqualTo(7);
-        assertThat(second.variant()).isEqualTo(2);
-        assertThat(second.toString()).isGreaterThan(first.toString());
+        for (int i = 0; i < 1000; i++) {
+            UUID current = UuidV7.generate();
+            assertThat(current.version()).isEqualTo(7);
+            assertThat(current.variant()).isEqualTo(2);
+            assertThat(current.toString()).isGreaterThan(previous.toString());
+            previous = current;
+        }
     }
-
 }
