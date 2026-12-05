@@ -92,9 +92,13 @@ jobs:
       - run: npm run build
 
   # Pull request title and branch name must follow CONTRIBUTING.md.
+  # Dependabot's pull requests are skipped: their titles and branches cannot
+  # follow it. The check uses the author of the pull request, not github.actor
+  # (whoever triggered this run), so it stays skipped when a teammate updates
+  # a Dependabot branch, for example with "Update branch".
   conventions:
     name: Conventions
-    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

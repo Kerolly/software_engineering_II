@@ -167,7 +167,7 @@ backend/              Spring Boot API (Maven)
 frontend/             React + Vite app
 docs/                 Documentation and design documents
 scripts/              Setup scripts used by `just setup`
-.github/              PR template and CI workflow
+.github/              PR template, CI workflows, Dependabot configuration
 docker-compose.yml    Development services: PostgreSQL
 justfile              All project commands
 .env.example          Template for your local .env
@@ -210,6 +210,7 @@ All configuration comes from environment variables. `.env.example` is committed 
 | [.github/pull_request_template.md](.github/pull_request_template.md) | The checklist every pull request starts with |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Continuous integration: backend, frontend and naming checks |
 | [.github/workflows/codeql.yml](.github/workflows/codeql.yml) | CodeQL security scanning of the Java, TypeScript and workflow code |
+| [.github/dependabot.yml](.github/dependabot.yml) | Dependabot: monthly version updates and security updates for Maven, npm and GitHub Actions |
 
 ## Working in the team
 
