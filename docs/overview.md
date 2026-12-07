@@ -139,7 +139,7 @@ Notes:
 
 - The browser talks to **two addresses only**: Firebase (login) and the frontend host (the app and `/api`). It never calls the backend or the grader directly.
 - **Submit is asynchronous:** the backend answers `202` and the browser polls (step 9) until there is a verdict.
-- The grader is a separate service, called only by the backend (with a shared secret). It has no secrets and no database access. If two free services do not fit, the fallback is to run it as a child process of the backend (see [code-execution.md](design/code-execution.md)).
+- The grader is a separate service, called only by the backend (with a shared secret). It has no secrets and no database access. It stays a service of its own: running it inside the backend's service was measured and rejected ([grader.md, section 5.1](design/grader.md#51-the-backend-and-the-grader-in-one-service)). The fallback is Plan B in [deployment.md](design/deployment.md).
 - **In development** the Vite proxy replaces the frontend host, PostgreSQL runs in Docker, the backend runs on the developer's machine, and Firebase is the real project or its local emulator.
 
 This is the context-level view. The architecture diagrams add what happens inside the backend; the deployment diagrams add the real platforms, networks and secrets.

@@ -1,6 +1,6 @@
 # Grader service
 
-> **Status:** design for SCRUM-237, 2026-11-24. It turns [code-execution.md](code-execution.md) (the proposal), [submission-verification.md](submission-verification.md) (the security review and its required controls) and [deployment.md](deployment.md) (the hosting research) into one design, and refines the grader parts of [architecture.md](architecture.md), [flows.md](flows.md) and [states.md](states.md). **The Render test in [section 5](#5-hosting-decision-and-test) ran on 27, 28 and 30 November; the hosting decision is at the end of that section.** Numbers marked *local* come from a 0.1 CPU emulation on a development machine; the others come from Render.
+> **Status:** design for SCRUM-237, 2026-11-24. It turns [code-execution.md](code-execution.md) (the proposal), [submission-verification.md](submission-verification.md) (the security review and its required controls) and [deployment.md](deployment.md) (the hosting research) into one design, and refines the grader parts of [architecture.md](architecture.md), [flows.md](flows.md) and [states.md](states.md). **The Render test in [section 5](#5-hosting-decision-and-test) ran on 27, 28 and 30 November; the hosting decision is at the end of that section.** [Section 5.1](#51-the-backend-and-the-grader-in-one-service) measures one service for both (*local*, 7 December). Numbers marked *local* come from a 0.1 CPU emulation on a development machine; the others come from Render.
 
 ## Summary
 
@@ -11,6 +11,7 @@
 - **Memory has a hard cap:** `--wasm-max-mem-pages=2048` limits Pyodide to 128 MB of WebAssembly memory. A memory bomb then ends in a Python `MemoryError` after 104 MB, the interpreter keeps working, and the test is reported as `RUNTIME_ERROR` with `MemoryLimitExceeded`. The whole service peaked at 283 MB of its 512 MB on Render. The memory watchdog stays as a backstop.
 - **Limits calibrated on Render** with the 25 problems: the slowest correct solution needs about 95 ms for a test, so 2 s per test and 5 s in total leave a wide margin ([section 3](#3-limits)). The grader handles about 9 submissions per minute.
 - **Hosting: the grader goes to Render**, as a second free web service in Frankfurt. It met all of its thresholds on the three days of the test; Azure Container Apps (Plan B in deployment.md) stays the fallback. The slow part of a Submit after a long pause is the backend: about 2 minutes to wake and start on Render, even without the database. That case moves to the backend's hosting (decision 1).
+- **The grader keeps its own service.** Running it in the backend's service was measured and rejected: with today's minimal backend the two reached 493–505 of 512 MB during the memory bomb, every API request slows down while a child starts, and a submission could take the whole backend down ([section 5.1](#51-the-backend-and-the-grader-in-one-service), decision 12).
 
 ## 1. End-to-end flow
 
@@ -360,6 +361,90 @@ The grader rows are **composed**, because the probe has no `POST /grade`: the ti
 
 The two probe services are deleted once the team has the numbers; `tools/grader-probe` stays in the repository so the test can be repeated.
 
+### 5.1 The backend and the grader in one service
+
+The team asked whether the grader can run in the backend's Render service instead of a second one. This section measures it. All numbers here are *local*; the Render numbers above do not change.
+
+**Why one service is tempting.**
+
+- One wake-up after a pause instead of two.
+- No public grader URL: the grader would listen on `127.0.0.1` only, which removes the accepted risk "a public URL protected only by the secret" ([section 6.4](#64-accepted-risks)).
+- One Dockerfile, one deploy, one set of logs, and only one service using the 750 shared free hours.
+
+**What "one service" can mean.**
+
+| Variant | Where the user's code runs | Status |
+| --- | --- | --- |
+| A. GraalPy inside the backend's JVM | In the backend's process | Rejected in the security review |
+| B. The backend starts `deno` itself, one child per submission | A child of the JVM, next to its secrets | Rejected (control 11) |
+| C. **One container, two processes:** the JVM and the grader's parent side by side, each as its own Unix user. The grader starts with an empty environment and listens on `127.0.0.1`. | A child of the grader's parent, as the grader's user | **Measured below** |
+| D. One app, two containers (a sidecar), for example on Azure Container Apps | A separate container with its own memory and CPU | Not possible on Render's free plan; a variant of Plan B, not measured |
+
+Only C is possible on Render, so C is the one measured.
+
+**How it was measured.** Docker on a development machine with Render's limits: `--memory=512m --cpus=0.1`, which is a CPU quota of 10 ms every 100 ms. The files and the steps are in [`tools/grader-probe/same-service`](../../tools/grader-probe/same-service/README.md).
+
+- **Backend:** the backend of SCRUM-235 (the API foundation), connected to a local PostgreSQL 18 with Flyway on, with the stand-in's JVM options (`-XX:+UseSerialGC -XX:MaxRAMPercentage=70`).
+- **Grader:** the probe of section 5, unchanged, with its self-test (trivial run, memory bomb, endless loop, escape attempts, calibration).
+- **Combined:** both in one image. The start script runs the JVM as uid 10001 and the probe as uid 1993 with `env -i`, and stops the container when either process exits.
+- **The local setup is close to Render:** the grader alone restores a child in 5.3–6.9 s and peaks at 279–288 MB (three runs; Render: 4.4–5.4 s and 283 MB). Locally the children start about 1 s more slowly.
+- **The backend is a lower bound:** no Firebase Admin SDK, no entities, no migrations, and `GET /api/v1/ping` as the only traffic. The real backend will use more memory and start more slowly.
+
+**Results** (*local*, 512 MB and 0.1 CPU; the ranges cover the runs named)
+
+| Scenario | Backend ready after | Child start from the snapshot | Peak memory of the service | `GET /api/v1/ping` while children run |
+| --- | --- | --- | --- | --- |
+| Grader alone (three runs) | — | 5.3–6.9 s | 279–288 MB | — |
+| Backend alone (three runs) | 153–168 s | — | 210–216 MB, idle | 4–5 ms median |
+| Both, started together, like a cold wake-up (one run) | **215 s** | **12.7–21.2 s** | 335 MB (the bomb ran while the JVM was still starting) | — |
+| Both, the grader started once the backend was up (two runs) | 157–169 s | 4.8–6.9 s | **493–505 MB of 512**, during the memory bomb | **161–180 ms** median, 343–374 ms max |
+| The same, with a smaller JVM (`-Xmx160m -XX:TieredStopAtLevel=1`, one run) | 81 s | 5.7–6.4 s | 455 MB, during the memory bomb | 85 ms median, 377 ms max |
+
+**Memory.**
+
+- After its start the JVM used about **223 MB** of anonymous memory (175 MB with the smaller JVM). A child restored from the snapshot uses 165–175 MB before any user code runs, and 245–267 MB at the end of the memory bomb, which any submission may reach under the 128 MB WebAssembly cap. The parent adds 14 MB.
+- So the service peaked at **493–505 MB of 512** with today's minimal backend: 7–19 MB of margin. The real backend uses that up: the Firebase Admin SDK, the entities, the requests, and a heap that may grow to 70% of 512 MB. From then on, an ordinary `MemoryError` test pushes the whole service over its limit.
+- The watchdog no longer protects anything. Its 360 MB limit for a child is above what is left once the JVM shares the 512 MB. A JavaScript `ArrayBuffer` bomb in a child (outside the WebAssembly cap, the case the watchdog is for) was stopped by the kernel's OOM killer after more than 256 MB, before the watchdog's limit.
+- The OOM killer picks the largest process in the service. In both runs that was the child, and the backend kept answering. Once the JVM is larger than the child, the JVM is the one killed. The start script then stops the container, Render starts it again, and every user waits for the backend's cold start (about 2 minutes on Render, section 5).
+- The parent can mark each child as the first to kill (`oom_score_adj` 1000 needs no privilege; checked). Nothing can protect the JVM: lowering its score needs `CAP_SYS_RESOURCE`, which a container does not have by default (checked with Docker's defaults). Even with the children marked, a submission that stays under the grader's own limits but uses a lot of memory then gets `RUNTIME_ERROR` whenever the backend happens to be large.
+
+**CPU.** The two processes share 0.1 CPU.
+
+- Restoring a child takes the whole quota for about 6 s. While children ran, `GET /api/v1/ping` went from about 5 ms to a median of 85–180 ms, with peaks of 340–380 ms. Every API request is slower whenever someone submits.
+- After a pause, both start at once. The backend then took **215 s** instead of 153–168 s, and a child took 13–21 s to start instead of 5–7 s. So "both asleep" gets **worse**, not better, unless the grader waits for the backend before it starts its first child. Even then, the gain is the grader's own wake-up (about 14 s on Render) out of 141 s.
+
+**Security of variant C.**
+
+- **What still holds** (checked in the combined container):
+  - as the grader's user, the JVM's `/proc/<pid>/environ` and `/proc/<pid>/maps` are denied, and so is `/proc/1/environ`;
+  - the grader's user cannot send signals to the JVM;
+  - the grader's environment holds only `PATH`, `PORT`, `DENO_DIR` and `DENO_USE_CGROUPS`;
+  - the child's escape attempts are denied as before (`NotCapable`).
+- **What is lost** compared with a separate service:
+  - **Availability.** A submission, or an escaped child, can starve or kill the backend, for every user. In a separate service it can only slow down grading.
+  - **Nothing to steal (control 10).** The database password and the Firebase key are in the same container. After an escape from the child, the only boundary left is a Unix user, so one local privilege escalation (a kernel bug, a setuid binary in the image) reaches them. With two services, the same escape finds nothing.
+  - **A shared container.** The process list, the files, `/tmp` and the JVM's command line are visible to the grader's user (the command line to every user, so a secret must never be passed as `-D...`). The grader's user can also connect to every port the JVM listens on.
+- **Integrity** does not change: an escape controls the verdicts in both designs ([section 6.4](#64-accepted-risks)).
+
+**Decision (proposed, decision 12): the backend and the grader stay two services.**
+
+- **It does not fit:** 493–505 MB of 512 during the memory bomb with today's minimal backend, and the real backend is larger.
+- **One 0.1 CPU for both** makes every API request slower while a submission runs, and a cold wake-up slower, not faster.
+- **The security boundary drops** from "a separate container with nothing to steal" to "another Unix user next to the secrets", and one submission can take the whole backend down.
+- **The gains are small:** at most about 14 s on "both asleep", plus one public URL and one deploy fewer.
+
+**When to look at it again.** With at least 1 GB and 0.5 CPU for the service, or with two containers in one app (variant D: each container has its own memory and CPU, and the grader needs no public URL). If the team still chooses variant C, the minimum is:
+
+- separate Unix users, and an empty environment for the grader;
+- the grader on `127.0.0.1` only, with the shared secret kept;
+- `oom_score_adj` 1000 for every child;
+- a fixed JVM heap (`-Xmx`), and the watchdog's limit lowered to what is left;
+- no setuid binaries in the image;
+- secrets in the environment only, never on the command line;
+- a separate temporary folder for the JVM.
+
+**A side result for SCRUM-239.** With `-XX:TieredStopAtLevel=1 -Xmx160m` the backend started in **76–81 s instead of 153–169 s** at 0.1 CPU, and used about 172 MB instead of 210–216 MB (*local*; three runs with the smaller JVM and five with the default options, counting the combined runs before the grader started). Without the C2 compiler, hot code runs more slowly, so this needs a load check, but it is the cheapest thing to try for the backend's cold start.
+
 ## 6. Security
 
 ### 6.1 Required controls
@@ -515,6 +600,7 @@ Where we are not sure yet, this document proposes one option. The team confirms 
 | 9 | A tuple counts as a list when comparing values (section 2.1) | Friendlier for beginners: `return (0, 1)` passes when `[0, 1]` is expected | Python itself says `(0, 1) != [0, 1]`; a strict rule would teach the difference | Frontend, problem authors |
 | 10 | Floats compared with a tolerance: equal when `|a − b| ≤ max(1e-9 × max(|a|, |b|), 1e-9)` | `0.1 + 0.2` passes when `0.3` is expected, as on most judges | Two values that really differ by less are accepted; Run must use the same rule | Frontend, problem authors |
 | 11 | The backend's global in-flight limit to the grader goes from 10 to 5, and the grader's queue from 20 to 10 (section 3.1) | The worst wait in the queue (about 46 s) plus a wake-up fits in the 150 s timeout | At a peak, more users get "the grader is busy, try again" (`503`) instead of waiting | Backend |
+| 12 | The backend and the grader stay two services; one service for both was measured and rejected (section 5.1) | Each keeps its own 512 MB and 0.1 CPU; a submission cannot slow down or take down the backend; the grader's container holds nothing to steal | Two wake-ups after a pause, a public grader URL protected by the secret, and two services sharing the 750 free hours | Everyone |
 
 ## Sources (checked 2026-11-24)
 
@@ -523,4 +609,5 @@ Where we are not sure yet, this document proposes one option. The team confirms 
 - V8: the `--wasm-max-mem-pages` flag caps the pages of a WebAssembly memory; [Limiting Wasm memory allocation as an embedder](https://groups.google.com/g/v8-users/c/hnIsh82T2pM)
 - Local measurements: Deno 2.9.6 on Linux x86-64, CPU limited to 10 ms per 100 ms (a cgroup quota, or `docker run --cpus=0.1`).
 - Render measurements, the probe and the calibration: [`tools/grader-probe`](../../tools/grader-probe/README.md) in this repository. The scripts behind the local numbers are in [`tools/grader-probe/local-bench`](../../tools/grader-probe/local-bench/).
+- Section 5.1: Docker 29 on Linux x86-64 (cgroup v1), `--memory=512m --cpus=0.1`; the scripts are in [`tools/grader-probe/same-service`](../../tools/grader-probe/same-service/README.md). Linux: [`/proc/<pid>/oom_score_adj`](https://man7.org/linux/man-pages/man5/proc_pid_oom_score_adj.5.html) (lowering the score needs `CAP_SYS_RESOURCE`).
 - Render: [`X-Forwarded-For` is appended to, not replaced](https://feedback.render.com/features/p/send-the-correct-xforwardedfor) (a test by a Render user, not Render's documentation; to be checked in I5).

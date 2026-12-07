@@ -169,7 +169,7 @@ Full rules are in `CONTRIBUTING.md`. The Jira code must appear in the branch nam
 
 - Final product name and GitHub organization name (SE2 is used as the placeholder name everywhere: DB, Compose project, env vars)
 - Supported languages at launch (Python only, or also Java / C++ / JavaScript)
-- Where the grader is hosted: the Render test of `docs/design/grader.md` (section 5) is running; it also measures whether two free services fit
+- Where the grader is hosted: a second free Render service, proposed in `docs/design/grader.md` (section 5); one service for the backend and the grader was measured and rejected (section 5.1, decision 12)
 - Problem style: a function whose name is stored per problem (`entryPoint`, `solve` by default) is proposed in `docs/design/grader.md` (decision 6), instead of stdin/stdout
 - Code editor: Monaco vs. CodeMirror
 - Hosting platforms for the frontend, the backend (and grader) and PostgreSQL, all free (decided after the hosting research and a deployment test)
