@@ -94,13 +94,14 @@ jobs:
       - run: npm run build
 
   # Pull request title and branch name must follow CONTRIBUTING.md.
-  # Dependabot's pull requests are skipped: their titles and branches cannot
-  # follow it. The check uses the author of the pull request, not github.actor
-  # (whoever triggered this run), so it stays skipped when a teammate updates
-  # a Dependabot branch, for example with "Update branch".
+  # The pull requests of Dependabot and ImgBot are skipped: their titles and
+  # branches are made by the bot and cannot follow it. The check uses the
+  # author of the pull request, not github.actor (whoever triggered this run),
+  # so it stays skipped when a teammate updates a bot's branch, for example
+  # with "Update branch". Only a GitHub App can have a login ending in [bot].
   conventions:
     name: Conventions
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    if: github.event_name == 'pull_request' && !contains(fromJSON('["dependabot[bot]", "imgbot[bot]"]'), github.event.pull_request.user.login)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -110,12 +111,14 @@ jobs:
           BRANCH: ${{ github.head_ref }}
         run: |
           status=0
-          if ! echo "$PR_TITLE" | grep -Eq '^SCRUM-[0-9]+ .+'; then
-            echo "::error::PR title must be 'SCRUM-<nr> Description', got: $PR_TITLE"
+          # <nr> is the number of the GitHub issue. SCRUM-<nr> is the old Jira
+          # code and is still accepted, for pull requests that continue old work.
+          if ! echo "$PR_TITLE" | grep -Eq '^(#|SCRUM-)[0-9]+ .+'; then
+            echo "::error::PR title must be '#<nr> Description' (<nr> is the issue number), got: $PR_TITLE"
             status=1
           fi
-          if ! echo "$BRANCH" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/SCRUM-[0-9]+-[a-z0-9-]+$'; then
-            echo "::error::Branch must be 'type/SCRUM-<nr>-short-description' (lowercase, hyphens), got: $BRANCH"
+          if ! echo "$BRANCH" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/(SCRUM-)?[0-9]+-[a-z0-9-]+$'; then
+            echo "::error::Branch must be 'type/<nr>-short-description' (<nr> is the issue number; lowercase, hyphens), got: $BRANCH"
             status=1
           fi
           exit $status

@@ -1,8 +1,8 @@
-<!-- PR title format: SCRUM-<nr> Description  (e.g. SCRUM-58 Implement login with Firebase) -->
+<!-- PR title format: #<nr> Description  (e.g. #58 Implement login with Firebase), <nr> = the issue number -->
 
-## Jira
+## Issue
 
-SCRUM-
+Closes #
 
 ## What changed
 
@@ -18,7 +18,7 @@ SCRUM-
 
 ## Checklist
 
-- [ ] The PR title is `SCRUM-<nr> Description`
+- [ ] The PR title is `#<nr> Description`, and the branch is `type/<nr>-short-description`
 - [ ] `just lint` and `just test` pass
 - [ ] API changes respect `docs/api-conventions.md`
 - [ ] No secrets committed; new environment variables are in `.env.example`
