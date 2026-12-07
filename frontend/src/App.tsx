@@ -1,13 +1,29 @@
-function App() {
+import { Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import {
+  AdminPage,
+  HomePage,
+  LoginPage,
+  NotFoundPage,
+  ProblemsPage,
+  ProblemWorkspacePage,
+  ProfilePage,
+} from './pages/PlaceholderPages'
+
+export function AppRoutes() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold">SE2</h1>
-        <p className="mt-2 opacity-70">Frontend skeleton is up.</p>
-        <button className="btn btn-primary mt-4">DaisyUI works</button>
-      </div>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/problems" element={<ProblemsPage />} />
+        <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
 
-export default App
+export default AppRoutes
