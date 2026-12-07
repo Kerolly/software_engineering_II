@@ -36,7 +36,7 @@ University project for Software Engineering II, team **TTVZ**. The product name 
 | --- | --- |
 | Anything (everyone) | this file, [README.md](../README.md) (setup), [CONTRIBUTING.md](../CONTRIBUTING.md) (workflow) |
 | Database and architecture diagrams (ER, flows, states) | this file, [gamification.md](design/gamification.md), [admin-panel.md](design/admin-panel.md), [code-execution.md](design/code-execution.md), [api-conventions.md](api-conventions.md) |
-| UI design | this file, [gamification.md](design/gamification.md) (ranks, badges, unlocks), [admin-panel.md](design/admin-panel.md) (admin screens), the screens listed below |
+| UI design | [style-guide.md](design/style-guide.md) (theme, components, prototype, screenshots), this file, [gamification.md](design/gamification.md) (ranks, badges, unlocks), [admin-panel.md](design/admin-panel.md) (admin screens), the screens listed below |
 | Grader research and anti-cheat | [code-execution.md](design/code-execution.md), then this file |
 | Hosting research and deployment diagrams | this file (the parts of the system and the hosting section), [code-execution.md](design/code-execution.md) (the grader is a second service), [api-conventions.md](api-conventions.md) |
 | Writing problems | [problem-template.md](problem-template.md), [gamification.md](design/gamification.md) (topics, difficulty, hints) |
