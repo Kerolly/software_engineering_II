@@ -39,7 +39,7 @@ The developer prefers **Romanian** in chat. Everything in the repository — cod
 ├── backend/              # Spring Boot (Maven)
 ├── frontend/             # React + Vite
 ├── docs/                 # documentation; docs/overview.md is the start-here document, docs/design/ the design documents
-├── .github/              # PR template, CI workflows
+├── .github/              # PR template, CI workflows, Dependabot configuration
 ├── scripts/              # setup scripts used by `just setup`
 ├── docker-compose.yml    # dev infrastructure (Postgres)
 ├── justfile

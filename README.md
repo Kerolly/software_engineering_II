@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚀 SE2
+# 🚀 Kodeling
 
 **Learn Python by solving missions, earn stardust, keep your orbit alive.**
 
@@ -14,7 +14,6 @@ A LeetCode-style learning platform for **Python beginners**: solve programming p
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 University project for **Software Engineering II**, built by team **TTVZ**.
-*SE2 is a placeholder name; the final product name is not decided yet.*
 
 </div>
 
@@ -118,11 +117,12 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just test` | Run all tests (backend and frontend) |
 | `just test-backend` / `just test-frontend` | Run one side only |
 | `just lint` | Run the linters (frontend: oxlint) |
+| `just lint-backend` | Run Checkstyle on the backend |
+| `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec |
 | `just db-shell` | Open `psql` in the application database |
 | `just db-reset` | **Delete all local data** (asks for confirmation) |
 | `just setup` | Check and install what the project needs |
 
-Coming with the first API endpoint: `just gen-api`, which regenerates `backend/openapi.json` and the frontend API client.
 
 ## How it fits together
 
@@ -168,7 +168,7 @@ frontend/             React + Vite app
 docs/                 Documentation and design documents
 scripts/              Setup scripts used by `just setup`
 tools/grader-probe/   The grader's hosting test on Render and its benchmark scripts
-.github/              PR template and CI workflow
+.github/              PR template, CI workflows, Dependabot configuration
 docker-compose.yml    Development services: PostgreSQL
 justfile              All project commands
 .env.example          Template for your local .env
@@ -203,6 +203,7 @@ All configuration comes from environment variables. `.env.example` is committed 
 | [CLAUDE.md](CLAUDE.md) | Project context for Claude Code and other AI assistants (stack, commands, security rules, open decisions) |
 | [docs/design/code-execution.md](docs/design/code-execution.md) | How code is run and verified, and how we limit cheating |
 | [docs/design/grader.md](docs/design/grader.md) | The grader service: its contract with the backend, limits, security controls, hosting test and implementation outline |
+| [docs/security/findings.md](docs/security/findings.md) | Security findings: proof of concept, fix, and the git tags of the vulnerable and fixed code |
 | [docs/overview.md](docs/overview.md) | **Start here for the app itself**: what it does, user and admin journeys, parts of the system, glossary, and what to read for each kind of work |
 | [docs/design/gamification.md](docs/design/gamification.md) | XP, levels, streak, unlocks and badges |
 | [docs/design/admin-panel.md](docs/design/admin-panel.md) | Admin panel: problems, hints, users, settings |
@@ -212,6 +213,7 @@ All configuration comes from environment variables. `.env.example` is committed 
 | [.github/pull_request_template.md](.github/pull_request_template.md) | The checklist every pull request starts with |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Continuous integration: backend, frontend and naming checks |
 | [.github/workflows/codeql.yml](.github/workflows/codeql.yml) | CodeQL security scanning of the Java, TypeScript and workflow code |
+| [.github/dependabot.yml](.github/dependabot.yml) | Dependabot: monthly version updates and security updates for Maven, npm and GitHub Actions |
 
 ## Working in the team
 
