@@ -1,0 +1,60 @@
+import { Link, NavLink, Outlet } from 'react-router-dom'
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Home' },
+  { to: '/problems', label: 'Missions' },
+  { to: '/profile', label: 'Profile' },
+  { to: '/admin', label: 'Admin' },
+]
+
+export function Layout() {
+  return (
+    <div className="flex min-h-screen flex-col bg-base-100 text-base-content">
+      <header className="border-b border-base-300 bg-base-200">
+        <div className="navbar mx-auto max-w-6xl px-4">
+          <div className="flex-1">
+            <Link to="/" className="btn btn-ghost text-xl font-bold tracking-tight">
+              Kodeling
+            </Link>
+          </div>
+
+          <nav aria-label="Primary navigation" className="flex-none">
+            <ul className="menu menu-horizontal gap-1 px-1">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === '/'}
+                    className={({ isActive }) => (isActive ? 'active font-semibold' : undefined)}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+              <li>
+                <NavLink
+                  to="/login"
+                  className={({ isActive }) =>
+                    isActive ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'
+                  }
+                >
+                  Sign in
+                </NavLink>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <Outlet />
+      </main>
+
+      <footer className="footer footer-center border-t border-base-300 bg-base-200 p-4 text-sm text-base-content/70">
+        <aside>
+          <p>Kodeling — Python learning platform (Team TTVZ)</p>
+        </aside>
+      </footer>
+    </div>
+  )
+}

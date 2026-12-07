@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚀 SE2
+# 🚀 Kodeling
 
 **Learn Python by solving missions, earn stardust, keep your orbit alive.**
 
@@ -14,7 +14,6 @@ A LeetCode-style learning platform for **Python beginners**: solve programming p
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 University project for **Software Engineering II**, built by team **TTVZ**.
-*SE2 is a placeholder name; the final product name is not decided yet.*
 
 </div>
 
@@ -118,11 +117,12 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just test` | Run all tests (backend and frontend) |
 | `just test-backend` / `just test-frontend` | Run one side only |
 | `just lint` | Run the linters (frontend: oxlint) |
+| `just lint-backend` | Run Checkstyle on the backend |
+| `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec |
 | `just db-shell` | Open `psql` in the application database |
 | `just db-reset` | **Delete all local data** (asks for confirmation) |
 | `just setup` | Check and install what the project needs |
 
-Coming with the first API endpoint: `just gen-api`, which regenerates `backend/openapi.json` and the frontend API client.
 
 ## How it fits together
 
@@ -201,6 +201,7 @@ All configuration comes from environment variables. `.env.example` is committed 
 | [docs/api-conventions.md](docs/api-conventions.md) | Rules for every HTTP endpoint, with an example |
 | [CLAUDE.md](CLAUDE.md) | Project context for Claude Code and other AI assistants (stack, commands, security rules, open decisions) |
 | [docs/design/code-execution.md](docs/design/code-execution.md) | How code is run and verified, and how we limit cheating |
+| [docs/security/findings.md](docs/security/findings.md) | Security findings: proof of concept, fix, and the git tags of the vulnerable and fixed code |
 | [docs/overview.md](docs/overview.md) | **Start here for the app itself**: what it does, user and admin journeys, parts of the system, glossary, and what to read for each kind of work |
 | [docs/design/gamification.md](docs/design/gamification.md) | XP, levels, streak, unlocks and badges |
 | [docs/design/admin-panel.md](docs/design/admin-panel.md) | Admin panel: problems, hints, users, settings |
