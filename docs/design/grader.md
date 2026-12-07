@@ -464,7 +464,7 @@ How the design meets each required control of [submission-verification.md](submi
 | 9 | Authentication | Bearer secret checked in constant time before the body is read; body cap; a previous secret during rotation; rate limits on every request that fails the check, per client and in total (section 2) | Check the `X-Forwarded-For` layout on Render (I5) |
 | 10 | Nothing to steal | Only `GRADER_SHARED_SECRET` (and `_PREVIOUS` during a rotation). Non-root user. Pyodide and the snapshot are built into the image; nothing is downloaded at run time. | — |
 | 11 | A separate service | Its own Render service (or Azure app), never a child process of the backend | — |
-| 12 | Patching | Deno 2.9.6 and Pyodide 314.0.8 pinned. Bump both, rebuild the snapshot and rerun section 8 on every advisory. | Dependabot is postponed (SCRUM-234), so this is manual until it is on |
+| 12 | Patching | Deno 2.9.6 and Pyodide 314.0.8 pinned. Bump both, rebuild the snapshot and rerun section 8 on every advisory. | Dependabot is on for Maven, npm and GitHub Actions, but not yet for Docker: add the docker ecosystem when the grader's Dockerfile lands, as `.github/dependabot.yml` says. Pyodide comes from `npm pack` in the Dockerfile, which Dependabot does not see, so its version stays a manual check against the frontend's |
 | 13 | Each verdict counts once | Backend: `PENDING` → `RUNNING` → one final status, a 150 s timeout, a retry only when the request was not accepted, and the cleanup job after 5 minutes | Backend implementation |
 
 The optional Pyodide build without `ctypes` is still not planned. The boundary does not depend on it.

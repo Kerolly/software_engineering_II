@@ -36,7 +36,7 @@ python3 measure.py both-warm-small-jvm 15000 15001 -e GRADER_DELAY=240 \
   -e "JAVA_OPTS=-XX:+UseSerialGC -Xmx160m -Xms32m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss512k -XX:+ExitOnOutOfMemoryError"
 ```
 
-The numbers in section 5.1 were taken with the backend of SCRUM-235 (#13); until that is merged, build from its branch to compare.
+The numbers in section 5.1 were taken with the backend of SCRUM-235 (#13), which is now on `main`.
 
 The scenarios can run at the same time: each container has its own CPU quota. `GRADER_DELAY` must be longer than the backend's start (about 170 s at 0.1 CPU).
 
