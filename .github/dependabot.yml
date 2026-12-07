@@ -1,0 +1,82 @@
+# Dependabot keeps the dependencies of the backend (Maven), the frontend (npm)
+# and the GitHub Actions workflows up to date. How to review its pull requests
+# and handle its alerts: "Dependency updates (Dependabot)" in CONTRIBUTING.md.
+#
+# Two kinds of pull requests:
+# - Version updates (configured here): once a month for each part. Minor and
+#   patch updates come grouped in one pull request; each major update comes in
+#   its own pull request, because it can break the build.
+# - Security updates: opened as soon as an advisory affects one of our
+#   dependencies, whatever the schedule, grouped in one pull request per part.
+#   They need "Dependabot alerts" and "Dependabot security updates" turned on
+#   in Settings > Advanced Security (repository owner only).
+#
+# cooldown: a new version is proposed only after it has been public for 7 days,
+# so a compromised release is usually found and pulled before it reaches us.
+# It does not delay security updates.
+#
+# Not covered on purpose: docker-compose.yml (a local development database,
+# pinned to the PostgreSQL 18 tag; a major version needs a data migration).
+# Add the docker ecosystem when the backend and grader Dockerfiles land on main.
+
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Europe/Bucharest
+    cooldown:
+      default-days: 7
+    # ci(deps): bump ..., as in "Update a pinned action" in CONTRIBUTING.md.
+    # Dependabot updates the commit SHA and the version comment together.
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Europe/Bucharest
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+    groups:
+      backend-minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      backend-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Europe/Bucharest
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+    ignore:
+      # The types must match the Node.js major we run (node-version in ci.yml),
+      # not the latest one. Bump this major by hand, together with Node.js.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      frontend-minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      frontend-security:
+        applies-to: security-updates
+        patterns: ["*"]
