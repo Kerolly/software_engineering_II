@@ -1,37 +1,41 @@
 # Contributing
 
-Shared working rules for team TTVZ. Every task, branch, commit and pull request follows the same structure, so the Jira board and the Git history always match.
+Shared working rules for team TTVZ. Every task, branch, commit and pull request follows the same structure, so the task list and the Git history always match.
 
 To set up your machine, see [Running locally](README.md#running-locally) (`just setup`).
 
 ## Workflow
 
-1. Pick a task in Jira and move it to *In Progress*. Note its code, e.g. `SCRUM-58`.
-2. Create a branch from an up-to-date `main`: `git switch main && git pull && git switch -c feat/SCRUM-58-login-with-firebase`.
+1. Pick an issue and assign it to yourself. Note its number, e.g. `58` (`#58`). Move its card to *In Progress* on the project board, if the team uses one.
+2. Create a branch from an up-to-date `main`: `git switch main && git pull && git switch -c feat/58-login-with-firebase`.
 3. Work in small steps and commit often.
 4. Push the branch and open a pull request. The template is filled in for you.
 5. Get at least one approval from a teammate. Fix review comments with new commits.
-6. Merge the pull request. The branch is deleted after the merge. Move the Jira task to *Done*.
+6. Merge the pull request. The branch is deleted after the merge. The issue closes by itself when the pull request says `Closes #<nr>`.
 
-Never push directly to `main`. One pull request maps to one Jira task; keep it small and focused.
+Never push directly to `main`. One pull request maps to one issue; keep it small and focused.
 
-## Jira
+## Issues
 
-- One shared Jira project for the whole year; the key is `SCRUM` and numbers are shared across all teams.
-- **Task title:** `[TTVZ][Area] Description`, e.g. `[TTVZ][Auth] Implement login with Firebase`.
+Jira is no longer used. Tasks are **GitHub issues** of this repository. The number of the issue (`#58`) is the code of the task: it goes in the branch name and in the pull request title. The numbers are shared with pull requests, so an issue number is never the number of a pull request.
+
+The old Jira codes (`SCRUM-58`) stay valid in the history, in the documents and in old branches, and the CI check still accepts them. New work uses the issue number.
+
+- **Issue title:** `[TTVZ][Area] Description`, e.g. `[TTVZ][Auth] Implement login with Firebase`.
 - **Labels:** always `ttvz` + one type label:
   `backend`, `frontend`, `devsecops` or `docs`.
 - **Task** is internal technical work. **Story** is user-visible functionality ("As a user, I want… so that…").
-- `[TTVZ]` and `[Area]` are used **only** in Jira titles, never in branches, commits or pull requests.
+- `[TTVZ]` and `[Area]` are used **only** in issue titles, never in branches, commits or pull requests.
+- Every pull request starts from an issue. If there is none, create one first, even for a small change: the number is what links the branch, the pull request and the task.
 
 ## Branches
 
-Format: `type/SCRUM-<nr>-short-description`. Lowercase, words separated by hyphens.
+Format: `type/<nr>-short-description`, where `<nr>` is the issue number. Lowercase, words separated by hyphens.
 
 ```text
-feat/SCRUM-58-login-with-firebase
-fix/SCRUM-61-streak-timezone
-docs/SCRUM-8-contributing-guide
+feat/58-login-with-firebase
+fix/61-streak-timezone
+docs/8-contributing-guide
 ```
 
 ## Commits
@@ -52,9 +56,9 @@ Keep commits small and clear, so the reviewer can follow the change.
 
 ## Pull requests
 
-Title format: `SCRUM-<nr> Description`, e.g. `SCRUM-58 Implement login with Firebase`.
+Title format: `#<nr> Description`, e.g. `#58 Implement login with Firebase`. Write `Closes #<nr>` in the description (the template has the line), so the issue closes when the pull request is merged.
 
-The title must contain the Jira code. Write it clearly; it is what the team sees in the list of pull requests.
+The title must contain the issue number. Write it clearly; it is what the team sees in the list of pull requests.
 
 - Fill in the template: what changed, why, how to test.
 - At least one approval is required before merging.
@@ -135,7 +139,7 @@ CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) looks for 
 ### Handle an alert
 
 1. **Check whether it is real.** Can untrusted data actually reach this code? Does something on the path already make it safe, such as validation, escaping or a parameterized query?
-2. **Real:** fix it in the same pull request. For an alert on `main`, create a Jira task `[TTVZ][Security] …` with the link to the alert, and fix it in a `fix(security): …` pull request. The alert closes by itself when the next analysis no longer finds it.
+2. **Real:** fix it in the same pull request. For an alert on `main`, create an issue `[TTVZ][Security] …` with the link to the alert, and fix it in a `fix(security): …` pull request. The alert closes by itself when the next analysis no longer finds it.
 3. **Not real:** use **Dismiss alert**, pick the closest reason (*False positive*, *Used in tests* or *Won't fix*) and write in the comment why. The comment is all the next reader has, so "not relevant" is not enough.
 4. **Not sure:** ask in the pull request and mention the DevSecOps teammate.
 
@@ -144,7 +148,7 @@ Do not merge with an open critical or high alert, and do not dismiss an alert on
 | Severity | What to do |
 | --- | --- |
 | Critical, High | Fix it before merging |
-| Medium | Fix it before merging, or create a Jira task and link it in the pull request |
+| Medium | Fix it before merging, or create an issue and link it in the pull request |
 | Low, Warning, Note | Fix it if it is cheap, otherwise dismiss it with a reason |
 
 ## Dependency updates (Dependabot)
@@ -162,15 +166,21 @@ Alerts and security updates are turned on by the repository owner: **Settings** 
 
 ### Its pull requests do not follow our naming
 
-- The title is `build(deps): bump …` or `ci(deps): bump …`, and the branch starts with `dependabot/`. The **Conventions** job skips Dependabot's pull requests, and they need no Jira task.
+- The title is `build(deps): bump …` or `ci(deps): bump …`, and the branch starts with `dependabot/`. The **Conventions** job skips Dependabot's pull requests, and they need no issue.
 - Merge them like any other pull request and keep the title: it becomes the commit message on `main`.
 - Workflows that run on Dependabot's pull requests get a read-only token and no Actions secrets. CI needs neither; keep it that way, or every Dependabot pull request fails.
+
+### Pull requests of other bots (ImgBot)
+
+ImgBot opens pull requests that optimize the images of the repository. Like Dependabot's, they cannot follow our naming (the title is `[ImgBot] Optimize images`, the branch is `imgbot`), so the **Conventions** job skips them. The list of skipped authors is in the `conventions` job of [ci.yml](.github/workflows/ci.yml). Only pull requests **opened by the bot itself** are skipped; a teammate's pull request always follows the rules. To skip another bot, add its login (it ends in `[bot]`) to that list in a pull request of its own.
+
+Review an ImgBot pull request like any other: only images should change (and SVG files are rewritten, so open the favicon), CI must be green, one approval, then merge.
 
 ### Review a Dependabot pull request
 
 1. Read the description. Dependabot copies the release notes and the changelog of each updated package; for a major update, look for the breaking changes.
 2. **CI** and **CodeQL** must be green. They are the real test of an update: the backend tests, the frontend tests and `npm run build` (the TypeScript check).
-3. For a major update, or when CI is red, check out the branch and run `just lint`, `just test` and `just dev`. If the update needs changes in our code, push them to the Dependabot branch in a separate commit, or close the pull request and create a Jira task for the migration.
+3. For a major update, or when CI is red, check out the branch and run `just lint`, `just test` and `just dev`. If the update needs changes in our code, push them to the Dependabot branch in a separate commit, or close the pull request and create an issue for the migration.
 4. One approval, as for any pull request, then merge.
 
 Commands you can write as a comment on a Dependabot pull request:
@@ -186,11 +196,11 @@ Commands you can write as a comment on a Dependabot pull request:
 An alert means that a version we use has a published vulnerability. Open it from **Security and quality** → **Dependabot**: it shows the package, the vulnerable and the fixed versions, the severity and the advisory.
 
 1. **A security update is open:** review and merge it like a version update.
-2. **No fix yet, or the fix needs code changes:** create a Jira task `[TTVZ][Security] …` with the link to the alert.
+2. **No fix yet, or the fix needs code changes:** create an issue `[TTVZ][Security] …` with the link to the alert.
 3. **We are not affected** (for example, the vulnerable function is never called, or the package is only used in tests): use **Dismiss alert**, pick the closest reason and write in the comment why.
 
 | Severity | What to do |
 | --- | --- |
 | Critical, High | Merge the fix before any other pull request |
-| Medium | Merge the fix within a week, or create a Jira task |
+| Medium | Merge the fix within a week, or create an issue |
 | Low | Let the next version update fix it, or dismiss it with a reason |
