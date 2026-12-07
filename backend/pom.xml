@@ -18,7 +18,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-    <checkstyle.version>10.23.0</checkstyle.version>
+    <checkstyle.version>14.5.0</checkstyle.version>
   </properties>
   <dependencies>
     <dependency>
