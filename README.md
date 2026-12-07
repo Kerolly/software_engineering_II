@@ -197,7 +197,7 @@ All configuration comes from environment variables. `.env.example` is committed 
 
 | Document | What is in it |
 | --- | --- |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Team workflow, Jira, branch, commit and pull request rules |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Team workflow, issues, branch, commit and pull request rules |
 | [docs/api-conventions.md](docs/api-conventions.md) | Rules for every HTTP endpoint, with an example |
 | [CLAUDE.md](CLAUDE.md) | Project context for Claude Code and other AI assistants (stack, commands, security rules, open decisions) |
 | [docs/design/code-execution.md](docs/design/code-execution.md) | How code is run and verified, and how we limit cheating |
@@ -219,9 +219,9 @@ The short version, in full in [CONTRIBUTING.md](CONTRIBUTING.md):
 
 | | Format | Example |
 | --- | --- | --- |
-| Jira task | `[TTVZ][Area] Description` | `[TTVZ][Auth] Implement login with Firebase` |
-| Branch | `type/SCRUM-<nr>-short-description` | `feat/SCRUM-58-login-with-firebase` |
+| Issue | `[TTVZ][Area] Description` | `[TTVZ][Auth] Implement login with Firebase` |
+| Branch | `type/<nr>-short-description` (`<nr>` is the issue number) | `feat/58-login-with-firebase` |
 | Commit | `type(scope): description` | `feat(auth): add login button to navbar` |
-| Pull request | `SCRUM-<nr> Description` | `SCRUM-58 Implement login with Firebase` |
+| Pull request | `#<nr> Description` | `#58 Implement login with Firebase` |
 
 Before opening a pull request, run `just lint` and `just test`. CI runs the same checks and must be green; [CI checks](CONTRIBUTING.md#ci-checks) explains what it runs and how to read a failed run.

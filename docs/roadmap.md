@@ -1,6 +1,6 @@
 # Roadmap
 
-The plan for the first big tasks of each teammate, in order. **Jira is the source of truth for status**; this file is the plan and the reasoning behind the order. Create each task in Jira with the title and labels given here.
+The plan for the first big tasks of each teammate, in order. **The GitHub issues are the source of truth for status**; this file is the plan and the reasoning behind the order. Create each task as a GitHub issue with the title and labels given here.
 
 - Title format: `[TTVZ][Area] Description` (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 - Labels: `ttvz` plus one type label (`backend`, `frontend`, `devsecops` or `docs`).
@@ -45,7 +45,7 @@ flowchart LR
     F1[F1 Design system<br/>+ screens]
     I3[I3 Harden CI]
     C1[C1 Write the first problems]
-    L1[L1 Organization and Jira]
+    L1[L1 Organization]
     L2[L2 Product name and logo] --> F1
 ```
 
@@ -74,7 +74,7 @@ The work is cut in slices that can stop at any point, because the deadline is no
 
 The backend starts with design, **before any code**: B1 is reviewed by the whole team, and only then do the other tasks begin.
 
-| Id | Jira title | Labels | Scope |
+| Id | Issue title | Labels | Scope |
 | --- | --- | --- | --- |
 | B1 | `[TTVZ][Setup] Design the data model and core flows` | `ttvz`, `backend`, `docs` | Documents in `docs/design/`, with diagrams written in Mermaid (rendered by GitHub, reviewable in a pull request). The checklist below is a starting point; add whatever else you think the team needs. |
 | B2 | `[TTVZ][Setup] Build the API foundation` | `ttvz`, `backend` | `/api/v1` prefix configured in one place, global `ProblemDetail` handler, springdoc setup (tags and `operationId`), the convention test, `backend/openapi.json` and `just gen-api`. Confirms the provisional points of the API conventions. Unblocks the frontend client. |
@@ -125,7 +125,7 @@ The diagrams must agree with [api-conventions.md](api-conventions.md) (UUID v7, 
 
 The frontend teammate owns the visual design and picks the tool they work best in (Figma, Penpot or anything else). What matters is the result: a design that shows **how the app will actually look**, not only the layout, and that the whole team can open (a shared link, or exported images committed under `docs/design/`).
 
-| Id | Jira title | Labels | Scope |
+| Id | Issue title | Labels | Scope |
 | --- | --- | --- | --- |
 | F1 | `[TTVZ][Setup] Design the look and feel of the app` | `ttvz`, `frontend`, `docs` | A finished visual design, not just wireframes: the space theme (colors, typography, spacing, icons), the components, and the main screens as they should look in the end (problem list, problem page with editor and results, login, profile with the honeycomb grid), in light and dark if you want both. The colors become the DaisyUI theme. The design is walked through with the whole team, and the project lead gives a final OK before it is built, so everyone agrees on the direction. No dependencies. |
 | F2 | `[TTVZ][Setup] Build the app shell and API client` | `ttvz`, `frontend` | Routing, layout, navbar, DaisyUI theme from F1, TanStack Query and Axios, display of `ProblemDetail` errors, Orval (after B2). |
@@ -137,15 +137,15 @@ The frontend teammate owns the visual design and picks the tool they work best i
 
 ## Lead and content
 
-| Id | Jira title | Labels | Scope |
+| Id | Issue title | Labels | Scope |
 | --- | --- | --- | --- |
-| L1 | `[TTVZ][Setup] Move the repository to the organization and connect GitHub with Jira` | `ttvz`, `devsecops` | Transfer the repository to the team organization, install the GitHub for Atlassian app (needs a Jira site admin), turn on branch protection once I3 is done. |
+| L1 | `[TTVZ][Setup] Move the repository to the organization` | `ttvz`, `devsecops` | Transfer the repository to the team organization and turn on branch protection once I3 is done. The Jira connection is dropped: tasks are GitHub issues. |
 | L2 | `[TTVZ][Setup] Choose the product name and logo` | `ttvz`, `docs` | The final name (SE2 is a placeholder in the repo, the database, Compose and the env vars), a logo for the favicon and the header, short tagline. Feeds F1. Renaming in the repo is a separate small change afterwards. |
 | C1 | `[TTVZ][Content] Write the first problems` | `ttvz`, `docs` | Follow [problem-template.md](problem-template.md): the lead makes the template and one complete example, each teammate then writes 5 to 8 problems (target about 25 across the topics and the three difficulties), with up to 3 hints each and a reference solution that passes all its tests. Another teammate reviews each problem. The problems are imported through B3 or entered in the admin panel (F6). |
 
 ## Infrastructure and DevSecOps
 
-| Id | Jira title | Labels | Scope |
+| Id | Issue title | Labels | Scope |
 | --- | --- | --- | --- |
 | I1 | `[TTVZ][Security] Research how to verify submissions and prevent cheating` | `ttvz`, `devsecops`, `docs` | Compare the ways to verify a submission: only in the browser, re-execution on the server in WebAssembly (our proposal in [design/code-execution.md](design/code-execution.md)), an external execution API, containers or microVMs on a server of our own, and anything else you find. For each option: how it can be cheated, what it costs, and whether it works on free hosting. Then the threat model for running user code, the review of the proposed grader, the other ways to cheat (XP farming, replayed requests, several accounts, tampering with the client) and a proposal for rate limiting. The result goes in `docs/`. B5 and I2 depend on it; it starts together with I7. |
 | I2 | `[TTVZ][Execution] Implement the grader service` | `ttvz`, `devsecops` | The approved grader: a separate Docker service (Deno + Pyodide) with denied permissions, one process per submission, time, heap and output limits, no secrets, a shared secret with the backend, and the contract with `Grader`. |

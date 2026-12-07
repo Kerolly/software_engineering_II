@@ -13,7 +13,7 @@ Context for Claude Code. Read this before working on the repository.
 
 | Role | Responsibilities |
 | --- | --- |
-| Tech lead / PM | Project setup, Jira & GitHub, assigns tasks to the team and unblocks teammates, helps everywhere |
+| Tech lead / PM | Project setup, GitHub (issues, project board), assigns tasks to the team and unblocks teammates, helps everywhere |
 | Backend | Spring Boot API, database, business logic |
 | Frontend | React app, UI, API client |
 | Cybersecurity / DevSecOps | Code-execution security (grader review), CI/CD, hardening, deployment |
@@ -107,22 +107,22 @@ This is the most sensitive part of the system. User-submitted code must never be
 
 ## Conventions
 
-### Jira
+### Tasks (GitHub issues)
 
-- One shared Jira project for the whole year; project key is **`SCRUM`** (codes like `SCRUM-58`; numbers are shared across all teams).
-- No epics available. Grouping is done with a title prefix and labels.
-- **Task title:** `[TTVZ][Area] Description` — e.g. `[TTVZ][Auth] Implement login with Firebase`
+- Jira is no longer used. Tasks are **GitHub issues** of this repository; the issue number (`#58`) is the code of the task. Old codes like `SCRUM-58` stay valid in the history and in the documents, and CI still accepts them.
+- No epics. Grouping is done with a title prefix, labels and milestones.
+- **Issue title:** `[TTVZ][Area] Description` — e.g. `[TTVZ][Auth] Implement login with Firebase`
 - **Labels:** always `ttvz` + one type label:
   `backend`, `frontend`, `devsecops` or `docs`.
 - **Task** = internal technical work. **Story** = user-visible functionality ("As a user, I want… so that…").
 
 ### Git
 
-Full rules are in `CONTRIBUTING.md`. The Jira code must appear in the branch name and in the PR title. `[TTVZ]` and `[Area]` are only used in Jira titles.
+Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch name and in the PR title. `[TTVZ]` and `[Area]` are only used in issue titles.
 
-- **Branch:** `type/SCRUM-<nr>-short-description` — lowercase, hyphens, e.g. `feat/SCRUM-58-login-with-firebase`
+- **Branch:** `type/<nr>-short-description` — lowercase, hyphens, e.g. `feat/58-login-with-firebase`
 - **Commit:** `type(scope): description` — lowercase, imperative, no trailing period; the scope is one lowercase word for the part of the project touched (`auth`, `problems`, `execution`, `gamification`, `setup`, `docs`, `ci`, `deps`), e.g. `feat(auth): add login button to navbar`
-- **PR title:** `SCRUM-<nr> Description`, e.g. `SCRUM-58 Implement login with Firebase`.
+- **PR title:** `#<nr> Description`, e.g. `#58 Implement login with Firebase`. Dependabot and ImgBot pull requests are skipped by the check.
 - **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - **Breaking change:** `!` after the type — e.g. `feat(api)!: change submission response format`
 - A PR needs at least one approval before merging; the branch is deleted after the merge.
@@ -136,14 +136,14 @@ Full rules are in `CONTRIBUTING.md`. The Jira code must appear in the branch nam
 - Do **not** add Spring Security / OAuth2 Resource Server until the auth task: without configuration it locks every endpoint, including the healthcheck.
 - Orval reads the committed snapshot `backend/openapi.json`. Run `just gen-api` after every API change.
 - Never edit the generated API client by hand; change the backend and run `just gen-api`.
-- Prefer small, focused changes that map to a single Jira task.
+- Prefer small, focused changes that map to a single issue.
 - Anything touching code execution or the grader must be reviewed with security in mind; flag risks explicitly.
 - Ask before making architectural decisions that are still open (see below).
 
 ## Current status
 
 - [ ] Repository is on a personal GitHub account — to be **transferred to the team organization**
-- [ ] GitHub ↔ Jira integration (GitHub for Atlassian app) — needs a Jira site admin to install it
+- [x] Jira dropped; tasks are GitHub issues
 - [ ] `[TTVZ][Setup] Create monorepo structure`
 - [ ] `[TTVZ][Setup] Set up Docker Compose for local development`
 - [ ] `[TTVZ][Setup] Create justfile with common commands`
