@@ -93,6 +93,40 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The grader image (docs/design/grader.md): unit tests and lint in its test stage, the self-check
+  # of the runtime stage (a child from the snapshot grades three solutions), then the malicious
+  # payload tests of section 8 against the image, with Render's 512 MB. Docker only: no actions
+  # to pin beyond checkout.
+  grader:
+    name: Grader
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: grader
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit tests and lint
+        run: docker build --target test -t grader-test .
+      - name: Build the image, with the self-check
+        run: docker build -t grader .
+      - name: Malicious payload tests
+        run: |
+          secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$secret"
+          docker run -d --name grader --memory=512m -p 127.0.0.1:8090:8090 \
+            -e GRADER_SHARED_SECRET="$secret" grader
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8090/healthz && break; sleep 1; done
+          docker run --rm --network host -e GRADER_URL=http://127.0.0.1:8090 \
+            -e GRADER_SHARED_SECRET="$secret" grader-test \
+            deno test --allow-env --allow-net --allow-read tests/payloads/
+      # The grader's logs hold no code, output or secret (src/log.ts).
+      - name: Grader logs
+        if: failure()
+        run: docker logs grader
+
   # Pull request title and branch name must follow CONTRIBUTING.md.
   # The pull requests of Dependabot and ImgBot are skipped: their titles and
   # branches are made by the bot and cannot follow it. The check uses the
@@ -127,7 +161,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [backend, frontend, conventions]
+    needs: [backend, frontend, grader, conventions]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
