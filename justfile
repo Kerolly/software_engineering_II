@@ -15,9 +15,9 @@ infra:
 
 alias up := infra
 
-# Stop the dev infrastructure
+# Stop the dev infrastructure (the grader too)
 down:
-    docker compose down
+    docker compose --profile grader down
 
 # Restart the Docker services, optionally just one
 restart service="":
@@ -51,6 +51,15 @@ test: test-backend test-frontend
 [working-directory('backend')]
 test-backend: db-up
     {{mvnw}} -B test
+
+# Start the grader in Docker, on GRADER_PORT (8090)
+grader:
+    docker compose --profile grader up -d --build --wait grader
+
+# Build the grader and run all its tests: unit tests, the self-check and the malicious payloads
+test-grader:
+    docker build --target test grader
+    docker compose --profile grader run --rm --build grader-tests
 
 # Run the frontend tests
 [working-directory('frontend')]

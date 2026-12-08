@@ -1,4 +1,4 @@
-# Development infrastructure: PostgreSQL only.
+# Development infrastructure: PostgreSQL, and the grader on demand.
 # Authentication is Firebase (a hosted service), so nothing else runs locally.
 # The backend and the frontend run on the host (see `just dev`).
 name: se2-dev
@@ -21,6 +21,37 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  # The grader (Deno with Pyodide, grader/). Not part of `just dev` while the backend does not
+  # call it: start it with `just grader`. 512 MB of memory, as on Render's free plan.
+  grader:
+    profiles: [grader]
+    build: ./grader
+    environment:
+      GRADER_SHARED_SECRET: ${GRADER_SHARED_SECRET:?set GRADER_SHARED_SECRET in .env}
+    ports:
+      - "${GRADER_PORT:-8090}:8090"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "deno", "eval", "const r = await fetch('http://127.0.0.1:8090/healthz'); if (!r.ok) Deno.exit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # The grader's malicious payload tests, run against the service above (`just test-grader`).
+  grader-tests:
+    profiles: [grader]
+    build:
+      context: ./grader
+      target: test
+    environment:
+      GRADER_URL: http://grader:8090
+      GRADER_SHARED_SECRET: ${GRADER_SHARED_SECRET:?set GRADER_SHARED_SECRET in .env}
+    command: ["deno", "test", "--allow-env", "--allow-net", "--allow-read", "tests/payloads/"]
+    depends_on:
+      grader:
+        condition: service_healthy
 
 volumes:
   postgres-data:
