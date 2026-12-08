@@ -38,10 +38,11 @@ The developer prefers **Romanian** in chat. Everything in the repository — cod
 /
 ├── backend/              # Spring Boot (Maven)
 ├── frontend/             # React + Vite
+├── grader/               # code execution service: Deno + Pyodide, its Dockerfile and tests (grader/README.md)
 ├── docs/                 # documentation; docs/overview.md is the start-here document, docs/design/ the design documents
 ├── .github/              # PR template, CI workflows, Dependabot configuration
 ├── scripts/              # setup scripts used by `just setup`
-├── docker-compose.yml    # dev infrastructure (Postgres)
+├── docker-compose.yml    # dev infrastructure (Postgres; the grader with `just grader`)
 ├── justfile
 ├── .env.example          # committed; copy to .env locally (never commit .env)
 ├── .gitignore
@@ -91,6 +92,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | `just ps` | Container status |
 | `just db-shell` | psql into the app database |
 | `just db-reset` | **Deletes all local data** in the local database (asks for confirmation) |
+| `just grader` / `just test-grader` | Start the grader in Docker (port 8090) / build it and run all its tests, the malicious payloads included |
 
 Planned: `just gen-api` (regenerates `backend/openapi.json` and the Orval client, once the first API endpoint exists).
 
