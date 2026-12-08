@@ -86,7 +86,7 @@ sequenceDiagram
 | Backend restarted during a run | Cleanup job: `PENDING` or `RUNNING` for more than 5 minutes. The grader sees the connection close and stops the run | `INTERNAL_ERROR` | "System error, please try again" |
 | The grader's answer is invalid (schema, sizes) | Backend validates it | `INTERNAL_ERROR` | As above |
 
-**Waking the grader early.** A Submit after a long pause would wait for the backend and then for the grader, one after the other. To overlap them, the backend calls `GET /health` on the grader, without waiting for the answer:
+**Waking the grader early.** A Submit after a long pause would wait for the backend and then for the grader, one after the other. To overlap them, the backend calls `GET /healthz` on the grader, without waiting for the answer:
 
 - when the backend itself starts;
 - when a user opens a problem page, at most once every 10 minutes.
@@ -167,9 +167,9 @@ The early wake-up helps only when the user opens the problem some time before th
 
 **Authentication:** `Authorization: Bearer <GRADER_SHARED_SECRET>`, compared in constant time. During a rotation the grader also accepts `GRADER_SHARED_SECRET_PREVIOUS` ([section 6.3](#63-secrets)).
 
-**Health:** `GET /health` answers `200` without authentication and does no work. Render's health check and the backend's wake-up call use it. It returns no versions or other details. It keeps answering while a child starts: on Render, the slowest `/health` during the probe's self-test took 0.56 s, about the same as an idle one (0.25–0.49 s from outside Render).
+**Health:** `GET /healthz` answers `200` without authentication and does no work. Render's health check and the backend's wake-up call use it. It returns no versions or other details. It keeps answering while a child starts: on Render, the slowest health check during the probe's self-test took 0.56 s, about the same as an idle one (0.25–0.49 s from outside Render).
 
-**Rate limits (control 9).** Everything except `/health` counts, but only requests that **fail** the secret check. Requests with the right secret are bounded by the queue instead. So a flood of wrong secrets can cost some CPU, but it can never lock the backend out.
+**Rate limits (control 9).** Everything except `/healthz` counts, but only requests that **fail** the secret check. Requests with the right secret are bounded by the queue instead. So a flood of wrong secrets can cost some CPU, but it can never lock the backend out.
 
 - The per-client limit uses the last address in `X-Forwarded-For`. Render appends the connecting address there and keeps whatever the client sent before it, so the earlier entries cannot be trusted.
 - The total limit covers clients that change addresses.
