@@ -140,7 +140,7 @@ The frontend teammate owns the visual design and picks the tool they work best i
 | Id | Issue title | Labels | Scope |
 | --- | --- | --- | --- |
 | L1 | `[TTVZ][Setup] Move the repository to the organization` | `ttvz`, `devsecops` | Transfer the repository to the team organization and turn on branch protection once I3 is done. The Jira connection is dropped: tasks are GitHub issues. |
-| L2 | `[TTVZ][Setup] Choose the product name and logo` | `ttvz`, `docs` | The final name (SE2 is a placeholder in the repo, the database, Compose and the env vars), a logo for the favicon and the header, short tagline. Feeds F1. Renaming in the repo is a separate small change afterwards. |
+| L2 | `[TTVZ][Setup] Choose the product name and logo` | `ttvz`, `docs` | The final name (Kodeling, used in the repo, the database, Compose and the env vars since #32), a logo for the favicon and the header, short tagline. Feeds F1. |
 | C1 | `[TTVZ][Content] Write the first problems` | `ttvz`, `docs` | Follow [problem-template.md](problem-template.md): the lead makes the template and one complete example, each teammate then writes 5 to 8 problems (target about 25 across the topics and the three difficulties), with up to 3 hints each and a reference solution that passes all its tests. Another teammate reviews each problem. The problems are imported through B3 or entered in the admin panel (F6). |
 
 ## Infrastructure and DevSecOps

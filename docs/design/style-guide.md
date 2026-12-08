@@ -1,7 +1,7 @@
 # Kodeling design system and style guide
 
 > **Status:** proposed (SCRUM-10). The single source of truth for the DaisyUI theme and the UI screens.
-> **Product name:** Kodeling (SCRUM-235). Code still uses the `SE2` placeholder until SCRUM-14 is closed; only the theme ids use the new name.
+> **Product name:** Kodeling (SCRUM-235), used everywhere in the code since #32.
 > **UI language:** English. **Default theme:** `kodeling-dark`, with `kodeling-light` as the alternative.
 > **Layout:** desktop first (split-pane editor), fully responsive down to 360px.
 

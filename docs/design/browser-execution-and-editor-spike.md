@@ -74,7 +74,7 @@ Inside a Web Worker, Pyodide's `js` bridge exposes the worker's global scope (`s
 
 ## 2. Code Editor Comparison: CodeMirror 6 vs. Monaco Editor
 
-Evaluated against our frontend stack (**React, TypeScript, Vite, Tailwind CSS, DaisyUI**) and the **Kodeling** space theme (`se2-dark` / `se2-light`).
+Evaluated against our frontend stack (**React, TypeScript, Vite, Tailwind CSS, DaisyUI**) and the **Kodeling** space theme (`kodeling-dark` / `kodeling-light`).
 
 | Criterion | CodeMirror 6 (`@uiw/react-codemirror`) | Monaco Editor (`@monaco-editor/react`) |
 | --- | --- | --- |
