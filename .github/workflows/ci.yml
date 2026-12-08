@@ -31,19 +31,19 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_USER: se2
+          POSTGRES_USER: kodeling
           POSTGRES_PASSWORD: ci-password
-          POSTGRES_DB: se2
+          POSTGRES_DB: kodeling
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U se2 -d se2"
+          --health-cmd "pg_isready -U kodeling -d kodeling"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/se2
-      SPRING_DATASOURCE_USERNAME: se2
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/kodeling
+      SPRING_DATASOURCE_USERNAME: kodeling
       SPRING_DATASOURCE_PASSWORD: ci-password
     defaults:
       run:
