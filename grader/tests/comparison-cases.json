@@ -1,0 +1,31 @@
+{
+  "description": "How a returned value is compared with the expected one (docs/design/grader.md, section 2.1). The grader's payload tests run every case; the browser's Run must give the same verdicts.",
+  "cases": [
+    { "name": "int equals int", "returns": "6", "expected": 6, "equal": true },
+    { "name": "True is not 1", "returns": "True", "expected": 1, "equal": false },
+    { "name": "1 is not True", "returns": "1", "expected": true, "equal": false },
+    { "name": "False equals false", "returns": "False", "expected": false, "equal": true },
+    { "name": "int outside 2^53 is never equal", "returns": "2**64", "expected": 9007199254740991, "equal": false },
+    { "name": "float within the tolerance", "returns": "0.1 + 0.2", "expected": 0.3, "equal": true },
+    { "name": "float that really differs", "returns": "0.3001", "expected": 0.3, "equal": false },
+    { "name": "float equals an integer value", "returns": "2.0", "expected": 2, "equal": true },
+    { "name": "NaN is never equal", "returns": "float('nan')", "expected": 0, "equal": false },
+    { "name": "infinity is never equal", "returns": "float('inf')", "expected": 1.5, "equal": false },
+    { "name": "None equals null", "returns": "None", "expected": null, "equal": true },
+    { "name": "str", "returns": "'kodeling'", "expected": "kodeling", "equal": true },
+    { "name": "str is not a number", "returns": "'1'", "expected": 1, "equal": false },
+    { "name": "list in order", "returns": "[1, 2, 3]", "expected": [1, 2, 3], "equal": true },
+    { "name": "list order matters", "returns": "[3, 2, 1]", "expected": [1, 2, 3], "equal": false },
+    { "name": "tuple counts as a list", "returns": "(0, 1)", "expected": [0, 1], "equal": true },
+    { "name": "dict without key order", "returns": "{'b': 2, 'a': 1}", "expected": { "a": 1, "b": 2 }, "equal": true },
+    { "name": "dict with a missing key", "returns": "{'a': 1}", "expected": { "a": 1, "b": 2 }, "equal": false },
+    { "name": "dict with a non-string key", "returns": "{1: 'a'}", "expected": { "1": "a" }, "equal": false },
+    { "name": "set is unsupported", "returns": "{1, 2}", "expected": [1, 2], "equal": false },
+    {
+      "name": "nested values",
+      "returns": "{'xs': [1.5, None, (True, 'a')]}",
+      "expected": { "xs": [1.5, null, [true, "a"]] },
+      "equal": true
+    }
+  ]
+}
