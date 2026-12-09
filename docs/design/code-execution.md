@@ -1,6 +1,6 @@
 # Code execution and anti-cheat
 
-> **Status:** "Run" in the browser is accepted and Judge0 is dropped. The server-side grader below was **reviewed in [submission-verification.md](submission-verification.md) and approved on conditions** (a separate child process with almost no Deno permissions, the verdict computed in the parent, a memory watchdog). The free-tier check (I7) is still pending.
+> **Status:** "Run" in the browser is accepted and Judge0 is dropped. The server-side grader below was **reviewed in [submission-verification.md](submission-verification.md) and approved on conditions** (a separate child process with almost no Deno permissions, the verdict computed in the parent, a memory watchdog). The final design, the contract with the backend and the hosting test are in [grader.md](grader.md) (SCRUM-237).
 
 The one hard requirement: **XP and streaks are awarded only from results the server verified itself.** We have no server of our own and free managed hosts do not allow privileged containers, so the runner has to work inside those limits.
 
@@ -38,7 +38,7 @@ flowchart LR
 
 | Option | Why not (for now) |
 | --- | --- |
-| Run Deno as a child process inside the backend container | One free service instead of two, but a sandbox escape would land next to the database credentials. Acceptable only as a fallback. |
+| Run Deno as a child process inside the backend container | One free service instead of two, but a sandbox escape would land next to the database credentials. Later rejected in the security review, and measured in [grader.md, section 5.1](grader.md#51-the-backend-and-the-grader-in-one-service): the two do not fit in one free service. |
 | GraalPy inside the JVM | Keeps one process, but untrusted code then lives inside the backend's JVM, and library support is narrower. |
 | Public Judge0 / Piston APIs | Free tiers are small and their terms change; we would depend on a third party for the core feature. Verify before listing as a fallback. |
 | Trust the browser verdict | Trivially forged from DevTools. Rejected. |
@@ -64,4 +64,4 @@ Even with server-side execution:
 
 1. ~~Hidden or generated tests~~ **Decided: no hidden tests** (see above).
 2. **Problem style:** function-based (`def solve(...)`, easiest to grade safely) or stdin/stdout. Not decided yet; it depends on which problems we write.
-3. **Free-tier fit:** do two services on the free backend host fit its RAM and instance hours? **Not verified.** A hello-world deploy and a Pyodide-in-Deno measurement answer it; if not, fall back to the child-process option above.
+3. **Free-tier fit:** do two services on the free backend host fit its RAM and instance hours? **Answered in [grader.md](grader.md):** the grader fits in its own free Render service (section 5), and the backend and the grader do not fit in one (section 5.1).
