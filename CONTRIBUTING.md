@@ -22,6 +22,7 @@ Jira is no longer used. Tasks are **GitHub issues** of this repository. The numb
 The old Jira codes (`SCRUM-58`) stay valid in the history, in the documents and in old branches, and the CI check still accepts them. New work uses the issue number.
 
 - **Issue title:** `[TTVZ][Area] Description`, e.g. `[TTVZ][Auth] Implement login with Firebase`.
+- **Issue body:** use the template (What, Steps, Depends on, Done when, Docs and design). Keep it short and without code: say what must be done, not how.
 - **Labels:** always `ttvz` + one type label:
   `backend`, `frontend`, `devsecops` or `docs`.
 - **Task** is internal technical work. **Story** is user-visible functionality ("As a user, I want… so that…").
