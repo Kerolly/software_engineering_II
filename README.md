@@ -97,7 +97,7 @@ This starts PostgreSQL in Docker, then the backend and the frontend directly on 
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
 | Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
-| PostgreSQL | `localhost:5432` | Database `se2` |
+| PostgreSQL | `localhost:5432` | Database `kodeling` |
 
 `Ctrl+C` stops the backend and the frontend. The Docker services keep running; stop them with `just down`.
 

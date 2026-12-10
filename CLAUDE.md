@@ -4,7 +4,7 @@ Context for Claude Code. Read this before working on the repository.
 
 ## Project
 
-**SE2** (the final product name is not decided yet) is a LeetCode-style learning platform: users solve programming problems in the browser, their code is executed and checked against test cases, and they earn progress through gamification (XP, levels, badges) and a **daily streak**.
+**Kodeling** is a LeetCode-style learning platform: users solve programming problems in the browser, their code is executed and checked against test cases, and they earn progress through gamification (XP, levels, badges) and a **daily streak**.
 
 - University project for **Software Engineering II**, built by team **TTVZ** (4 people).
 - Theme: space 🚀 (a working choice; the team decides the final look and names) — stardust as XP, ranks from Cadet to Commander, streak as days in orbit, a star-map activity grid. Use this theme for gamification-related naming and UI where it fits. Audience: Python beginners.
@@ -66,12 +66,12 @@ just dev     # every day: PostgreSQL + backend + frontend
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server with HMR; `/api` is proxied to the backend |
 | Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
-| Postgres | localhost:5432 | DB `se2` |
+| Postgres | localhost:5432 | DB `kodeling` |
 
 ### Docker Compose notes
 
 - `docker-compose.yml` is dev only (Postgres). Production is not Compose: the planned model is managed hosting (a static frontend host, a Docker host for the backend and the grader, a hosted PostgreSQL); the platforms are not decided yet.
-- The Compose project name is fixed (`se2-dev`), so the dev data volume is `se2-dev_postgres-data`.
+- The Compose project name is fixed (`kodeling-dev`), so the dev data volume is `kodeling-dev_postgres-data`.
 - The backend runs on the host, so `SPRING_DATASOURCE_URL` in `.env` points to `localhost`. `just` loads `.env` automatically (`set dotenv-load`). Configuration comes from `SPRING_DATASOURCE_*` env vars, not from `application.properties`.
 - Firebase settings (`FIREBASE_PROJECT_ID`, `VITE_FIREBASE_*`) come from `.env` and are per Firebase project; the whole team uses the same project.
 
@@ -167,7 +167,7 @@ Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch 
 
 ## Open decisions
 
-- Final product name and GitHub organization name (SE2 is used as the placeholder name everywhere: DB, Compose project, env vars)
+- GitHub organization name (the product name is decided: Kodeling)
 - Supported languages at launch (Python only, or also Java / C++ / JavaScript)
 - Approval of the Deno + Pyodide grader for server-side execution (proposed in `docs/design/code-execution.md`, needs the security review), or the child-process fallback; whether two free services on the backend host fit is **not verified yet** (to be measured in a deployment test)
 - Function-based (`def solve(...)`) or stdin/stdout problems

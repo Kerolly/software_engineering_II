@@ -1,7 +1,7 @@
 # Development infrastructure: PostgreSQL only.
 # Authentication is Firebase (a hosted service), so nothing else runs locally.
 # The backend and the frontend run on the host (see `just dev`).
-name: se2-dev
+name: kodeling-dev
 
 services:
   postgres:

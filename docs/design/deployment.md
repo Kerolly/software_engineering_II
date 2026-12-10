@@ -187,8 +187,8 @@ flowchart LR
         VITE["Vite dev server :5173<br/>HMR, proxies /api to :8080"]
         BE["backend on the host :8080<br/>just dev-backend"]
         ENV[/".env, git-ignored<br/>loaded by just"/]
-        subgraph compose["Docker Compose, project se2-dev"]
-            PG[("PostgreSQL 18 :5432<br/>volume se2-dev_postgres-data")]
+        subgraph compose["Docker Compose, project kodeling-dev"]
+            PG[("PostgreSQL 18 :5432<br/>volume kodeling-dev_postgres-data")]
             GR["grader<br/>planned in I2"]
         end
     end

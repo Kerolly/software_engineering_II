@@ -6,7 +6,7 @@ Everything a teammate needs to understand the app before drawing a diagram, desi
 
 A **learning platform for Python beginners**, in the style of LeetCode. Users solve small programming problems in the browser, see exactly which tests passed and why the others failed, and are rewarded with XP, levels, badges and a daily streak. Theme (a working choice, the team decides the final look): **space**. Problems are "missions", XP is "stardust", the streak is "days in orbit".
 
-University project for Software Engineering II, team **TTVZ**. The product name is not decided yet (SE2 is a placeholder).
+University project for Software Engineering II, team **TTVZ**. The product is called **Kodeling**.
 
 ## Scope
 
