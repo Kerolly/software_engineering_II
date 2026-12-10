@@ -6,16 +6,15 @@ The admin panel lets an admin run the app **without changing code or redeploying
 
 ## What an admin can do
 
-1. **Problems:** create, edit, publish, archive. Fields: title, slug, difficulty, topic, position, statement (Markdown), starter code, tests, hints, reference solution.
+1. **Curriculum and problems:** manage languages, stages and sectors. Place each problem in a sector at a position. Edit the title, slug, difficulty, Markdown statement, starter code, tests, hints, tags and reference solution.
 2. **Hints:** an ordered list per problem, shown one at a time on request.
 3. **Users:** list and search, see profile data (level, XP, streak, solved problems), **block** and **unblock**.
 4. **Settings:** edit the values that used to be constants (below).
-5. **Audit log:** a read-only list of what admins did (who, what, when).
 
 ## Problems and tests
 
-- The database is the source of truth. The seed files in [problem-template.md](../problem-template.md) are only a way to import the first problems (and, if wanted, to export them).
-- Lifecycle: `DRAFT` → `PUBLISHED` → `ARCHIVED`. Users only see published problems.
+- The database is the source of truth. Admins create the first problems manually using the repository's [problem template](../problem-template.md) as a reference.
+- A problem is `DRAFT`, `PUBLISHED` or `ARCHIVED`. Editing the content of a published problem uses a separate draft revision. Publishing supersedes the earlier revision, and learner submissions retain their evaluated revision. See [the database design](database.md).
 - **Publishing requires proof:** every problem has a **reference solution**. Before it can be published, the server runs the reference solution against all tests through the `Grader`; all tests must pass. This catches wrong expected values and broken tests. The reference solution is never sent to normal users.
 - The statement is Markdown written by an admin. It must still be **sanitized** when rendered (no raw HTML or scripts): a stolen admin account must not become stored XSS for every user.
 - Tests are data (arguments and expected value, plus a description), never code that runs with extra rights.
@@ -28,7 +27,7 @@ Before publishing, the admin can open a **preview**: the problem exactly as user
 - "Run" in the browser, like for users.
 - **"Dry run"**: sends the code to the grader and shows the real per-test results. It is **not** stored as a submission and gives no XP, streak or badge. The same call is used to check the reference solution before publishing.
 
-The dry run is an admin-only endpoint, so it is rate-limited like normal submissions.
+The dry run is an admin-only endpoint. The service uses `admin_dry_runs` to enforce a persistent rate limit.
 
 ## Hints
 
@@ -40,7 +39,7 @@ The dry run is an admin-only endpoint, so it is rate-limited like normal submiss
 
 ## Users: block and unblock
 
-- `users.status`: `ACTIVE` or `BLOCKED`, plus who blocked, when and an optional reason.
+- When a user is blocked, the server stores a mandatory reason, optional note, the blocking administrator and the timestamp. Unblocking clears these fields.
 - A Firebase token stays valid for up to an hour, so **the backend checks the status on every request** (a small cache is fine). A blocked user gets `403` with a clear `ProblemDetail`, and cannot submit or earn XP.
 - The backend already holds a Firebase service account (needed for the first-admin bootstrap), so blocking can also disable the account in Firebase and revoke its refresh tokens. The status check on every request stays the rule that counts. The service-account JSON is a secret: environment variable only (`FIREBASE_SERVICE_ACCOUNT_JSON`).
 - An admin cannot block themselves or the last admin.
@@ -61,7 +60,7 @@ Table `app_settings` (key, typed value, description, updated by and at). The bac
 
 | Group | Settings |
 | --- | --- |
-| XP | XP per difficulty, daily XP cap, XP penalty per revealed hint (percent), maximum hints per problem |
+| XP | XP per difficulty, XP penalty per revealed hint (percent), maximum hints per problem |
 | Levels | XP threshold and rank name per level |
 | Unlocks | number of Easy solved to unlock Medium, level that grants a streak freeze |
 | Limits | submissions per user per minute, maximum code size |
@@ -78,18 +77,17 @@ Rules for changing settings:
 
 - Levels are computed from total XP when read, so changing a threshold does not rewrite history.
 - An XP event stores the amount that was awarded, so changing the XP value affects only future solves.
-- Every change goes to the audit log.
+- Settings retain the last updater and update time.
 
 ## Security
 
 - All `/api/v1/admin/**` routes require `ADMIN`, checked **on the server**; hiding the menu in the frontend is only a convenience.
-- Admin actions are logged and cannot be edited.
 - Admin endpoints follow the same [API conventions](../api-conventions.md) (`ProblemDetail`, `operationId`, tags).
 - Because settings include rate limits, only admins may write them, and a value outside the allowed range is rejected.
 
 ## Scope for the MVP
 
-Must have: problem create/edit/publish with tests and hints, the preview with dry run, users list with block and unblock, the settings used by gamification, audit log (even a simple one). Can wait: import and export of problems, search filters beyond the basics.
+The MVP includes curriculum and problem management, learner preview and dry run, user blocking and unblocking, and gamification settings. Full audit logging and content import/export are deferred.
 
 ## Open points
 
