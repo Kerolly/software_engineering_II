@@ -28,6 +28,7 @@ University project for **Software Engineering II**, built by team **TTVZ**.
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Configuration](#configuration)
+- [Firebase Authentication setup](#firebase-authentication-setup)
 - [Troubleshooting](#troubleshooting)
 - [Documentation map](#documentation-map)
 - [Working in the team](#working-in-the-team)
@@ -66,6 +67,8 @@ You need three things before anything else; `just setup` takes care of the rest.
 
 Open a **new terminal** after installing, so the new commands are found.
 
+If you use Node.js 22, install **22.22.2 or newer in the 22.x series** for the frontend tests. The setup scripts check only the Node.js major version. Use `node --version` to check the full version.
+
 ### 2. Get the code and set up
 
 ```bash
@@ -76,7 +79,7 @@ just setup
 
 `just setup` is safe to run as many times as you like. It:
 
-1. checks for **JDK 25** and **Node 22+** and offers to install what is missing (winget on Windows, Homebrew on macOS; on Linux it tells you what to install),
+1. checks for **JDK 25** and a **Node.js major version of at least 22** and offers to install what is missing (winget on Windows, Homebrew on macOS; on Linux it tells you what to install),
 2. creates your local `.env` from `.env.example` (never committed),
 3. downloads the Maven and npm dependencies,
 4. pulls the Docker images, and warns you at the end if Docker is missing or not running.
@@ -91,15 +94,17 @@ Start Docker, then:
 just dev
 ```
 
-This starts PostgreSQL in Docker, then the backend and the frontend directly on your machine, so you get instant hot reload.
+This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spring, Vite and the Firebase Auth emulator on your machine.
 
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
 | Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
 | PostgreSQL | `localhost:5432` | Database `se2` |
+| Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
+| Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
 
-`Ctrl+C` stops the backend and the frontend. The Docker services keep running; stop them with `just down`.
+Press `Ctrl+C` in the `just dev` terminal to stop the host processes. Use `just down` to stop the development PostgreSQL container when you have finished with it.
 
 ## Daily workflow
 
@@ -107,7 +112,8 @@ Run `just` with no arguments to list every command. The ones you will use most:
 
 | Command | What it does |
 | --- | --- |
-| `just dev` | Start Docker services, backend and frontend |
+| `just dev` | Start PostgreSQL, backend, frontend and Auth emulator |
+| `just auth-smoke` | Register a fictitious account and sign in to the running emulator |
 | `just dev-backend` / `just dev-frontend` | Run only one of the apps on your machine |
 | `just infra` (alias `just up`) | Start only PostgreSQL |
 | `just down` | Stop the Docker services |
@@ -131,22 +137,21 @@ flowchart LR
     B[Browser] -->|5173| F[Frontend<br/>Vite + React]
     F -->|/api proxy| A[Backend<br/>Spring Boot :8080]
     A --> P[(PostgreSQL :5432)]
-    FB[Firebase Auth<br/>hosted, planned]
-    B -.->|login, gets ID token| FB
-    A -.->|validates JWT| FB
+    S[Auth smoke test] -->|email/password| E[Auth emulator :9099]
 
     subgraph host["Your machine"]
       F
       A
+      S
+      E
     end
     subgraph docker["Docker"]
       P
     end
 ```
 
-- The frontend and backend run on your machine; PostgreSQL runs in Docker. Authentication is a hosted service (Firebase), so nothing else runs locally.
-- The browser only ever talks to one origin. In dev the Vite proxy forwards `/api` to the backend, and in production the hosting platform will do the same (a rewrite rule; the platform is not decided yet).
-- Authentication with Firebase is planned. "Run" executes Python in the browser (Pyodide) for instant feedback; "Submit" will be re-executed and judged by the server, see [docs/design/code-execution.md](docs/design/code-execution.md).
+- Vite proxies browser requests under `/api` to Spring. The smoke test talks directly to the Auth emulator.
+- The application login screen and backend token validation are tracked in issues #28 and #26 respectively.
 
 ## Tech stack
 
@@ -155,7 +160,7 @@ flowchart LR
 | Backend | Java 25, Spring Boot, Maven, Spring Data JPA, Flyway, springdoc-openapi |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, DaisyUI, Vitest (TanStack Query, Axios, Orval and Zod come with the first endpoints) |
 | API client | Generated with Orval from `backend/openapi.json` |
-| Auth | Firebase Authentication (the backend validates standard JWTs) |
+| Auth | Firebase Authentication (email/password), Firebase CLI Auth emulator for development and CI |
 | Database | PostgreSQL 18 |
 | Tooling | Docker Compose, just, GitHub Actions |
 | Hosting | **Not decided yet**, free tiers only (a static frontend host, a Docker host for the backend and PostgreSQL as a hosted service) |
@@ -166,9 +171,10 @@ flowchart LR
 backend/              Spring Boot API (Maven)
 frontend/             React + Vite app
 docs/                 Documentation and design documents
-scripts/              Setup scripts used by `just setup`
+scripts/              Machine setup and the Firebase Auth smoke test
 .github/              PR template, CI workflows, Dependabot configuration
 docker-compose.yml    Development services: PostgreSQL
+firebase.json         Local Firebase Auth emulator and UI
 justfile              All project commands
 .env.example          Template for your local .env
 ```
@@ -180,6 +186,40 @@ All configuration comes from environment variables. `.env.example` is committed 
 - Never commit `.env`, passwords or tokens.
 - A new variable always gets an entry in `.env.example`.
 
+## Firebase Authentication setup
+
+The registered web app belongs to **Kodeling** (`kodeling-ttvz`), on the Spark plan. Email/Password sign-in is enabled. Its cloud auth domain is `kodeling-ttvz.firebaseapp.com`.
+
+| Environment | Project and configuration |
+| --- | --- |
+| Local development | `just dev` explicitly starts `demo-kodeling`. The Firebase block in `.env.example` contains fictitious Web SDK values, the backend emulator host (host and port) and the client emulator URL (including `http://`). |
+| CI | The frontend job uses the locked CLI and `npm run auth:ci`. The CLI starts an ephemeral `demo-kodeling` emulator, runs the same smoke test and shuts down. This uses no Firebase login, real account, service account key or Actions secret. |
+| Production configuration | Use `kodeling-ttvz` and supply the registered app's Web SDK values through the deployment environment. Omit both emulator variables. Emulator tokens are unsigned and production token validation must always reject them. |
+
+### Run a local sign-in
+
+1. Follow [Quick start](#quick-start) for Docker, JDK 25, `just` and Node.js (minimum **22.22.2** on the 22.x series). The frontend npm dependencies include the pinned Firebase CLI. The first run needs network access to download any missing packages and the Emulator UI.
+2. On a new checkout, `just setup` creates the local `.env`. If you already have one, edit **only the Firebase block** in your own file to match the demo values in `.env.example`. Preserve your database settings and other local overrides. Leave `FIREBASE_SERVICE_ACCOUNT_JSON` empty.
+3. Run `just dev` from the repository root and wait for the emulator to report ready. In a second terminal at the root, run `just auth-smoke`. To work on Auth alone after setup, use `npm --prefix frontend run auth:emulator`.
+4. Expect `PASS: emulator email/password sign-in`. Each run creates a unique fictitious account, signs in with a separate request and checks the user ID and the presence of an ID token. You can inspect the account in the [local Emulator UI](http://127.0.0.1:4000/auth).
+5. Press `Ctrl+C` in the terminal that started the services. Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
+
+For the future frontend integration (#28), initialize the Web SDK with the `VITE_FIREBASE_*` app configuration. In development, call `connectAuthEmulator(auth, import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL)` immediately after `getAuth(app)`, before any Auth operation. Fail startup if the development emulator URL is missing. The production build must never connect to the emulator. Vite exposes `VITE_*` values to the browser. The team keeps real Web configuration outside Git even though it is public client configuration.
+
+### Temporary Firebase CLI security override
+
+`frontend/package.json` pins `tar@8.1.7` for `firebase-tools@15.39.0` to address the high-severity findings from `npm audit`. The CLI declares `tar@^7.5.21`, so this override crosses a major-version boundary. The team verified Auth Emulator startup and email/password sign-in with the override using `just dev`, `just auth-smoke` and `npm run auth:ci`.
+
+The audit advisories include a symlink escape and two resource-exhaustion issues. See [GHSA-4pf9-5fpx-xmr6](https://github.com/advisories/GHSA-4pf9-5fpx-xmr6), [GHSA-7c32-79xj-j3jp](https://github.com/advisories/GHSA-7c32-79xj-j3jp) and [GHSA-5qxq-cgm8-6j7r](https://github.com/advisories/GHSA-5qxq-cgm8-6j7r).
+
+Remove the override once the project upgrades to a Firebase CLI release whose declared dependency range supports a patched `tar`. From `frontend/`, check the resolved version with `npm ls tar`, then rerun `npm audit` and `npm run auth:ci`.
+
+### Access to the cloud project
+
+All current teammates have IAM access through their individual Google accounts. A team member temporarily owns the project through a personal Google account until ownership can move to a team-managed account. Future teammates should send the current project owner their individual Google account address and the access they need. The owner opens **Project settings → Users and permissions** in Firebase Console, adds the member and grants the minimum role needed. The member then confirms access to `kodeling-ttvz` with that account. For the ownership handover, grant the team-managed account ownership and verify its access before removing the temporary owner's role.
+
+No service account key has been generated. Local development and CI use the emulator with the service account setting empty. Any future server-side credential belongs in the deployment's secret store. Keep private keys, passwords, tokens and Firebase debug logs out of Git and CI artifacts.
+
 ## Troubleshooting
 
 | Problem | What to do |
@@ -189,6 +229,8 @@ All configuration comes from environment variables. `.env.example` is committed 
 | Docker is not installed / not running | Install or start Docker Desktop, then run `just infra` again. `just setup` only warns, it does not install Docker. |
 | `port is already allocated` on 5432 | Another PostgreSQL (or an old container) uses the port. Stop it, or set `POSTGRES_PORT` **and** the port inside `SPRING_DATASOURCE_URL` in your `.env`. |
 | Backend cannot connect to the database | Run `just ps` and wait for `postgres` to be `healthy`. Check that `.env` matches `.env.example`. |
+| Auth port 9099 or UI port 4000 is busy | Check for another emulator terminal. Stop your own instance with `Ctrl+C` before restarting. On Windows, `netstat -ano` shows listener PIDs. On macOS/Linux, use `lsof -nP -iTCP:9099 -sTCP:LISTEN` (repeat for 4000). |
+| Auth smoke test cannot connect | Wait for the Auth emulator's ready message. For an isolated check, stop your interactive emulator first, then run `npm --prefix frontend run auth:ci`. |
 | Wrong Java version | Run `java -version` and check your `JAVA_HOME`. The backend needs JDK 25; an older JDK earlier in `PATH` or in `JAVA_HOME` wins. |
 | `Permission denied` on `mvnw` or `setup.sh` (macOS/Linux) | Run `chmod +x backend/mvnw scripts/setup.sh`. |
 | Something is badly broken locally | `just db-reset` deletes all local data and starts clean. |
