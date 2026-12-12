@@ -91,6 +91,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Test email/password sign-in against the Auth emulator
+        run: npm run auth:ci
       - run: npm run build
 
   # Pull request title and branch name must follow CONTRIBUTING.md.
