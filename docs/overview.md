@@ -200,3 +200,5 @@ This is the context-level view. The architecture diagrams add what happens insid
 - Small gamification numbers: daily XP cap, hard problem unlock, extra streak freezes.
 
 The full list is under "Open decisions" in [CLAUDE.md](../CLAUDE.md) and in the "Open points" of each design document.
+
+<!-- Test for #48: a docs-only change. This pull request is not merged. -->
