@@ -86,6 +86,20 @@ just test
 
 When you change frontend code, also run `npm run build` in `frontend/`. It is the only check that runs the TypeScript compiler (`tsc -b`); the linter and the tests do not.
 
+### Which jobs run on a pull request
+
+The **Changes** job reads the files that the pull request changes ([.github/scripts/changed-parts.sh](.github/scripts/changed-parts.sh)), and **Backend** and **Frontend** run only when their part changed. **Conventions** and the final **CI** check always run, and a skipped job counts as passed. On `main` every job runs after each merge.
+
+| The pull request changes | Backend | Frontend | CodeQL |
+| --- | --- | --- | --- |
+| Only `docs/`, Markdown files at the root, `.github/ISSUE_TEMPLATE/`, the PR template, `.github/dependabot.yml`, `.env.example`, `docker-compose.yml`, `justfile`, `.gitignore`, `scripts/setup.*` | skipped | skipped | skipped |
+| `backend/` | runs | | runs |
+| `frontend/`, `firebase.json`, `scripts/firebase-auth-smoke.mjs` | | runs | runs |
+| `backend/openapi.json` (the frontend generates its API client from it) | runs | runs | runs |
+| Anything else: `.github/workflows/`, the script itself, `.gitattributes`, a new file | runs | runs | runs |
+
+A path that is not in the table runs everything, so a new file that a build reads is checked until it is added to the script. If you add such a file, add it to `changed-parts.sh` and to this table in the same pull request.
+
 ### When CI is red
 
 1. Open the failed check from the pull request (**Details**) or from the **Checks** tab. The **CI** check only collects the results of the other jobs, and its log lists them. Read the job with the red ✗: **Backend**, **Frontend** or **Conventions**.
@@ -123,7 +137,9 @@ Every action in `.github/workflows/` is pinned to a full commit SHA, with its ve
 
 ## Code scanning (CodeQL)
 
-CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) looks for security bugs in the backend (Java), the frontend (TypeScript) and the GitHub Actions workflows. It runs on every pull request, on every push to `main` and every Monday on `main`, so new CodeQL rules also check code that has not changed. It can also be started by hand: **Actions** → **CodeQL** → **Run workflow**. The alerts are in the **Security and quality** tab, under **Code scanning**.
+CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) looks for security bugs in the backend (Java), the frontend (TypeScript) and the GitHub Actions workflows. It runs on every push to `main` and every Monday on `main`, so new CodeQL rules also check code that has not changed, and on every pull request that changes code or workflows (see [Which jobs run on a pull request](#which-jobs-run-on-a-pull-request); on a documentation-only pull request **Analyze** is skipped). It can also be started by hand: **Actions** → **CodeQL** → **Run workflow**. The alerts are in the **Security and quality** tab, under **Code scanning**.
+
+- **No CodeQL check is required to merge.** Only **CI** is required. If a CodeQL check is ever made required in the branch protection rule, a documentation-only pull request would wait for it forever: the skipped job reports one check named `Analyze (${{ matrix.language }})`, not one per language, and **Code scanning results / CodeQL** does not report at all. Before making one required, change `codeql.yml` so that the analysis runs on every pull request again, or skip its steps instead of the whole job.
 
 - **Keep the default setup off.** CodeQL runs from this workflow (the *advanced setup*). If the *default setup* of code scanning is turned on in the repository settings, GitHub rejects the results of the workflow. To check: **Settings** → **Advanced Security** → **CodeQL analysis**. If it offers **Switch to advanced**, the default setup is on.
 - **Java is analyzed without a build** (`build-mode: none`), so the workflow needs no JDK 25. This is less complete than a build: code generated during the build is not analyzed, and GitHub rates the accuracy of this mode *good*, against *best* for a manual build. If the backend starts generating code or grows a lot, switch Java to `build-mode: manual` with a JDK 25 build step.

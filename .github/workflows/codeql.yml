@@ -25,8 +25,41 @@ concurrency:
 # actions/checkout does not keep the token for later steps.
 
 jobs:
+  # On a pull request, CodeQL runs only when it changes code or workflows, by
+  # the same rules as CI (.github/scripts/changed-parts.sh). A pull request
+  # that changes only documentation shows Analyze as skipped. Pushes to main,
+  # the weekly run and manual runs always analyze everything.
+  # No CodeQL check is required in the branch protection rule. If one becomes
+  # required, documentation-only pull requests would wait for it forever:
+  # see "Code scanning (CodeQL)" in CONTRIBUTING.md.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the code
+    outputs:
+      code: ${{ steps.parts.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Find the changed parts
+        id: parts
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff -z --name-only --no-renames HEAD^1 HEAD | bash .github/scripts/changed-parts.sh
+          else
+            printf '%s=true\n' backend frontend grader code
+          fi | tee -a "$GITHUB_OUTPUT"
+
   analyze:
     name: Analyze (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
