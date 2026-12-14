@@ -198,7 +198,8 @@ An alert means that a version we use has a published vulnerability. Open it from
 
 1. **A security update is open:** review and merge it like a version update.
 2. **No fix yet, or the fix needs code changes:** create an issue `[TTVZ][Security] …` with the link to the alert.
-3. **We are not affected** (for example, the vulnerable function is never called, or the package is only used in tests): use **Dismiss alert**, pick the closest reason and write in the comment why.
+3. **The fix is in a package that another package pins to an older version** (Dependabot says it *has taken too long to create an update*, or opens nothing): override the version for the package that asks for it, in `overrides` of `frontend/package.json`, for example `"archiver-utils": { "glob": "^14.0.6" }`, then run `npm install` in `frontend/`. Check with `npm ls <package> --all` that no old version is left. npm keeps a version that is already in `package-lock.json`, so if one is left, delete its entry from `package-lock.json` and run `npm install` again. Run `npm ci`, `npm run lint`, `npm test`, `npm run auth:ci`, `npm run build` and `npm audit`, and say in the pull request which override fixes which alert. Remove an override once the parent package asks for a fixed version itself.
+4. **We are not affected** (for example, the vulnerable function is never called, or the package is only used in tests): use **Dismiss alert**, pick the closest reason and write in the comment why.
 
 | Severity | What to do |
 | --- | --- |
