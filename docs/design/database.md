@@ -1,262 +1,108 @@
 # The database
 
-Two Entity-Relationship diagrams: one for content and submissions, one for users, progress, gamification and administration. Entities that appear in both (users, problems, hints, submissions) are shown with only their key in the second diagram.
+Flyway V1 creates 21 application tables on PostgreSQL 18. PostgreSQL generates UUID v7 identifiers by default, using `uuidv7()`. Columns use `snake_case`. Instants use `timestamptz`, and calendar days use `date`. Status and difficulty values are stored as checked text. Test arguments and expected values use `jsonb`.
 
-Conventions: ids are UUID v7, column names are `snake_case`, timestamps are stored in UTC, enums are strings, and the inputs and expected outputs of tests are `jsonb`.
+V1 seeds the enabled Python language (`PYTHON`, position 1). The curriculum, problems, users, settings and badges start empty. The settings and badge defaults belong to the settings issue, and initial admins belong to the auth bootstrap.
 
-## 1. Content and submissions
-
-**What it shows.** What a problem is made of and what happens when someone submits code. A topic groups ordered problems. A problem has tests (all visible), up to 3 hints, and tags. A submission stores the source code and a final status; its result per test (where and why it failed) is stored in `test_results`, so hidden tests can be added later without changing the model. `reference_solution` is only for admins and is never returned to users.
-
-**Untrusted text.** `actual_output`, `stdout` and `error_message` come from the user's code; `statement_markdown` and the hint text come from admins. The grader caps the size of what it returns, and the frontend always renders these values as text (Markdown is sanitized), never as raw HTML.
+## Curriculum, problem revisions and submissions
 
 ```mermaid
 erDiagram
-    TOPICS {
-        uuid id PK "UUID v7"
-        string slug UK "e.g. loops"
-        string title
-        int position "order of the topic in the course"
-    }
-
-    PROBLEMS {
-        uuid id PK "UUID v7"
-        string slug UK "e.g. two-sum, used in URLs"
-        string title
-        string difficulty "EASY, MEDIUM, HARD"
-        uuid topic_id FK
-        int position "order inside the topic"
-        string status "DRAFT, PUBLISHED, ARCHIVED"
-        text statement_markdown "admin text, rendered sanitized"
-        text starter_code
-        text reference_solution "never sent to users"
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    TEST_CASES {
-        uuid id PK
-        uuid problem_id FK
-        int index "1, 2, 3 ... unique per problem"
-        jsonb args "list of arguments for solve"
-        jsonb expected "plain JSON value"
-        string description "why this test exists"
-    }
-
-    HINTS {
-        uuid id PK
-        uuid problem_id FK
-        int position "1 to 3"
-        text text "admin text, rendered sanitized"
-    }
-
-    TAGS {
-        uuid id PK
-        string name UK "e.g. arrays"
-    }
-
-    PROBLEM_TAGS {
-        uuid problem_id PK, FK
-        uuid tag_id PK, FK
-    }
-
-    USERS {
-        uuid id PK "details in diagram 2"
-    }
-
-    SUBMISSIONS {
-        uuid id PK "UUID v7"
-        uuid user_id FK
-        uuid problem_id FK
-        string language "PYTHON"
-        text code "source code, never a result"
-        string status "PENDING, RUNNING, final verdict"
-        int tests_total
-        int tests_passed
-        timestamp submitted_at
-        timestamp finished_at
-    }
-
-    TEST_RESULTS {
-        uuid id PK
-        uuid submission_id FK
-        uuid test_case_id FK
-        int test_index
-        string status "PASSED, WRONG_ANSWER, RUNTIME_ERROR, TIME_LIMIT_EXCEEDED, NOT_EXECUTED"
-        jsonb actual_output "from the user code, capped"
-        text stdout "from the user code, capped"
-        string error_type "e.g. IndexError, MemoryLimitExceeded"
-        text error_message "from the user code, capped"
-        int error_line "line in the user's code"
-        int runtime_ms
-    }
-
-    TOPICS ||--o{ PROBLEMS : groups
-    PROBLEMS ||--|{ TEST_CASES : has
-    PROBLEMS ||--o{ HINTS : has
-    PROBLEMS ||--o{ PROBLEM_TAGS : tagged
-    TAGS ||--o{ PROBLEM_TAGS : used
+    LANGUAGES ||--o{ STAGES : has
+    STAGES ||--o{ SECTORS : has
+    SECTORS ||--o{ PROBLEMS : has
+    PROBLEMS ||--o{ PROBLEM_REVISIONS : versions
+    PROBLEM_REVISIONS ||--o{ TEST_CASES : defines
+    PROBLEM_REVISIONS ||--o{ HINTS : defines
+    PROBLEM_REVISIONS ||--o{ PROBLEM_TAGS : classifies
+    TAGS ||--o{ PROBLEM_TAGS : labels
+    USERS ||--o{ SUBMISSIONS : submits
+    LANGUAGES ||--o{ SUBMISSIONS : runs
     PROBLEMS ||--o{ SUBMISSIONS : receives
-    USERS ||--o{ SUBMISSIONS : makes
+    PROBLEM_REVISIONS ||--o{ SUBMISSIONS : evaluated
+    PROBLEM_REVISIONS ||--o{ TEST_RESULTS : identifies
     SUBMISSIONS ||--o{ TEST_RESULTS : contains
-    TEST_CASES ||--o{ TEST_RESULTS : "checked by"
+    TEST_CASES ||--o{ TEST_RESULTS : checked
 ```
 
-A test that was not reached because an earlier test hit the time or memory limit has the status `NOT_EXECUTED`. A memory limit is stored as `RUNTIME_ERROR` with `error_type = MemoryLimitExceeded`, so there is no separate status for it.
+| Table | Columns and database rules |
+| --- | --- |
+| `languages` | `id` PK, unique `code`, `name`, positive unique `position`, `enabled` (default false), optional `archived_at`. |
+| `stages` | `id` PK, `language_id` FK, `name`, positive `position`, `status` (`DRAFT` by default, `LIVE`, `ARCHIVED`). Position is unique per language. |
+| `sectors` | `id` PK, `stage_id` FK, `name`, positive `position`, optional `archived_at`. Position is unique per stage. |
+| `problems` | `id` PK, `sector_id` FK, unique optional `slug`, positive `position`, `status` (`DRAFT` by default, `PUBLISHED`, `ARCHIVED`), `created_at`, `updated_at`. Position is unique per sector. An assigned slug must be lowercase kebab-case. A published problem must have a slug. |
+| `problem_revisions` | `id` PK, `problem_id` FK, positive `revision_number` unique per problem, `status`, optional `title`, `statement_markdown`, `parameter_signature`, `starter_code` and `reference_solution`, `difficulty` (`EASY` by default, `MEDIUM`, `HARD`), `created_at`, `updated_at`, optional `published_at`. Status and timestamp rules are described below. |
+| `test_cases` | `id` PK, `problem_revision_id` FK, positive `position` unique per revision, optional `args`, `expected` and `description`. A supplied `args` must be a JSON array, including `[]` for no arguments. `expected` supports JSON values. |
+| `hints` | `id` PK, `problem_revision_id` FK, `position` between 1 and 3, optional `text`. The unique revision and position pair enforces at most three hints per revision. |
+| `tags` | `id` PK and unique `name` with a trimmed length greater than zero. |
+| `problem_tags` | Composite PK and FKs `(problem_revision_id, tag_id)`. Draft tag edits stay with the draft revision. A separate index on `tag_id` supports reverse lookup. |
+| `submissions` | `id` PK, `user_id` FK, `problem_id` FK, `problem_revision_id` paired with `problem_id` in an FK, `language` FK to `languages.code`, `code`, `status`, `tests_total`, `tests_passed` (default zero), `submitted_at` and optional `finished_at`. Total must be positive and passed must be between zero and total. Accepted submissions must pass every test. |
+| `test_results` | `id` PK, `submission_id`, `problem_revision_id`, `test_case_id`, positive `test_index`, checked `status`, optional `actual_output`, `stdout`, `error_type`, `error_message`, `error_line` (positive if supplied) and `runtime_ms` (nonnegative if supplied). Uniqueness prevents recording the same index or test twice for a submission. |
 
-## 2. Users, progress, gamification and administration
+All columns are required unless described as optional. Creation, submission and other recorded event timestamps default to the current transaction timestamp where the migration declares a default. Lifecycle timestamps such as `published_at`, `archived_at` and `finished_at` are written explicitly. `updated_at` defaults at insert and must be maintained on updates by the application.
 
-**What it shows.** Everything derived from verdicts, plus administration. `xp_events` has a unique `(user_id, problem_id)` key: it is what guarantees that XP is awarded only once per problem, even when two submissions race. A row exists **only when XP was actually awarded**: if the daily cap is already reached, no row is written, so the user can still earn that problem's XP later. For this reason "problem solved" is not read from `xp_events`; it means that an `ACCEPTED` submission exists for the user and the problem. `user_streaks` and `activity_days` hold the streak, the freeze and the star-map grid (one row per day with activity). `hint_reveals` records every hint a user opened; it drives the XP penalty and the Sharpshooter badge. `app_settings` holds every tunable number, and `audit_log` records every admin action. The counters `users.xp` and `users.level` are a copy of what the events add up to, kept for fast reads. `users.blocked_reason` holds the reason an admin gave when blocking the user. It is required when blocking, cleared when the user is unblocked (the earlier reasons stay in `audit_log.details`, together with who blocked and when), and shown only to admins, as text, never to the blocked user.
+### Revisions and publication
+
+- The problem row is the stable identity for navigation, solves and XP. Editing published content creates or updates a separate `DRAFT` revision. Each problem can have at most one `DRAFT` and one current `PUBLISHED` revision, enforced by partial unique indexes on `problem_id`. Earlier published content becomes `SUPERSEDED`. `published_at` is absent on drafts and required in both published states.
+- Publish in one transaction. Supersede the current revision before marking the verified draft as published because the partial unique indexes are checked immediately. Keep publication and the stable problem’s visibility state consistent. The DB checks each row’s allowed states and timestamps. The service owns transitions, immutability and the invariant that a visible problem has a current published revision.
+- Drafts can omit content and test fields. Once supplied, JSON test values must be valid JSON. The service checks a complete statement and title, the ready-to-publish test and hint counts and descriptions, the starter code and the reference solution's grader result for the exact revision being published. The function name is always `solve`. `parameter_signature` is optional editor metadata. Learner responses expose the published content and visible tests, withhold reference solutions and disclose hint text through the reveal flow.
+- Archive published curriculum and problems without deleting history. The migration uses PostgreSQL's default `NO ACTION` for foreign-key deletion rules. Historical rows keep their referenced parents. A revision rollback interface is outside v0.1.0.
+
+### Historical execution
+
+- The composite submission FK pins the problem and its evaluated revision together. Results reference the submission and the same revision, then reference a test and its position in that revision. This prevents attaching tests from other revisions or assigning the wrong historical test index.
+- Preserve the content of published and superseded revisions in the service. In particular, do not edit the arguments, expected result or description in a revision used for grading. Those fields are read from the pinned test for historical responses. The service selects only a valid published revision for new learner submissions and validates that the language matches the curriculum and an enabled runner. The DB accepts a reference to any existing revision of the same problem.
+- Submission states are `PENDING`, `RUNNING`, `ACCEPTED`, `WRONG_ANSWER`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED`, `COMPILE_ERROR` and `INTERNAL_ERROR`. In-flight submissions have no finish time. A terminal submission must have a finish time at or after submission. Result states are `PASSED`, `WRONG_ANSWER`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED` and `NOT_EXECUTED`. The grader and submission service determine aggregate counts and persist results consistently. Size limits and safe presentation of untrusted output belong to those services and the UI.
+
+## Users, progress and administration
 
 ```mermaid
 erDiagram
-    USERS {
-        uuid id PK "UUID v7"
-        string auth_subject UK "sub claim of the Firebase token"
-        string email
-        string display_name
-        string role "USER or ADMIN"
-        string status "ACTIVE or BLOCKED"
-        string blocked_reason "set when an admin blocks, empty otherwise, admin text"
-        boolean must_change_password "true for the first admins"
-        string time_zone "IANA name, e.g. Europe/Bucharest"
-        timestamp time_zone_changed_at "empty until the user changes it, limit once every 7 days"
-        int xp "copy of the sum of xp_events"
-        int level
-        timestamp created_at
-    }
-
-    PROBLEMS {
-        uuid id PK "details in diagram 1"
-    }
-
-    HINTS {
-        uuid id PK "details in diagram 1"
-    }
-
-    SUBMISSIONS {
-        uuid id PK "details in diagram 1"
-    }
-
-    XP_EVENTS {
-        uuid id PK
-        uuid user_id FK "UNIQUE with problem_id"
-        uuid problem_id FK "UNIQUE with user_id"
-        uuid submission_id FK "the accepted submission that earned the XP"
-        int base_xp "from the difficulty"
-        int hints_used "revealed before the first accepted submission"
-        int xp_awarded "after the hint penalty"
-        date day "user's local day, counts toward the daily cap"
-        timestamp awarded_at
-    }
-
-    USER_STREAKS {
-        uuid user_id PK, FK
-        int current_streak
-        int longest_streak
-        date last_active_day "in the user's time zone"
-        int freezes_available "0 or 1"
-    }
-
-    ACTIVITY_DAYS {
-        uuid user_id PK, FK
-        date day PK
-        int accepted_count "colors the star map"
-        boolean freeze_used "a freeze saved this day"
-    }
-
-    HINT_REVEALS {
-        uuid id PK
-        uuid user_id FK "UNIQUE with hint_id"
-        uuid hint_id FK "UNIQUE with user_id"
-        timestamp revealed_at
-    }
-
-    BADGES {
-        uuid id PK
-        string code UK "e.g. FIRST_LAUNCH"
-        string name
-        string description
-        string rule_type "SOLVED_COUNT, SOLVED_EASY, STREAK ..."
-        int threshold
-    }
-
-    USER_BADGES {
-        uuid user_id PK, FK
-        uuid badge_id PK, FK
-        timestamp awarded_at
-    }
-
-    COSMETICS {
-        uuid id PK
-        string code UK
-        string type "AVATAR, COLOR, FRAME"
-        string name
-        int unlock_level "optional rule"
-        uuid unlock_badge_id FK "optional rule"
-    }
-
-    COSMETIC_SELECTIONS {
-        uuid user_id PK, FK
-        string slot PK "AVATAR, COLOR, FRAME"
-        uuid cosmetic_id FK "must be unlocked"
-    }
-
-    APP_SETTINGS {
-        string key PK "e.g. xp.easy"
-        string value
-        string value_type "INT, BOOLEAN, ..."
-        string min_value
-        string max_value
-        timestamp updated_at
-        uuid updated_by FK
-    }
-
-    AUDIT_LOG {
-        uuid id PK
-        uuid admin_id FK "empty when the actor is the system"
-        string action "e.g. PROBLEM_PUBLISHED, DRY_RUN"
-        string entity_type
-        string entity_id
-        jsonb details
-        timestamp created_at
-    }
-
-    USERS ||--|| USER_STREAKS : has
-    USERS ||--o{ ACTIVITY_DAYS : has
+    USERS o|--o{ USERS : blocks
+    USERS ||--o| USER_STREAKS : tracks
+    USERS ||--o{ ACTIVITY_DAYS : records
     USERS ||--o{ XP_EVENTS : earns
-    PROBLEMS ||--o{ XP_EVENTS : "first solve of"
-    SUBMISSIONS ||--o| XP_EVENTS : triggers
-    USERS ||--o{ HINT_REVEALS : opens
-    HINTS ||--o{ HINT_REVEALS : "revealed in"
+    PROBLEMS ||--o{ XP_EVENTS : rewards
+    SUBMISSIONS ||--o| XP_EVENTS : supports
+    USERS ||--o{ HINT_REVEALS : reveals
+    HINTS ||--o{ HINT_REVEALS : revealed
     USERS ||--o{ USER_BADGES : earns
-    BADGES ||--o{ USER_BADGES : awarded
-    BADGES |o--o{ COSMETICS : unlocks
-    USERS ||--o{ COSMETIC_SELECTIONS : selects
-    COSMETICS ||--o{ COSMETIC_SELECTIONS : "selected in"
-    USERS ||--o{ AUDIT_LOG : performs
-    USERS ||--o{ APP_SETTINGS : edits
+    BADGES ||--o{ USER_BADGES : awards
+    USERS ||--o{ USER_STAGE_UNLOCKS : unlocks
+    STAGES ||--o{ USER_STAGE_UNLOCKS : unlocked
+    USERS o|--o{ APP_SETTINGS : updates
+    USERS ||--o{ ADMIN_DRY_RUNS : requests
 ```
 
-## 3. Key constraints and indexes
+The two diagrams cover all 21 application tables. Repeated entities link the diagrams. Flyway manages its separate schema history table.
 
-**What it shows.** The rules the database itself enforces, because they protect game integrity and cannot be left only to application code.
+| Table | Columns and database rules |
+| --- | --- |
+| `users` | `id` PK, unique `auth_subject`, `email`, `display_name`, `role` (`USER` by default or `ADMIN`), `status` (`ACTIVE` by default or `BLOCKED`), `blocked_reason`, `blocked_note`, `blocked_by` (self-FK), `blocked_at`, `must_change_password` (default false), `time_zone` (default `UTC`), optional `time_zone_changed_at`, `xp` (nonnegative, default zero), `level` (at least one, default one), `created_at`. Blocked users require a nonblank reason of at most 500 trimmed characters, an actor and a timestamp. The note is optional. Active users must have all four blocking fields unset. |
+| `xp_events` | `id` PK, `user_id` and `problem_id` FKs, unique `submission_id`, `base_xp` (nonnegative), `hints_used` (0–3), `xp_awarded` (0 through base XP), `awarded_at`. The composite FK `(submission_id, user_id, problem_id)` matches the awarding submission, and `(user_id, problem_id)` is unique across revisions. |
+| `user_streaks` | `user_id` PK/FK, `current_streak` and `longest_streak` (both default zero), optional `last_active_day`, `freezes_available` (0–1, default zero). Longest must be at least current, which is nonnegative. |
+| `activity_days` | `user_id` FK and `day` as the composite PK, nonnegative `accepted_count` (default zero) and `freeze_used` (default false). |
+| `hint_reveals` | `id` PK, `user_id` FK, `hint_id` FK, `revealed_at`. The user and hint pair is unique. |
+| `badges` | `id` PK, unique `code`, `name`, `description`, `rule_type`, positive `threshold` and `enabled` (default true). |
+| `user_badges` | `user_id` and `badge_id` as PK and FKs, plus `awarded_at`. |
+| `user_stage_unlocks` | `user_id` and `stage_id` as PK and FKs, plus `unlocked_at`. An existing row represents a permanent unlock. |
+| `app_settings` | `key` PK, `value`, `value_type`, optional `min_value` and `max_value`, `updated_at`, optional `updated_by` FK. |
+| `admin_dry_runs` | `id` PK, `admin_id` FK and `executed_at`. Rows record attempts used for persistent rate limiting. The index on `(admin_id, executed_at)` supports recent-attempt lookups. |
 
-| Table | Constraint or index | Why |
-| --- | --- | --- |
-| `xp_events` | `UNIQUE (user_id, problem_id)` | XP only on the first accepted solve, even with two submissions at the same moment |
-| `xp_events` | `UNIQUE (submission_id)` | a verdict is counted once |
-| `hint_reveals` | `UNIQUE (user_id, hint_id)` | revealing twice is harmless and costs nothing more |
-| `user_badges` | primary key `(user_id, badge_id)` | a badge is awarded once |
-| `activity_days` | primary key `(user_id, day)` | one cell of the star map per day |
-| `problems` | `UNIQUE (topic_id, position)` | a stable order inside a topic |
-| `test_cases` | `UNIQUE (problem_id, index)` | tests are numbered per problem |
-| `hints` | `UNIQUE (problem_id, position)` and `CHECK (position BETWEEN 1 AND 3)` | at most 3 hints |
-| `test_results` | `UNIQUE (submission_id, test_index)` | one result per test |
-| `users` | `CHECK (status = 'BLOCKED' OR blocked_reason IS NULL)` | a reason exists only while the user is blocked |
-| `users` | `UNIQUE (auth_subject)` | one account per Firebase user; also protects against two first-login requests at once |
-| `submissions` | index `(user_id, submitted_at)` | rate limits are counted from this table |
-| `submissions` | index `(status, submitted_at)` | the cleanup job that marks old `PENDING` and `RUNNING` submissions as `INTERNAL_ERROR` |
-| `submissions` | index `(user_id, problem_id, status)` | "problem solved" (an `ACCEPTED` submission exists) for unlocks, badges and the first accepted submission |
-| `audit_log` | index `(admin_id, created_at)` | the rate limit of the admin dry run is counted from here |
-| `users` | `time_zone_changed_at` is empty until the user changes the time zone | the first change from the default `UTC` does not start the 7-day limit |
+### Progress and moderation rules
+
+- Award XP from an accepted first solve once per user and problem across all revisions. Repeated practice can add submissions without awarding more XP. There is no daily XP cap or daily limit on solved problems. The service handles eligibility, hint penalties as of the first solve, ordering of concurrent verdicts, and transactional updates to XP, streak, activity and badges. The database enforces award uniqueness and matching identities, while eligibility requires reading the submission status. A solve can be read from an accepted submission, including a solve that awards zero XP.
+- Compute activity dates in the user's time zone. `xp_events.awarded_at` supports period-based leaderboard queries. The service calculates level and rank, evaluates badge and stage criteria, and preserves a recorded stage unlock when curriculum or thresholds change. Badge eligibility and hint rules across revisions are service concerns. The unique keys make repeated recording safe to detect.
+- Blocking stores the current reason, optional note, actor and timestamp. Unblocking clears them. The service must verify the actor is an admin, check the last-admin and self-blocking rules, and restrict visibility of blocking details. The self-FK only verifies the actor exists.
+- A dry run records an admin attempt without creating a learner submission or a progress event. Authorization, atomic rate-limit admission and retention belong to the service. `app_settings` retains the last writer and update time. The service validates setting types, ranges and keys. Full audit logging and cosmetics are outside the v0.1.0 schema.
+
+## Indexes and database responsibilities
+
+| Area | Support in V1 |
+| --- | --- |
+| Curriculum reorder | Unique position constraints on languages, stages, sectors and problems are deferrable and initially immediate. Defer the affected constraints, apply all position updates in one transaction, then return to immediate checks or commit. Test and hint positions have the same deferrable uniqueness within a revision. |
+| Revision lookup | Unique `(problem_id, revision_number)`, composite identity key `(problem_id, id)`, and partial unique indexes `uq_problem_revisions_draft` and `uq_problem_revisions_published`. |
+| Submission lookup | `idx_submissions_user_submitted_at (user_id, submitted_at)` for recent submissions, `idx_submissions_status_submitted_at (status, submitted_at)` for processing and cleanup, and `idx_submissions_user_problem_status (user_id, problem_id, status)` for solved and history queries. |
+| Composite FK targets | `test_cases(problem_revision_id, id, position)`, `submissions(id, problem_revision_id)` and `submissions(id, user_id, problem_id)` are unique FK targets. The extra columns pin the relationship to the correct revision, test position or awarding identity. |
+| Reverse and time-range lookups | `idx_problem_tags_tag_id (tag_id)`, `idx_xp_events_awarded_at (awarded_at)` and `idx_admin_dry_runs_admin_executed_at (admin_id, executed_at)`. |
+| Future services | Validate publish completeness, test outcomes, legal state transitions, revision immutability, enabled and matching runners, access permissions, permanent unlock retention, XP eligibility, typed settings and dry-run admission. Maintain `updated_at` when changing mutable rows. |

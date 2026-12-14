@@ -3,6 +3,12 @@
 .env.*
 !.env.example
 
+# Firebase CLI state, emulator exports and service account key files
+.firebase/
+firebase-export-*/
+*-firebase-adminsdk-*.json
+firebase-service-account.json
+
 # Java / Maven
 target/
 *.class
