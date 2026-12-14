@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kodeling">
-  <rect x="4" y="4" width="56" height="56" rx="14" fill="#111822" stroke="#263445" stroke-width="2" />
-  <circle cx="32" cy="17" r="7.5" fill="#47B8F5" />
-  <circle cx="32" cy="30.5" r="5.5" fill="#3586B5" />
-  <circle cx="32" cy="41.5" r="4" fill="#265A7C" />
-  <circle cx="32" cy="50" r="2.7" fill="#1C3D56" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="Kodeling" role="img" viewBox="0 0 64 64"><rect width="56" height="56" x="4" y="4" fill="#111822" stroke="#263445" stroke-width="2" rx="14"/><circle cx="32" cy="17" r="7.5" fill="#47B8F5"/><circle cx="32" cy="30.5" r="5.5" fill="#3586B5"/><circle cx="32" cy="41.5" r="4" fill="#265A7C"/><circle cx="32" cy="50" r="2.7" fill="#1C3D56"/></svg>

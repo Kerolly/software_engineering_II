@@ -35,7 +35,7 @@ sequenceDiagram
 
 Sign-up with email and password is open and Firebase does not verify the email, so someone could register an admin's email before the first startup. That is why, when the account already exists, the backend does not trust it: it sets the bootstrap password and revokes the refresh tokens, so only the person who knows the bootstrap password gets in. The new admins are marked `must_change_password`, and can do nothing else until they change it (section 10).
 
-Bootstrap runs at **every** startup, so it skips an admin who already chose a password (`ADMIN` with `must_change_password = false`); otherwise it would reset a legitimate password. Every step is written to `audit_log`; the `admin_id` is empty because the actor is the system.
+Bootstrap runs at **every** startup. It skips an admin who already chose a password (`ADMIN` with `must_change_password = false`) to avoid resetting a legitimate password.
 
 ```mermaid
 sequenceDiagram
@@ -56,13 +56,11 @@ sequenceDiagram
                 else
                     BE->>FB: Set the bootstrap password and revoke refresh tokens
                     BE->>DB: Upsert user (role ADMIN, must_change_password true)
-                    BE->>DB: INSERT audit_log
                 end
             else
                 BE->>FB: Create the account with the bootstrap password
                 FB-->>BE: Firebase uid
                 BE->>DB: INSERT user (role ADMIN, must_change_password true)
-                BE->>DB: INSERT audit_log
             end
         end
     end
@@ -153,12 +151,11 @@ sequenceDiagram
 
 XP follows these rules:
 
-- It is awarded only if the user has no `xp_event` for this problem yet. The unique key in the database is the final guard if two submissions race.
-- If the daily cap is already reached, **no** `xp_event` is created. The user keeps the chance to earn this problem's XP with a later accepted submission (for example the next day). Below the cap the user gets the full XP, with no partial amounts.
-- The hint penalty counts the hints revealed **before the `submitted_at` of the user's first accepted submission** for this problem, even when XP is awarded on a later one. A hint opened while a submission was running, or after the problem was solved, costs nothing.
-- Because of the cap, "problem solved" is **not** derived from `xp_events`. It means that an `ACCEPTED` submission exists for the user and the problem. Unlocks and badges use that.
+- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. There is no daily XP cap or daily limit on solved problems.
+- The hint penalty counts hints revealed **before the `submitted_at` of the user's first accepted submission** for this problem. A hint opened while that submission was running or after the problem was solved costs nothing.
+- A problem is solved when an `ACCEPTED` submission exists for the user and problem. Unlocks and badges use that record.
 
-Badge rules and unlocks are evaluated from stored data after XP and streak are updated. All numbers (XP per difficulty, hint penalty, daily cap, level thresholds) are read from `app_settings`.
+Badge rules and unlocks are evaluated from stored data after XP and streak are updated. XP per difficulty, hint penalty and level thresholds come from `app_settings`. Stage unlocks are recorded permanently in `user_stage_unlocks`.
 
 ```mermaid
 flowchart TD
@@ -167,13 +164,11 @@ flowchart TD
     C --> D{"Status is ACCEPTED?"}
     D -- no --> Z["Commit"]
     D -- yes --> E["Update streak and activity day<br/>(see section 6)"]
-    E --> F{"xp_event already exists<br/>for this user and problem?"}
-    F -- yes --> H
-    F -- no --> K{"Daily XP cap<br/>already reached?"}
-    K -- yes --> H
-    K -- no --> G["Base XP from the difficulty<br/>minus the hint penalty<br/>INSERT xp_event, update xp, recompute level"]
+    E --> F{"First accepted solve<br/>for this user and problem?"}
+    F -- no --> H
+    F -- yes --> G["Base XP from the difficulty<br/>minus the hint penalty<br/>INSERT xp_event, update xp, recompute level"]
     G --> H["Evaluate the badge rules<br/>INSERT user_badges for new ones"]
-    H --> I["Grant a streak freeze if the new level gives one"]
+    H --> I["Grant a streak freeze and record new stage unlocks if earned"]
     I --> Z
 ```
 
@@ -223,7 +218,7 @@ sequenceDiagram
 
 ## 8. Blocking a user
 
-**What it shows.** An admin blocks a user and must give a reason (not blank, at most 500 characters), which is stored in `users.blocked_reason` and in the audit entry. Unblocking clears `blocked_reason`; the earlier reasons stay in `audit_log`. An admin cannot block themselves or the last active admin; the check runs in the same transaction as the block, with the active admin rows locked, so two admins cannot block each other at the same moment. The status change and the audit entry are written in that transaction. The Firebase account is also disabled and its refresh tokens revoked, so the user cannot get new tokens. If the Firebase call fails, the block still works, because the status is checked on every request (section 3).
+An admin must give a nonblank reason of at most 500 characters. The user row records the current reason, optional note, blocking administrator and timestamp. Unblocking clears those fields. An admin cannot block themselves or the last active admin. The check runs in the same transaction as the block, with the active admin rows locked. The Firebase account is also disabled and its refresh tokens revoked. If the Firebase call fails, the block still works because the status is checked on every request (section 3).
 
 ```mermaid
 sequenceDiagram
@@ -243,7 +238,7 @@ sequenceDiagram
         alt target is the caller or the last active admin
             API-->>B: 409 ProblemDetail
         else
-            API->>DB: UPDATE user status BLOCKED and blocked_reason, INSERT audit_log with the reason (one transaction)
+            API->>DB: UPDATE status and current blocking details in one transaction
             API->>FB: Disable the account and revoke refresh tokens
             API-->>B: 204 No Content
             Note over API,DB: The blocked user's next request gets 403, even with a valid token
@@ -253,7 +248,7 @@ sequenceDiagram
 
 ## 9. An admin creates and publishes a problem
 
-**What it shows.** The content workflow. A problem starts as a draft; the admin adds tests, up to 3 hints and a reference solution. A dry run sends code to the grader without storing a submission or giving XP. Because nothing is stored in `submissions`, its rate limit is counted from `audit_log` (a `DRY_RUN` entry per call, index on `(admin_id, created_at)`). Publishing is accepted only if the reference solution passes every test, checked through the grader at that moment. Every step goes to the audit log.
+A problem starts with an editable draft revision. Admins edit the draft's tests, hints, tags and reference solution. Dry runs use `admin_dry_runs` for persistent rate limiting and create no learner submissions or XP. The reference solution must pass every test in the revision being published. Old submissions stay attached to their evaluated revision.
 
 ```mermaid
 sequenceDiagram
@@ -265,22 +260,22 @@ sequenceDiagram
 
     Admin->>B: Fill in the problem editor
     B->>API: POST /api/v1/admin/problems
-    API->>DB: INSERT problem (DRAFT) and audit_log
+    API->>DB: INSERT problem and draft revision
     API-->>B: 201 Created
     B->>API: PATCH the problem: statement, tests, hints, reference solution
-    API->>DB: UPDATE and audit_log
+    API->>DB: UPDATE draft revision and its content
     API-->>B: 200
 
     opt try some code
         B->>API: POST /api/v1/admin/problems/id/dry-run (proposed)
-        API->>DB: Count the recent DRY_RUN entries of this admin in audit_log
+        API->>DB: Check recent attempts in admin_dry_runs
         alt limit exceeded
             API-->>B: 429 with Retry-After
         else
-            API->>DB: INSERT audit_log (DRY_RUN)
+            API->>DB: Record attempt in admin_dry_runs
             API->>G: POST /grade
             G-->>API: Result per test
-            API-->>B: 200 results, nothing stored, no XP
+            API-->>B: 200 results, no learner submission or XP
         end
     end
 
@@ -289,7 +284,7 @@ sequenceDiagram
     API->>G: POST /grade with the reference solution and all tests
     G-->>API: Result per test
     alt every test passed
-        API->>DB: UPDATE status PUBLISHED and audit_log
+        API->>DB: Supersede previous revision and publish verified draft in one transaction
         API-->>B: 200
     else some test failed
         API-->>B: 409 ProblemDetail with the failing tests
@@ -321,7 +316,7 @@ sequenceDiagram
         API-->>B: 400 ProblemDetail
     else
         API->>FB: Set the new password and revoke refresh tokens
-        API->>DB: UPDATE must_change_password false and INSERT audit_log
+        API->>DB: UPDATE must_change_password to false
         API-->>B: 204 No Content
         B->>FB: Sign in again with the new password
     end
