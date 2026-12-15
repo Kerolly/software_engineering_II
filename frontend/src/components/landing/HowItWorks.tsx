@@ -44,7 +44,7 @@ export function HowItWorks() {
       className={reduced ? 'scroll-mt-16 py-16' : 'relative scroll-mt-16 min-[901px]:h-[330vh]'}
     >
       <div
-        className={`mx-auto grid w-full max-w-[1400px] gap-10 px-4 py-12 min-[901px]:grid-cols-[0.8fr_1.2fr] min-[901px]:items-center min-[901px]:gap-16 ${
+        className={`mx-auto grid w-full max-w-[1400px] gap-10 px-[max(3vw,16px)] py-12 min-[901px]:grid-cols-[0.8fr_1.2fr] min-[901px]:items-center min-[901px]:gap-16 ${
           reduced ? '' : 'min-[901px]:sticky min-[901px]:top-16 min-[901px]:h-[calc(100vh-4rem)] min-[901px]:py-6'
         }`}
       >

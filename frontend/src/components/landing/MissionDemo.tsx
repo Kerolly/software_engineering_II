@@ -32,7 +32,7 @@ const TOKEN_CLASS: Record<NonNullable<Token['kind']>, string> = {
 /** A static picture of a solved mission: statement and tests on the left, code and the verdict on the right. */
 export function MissionDemo() {
   return (
-    <div className="mx-auto w-full max-w-4xl px-4">
+    <div className="mx-auto mt-[clamp(48px,7vw,88px)] w-full max-w-[1120px] px-[max(3vw,16px)]">
       <div
         role="img"
         aria-label="Example: the mission Sum of even numbers, solved, with all 4 tests passed"
@@ -57,7 +57,7 @@ export function MissionDemo() {
                 <span className="size-1.5 rounded-full bg-success" />
                 Easy
               </span>
-              <span className="flex items-center gap-1 text-accent">
+              <span className="flex items-center gap-1 text-[13px] font-semibold text-accent">
                 <StarIcon className="size-3.5" />
                 10 Stardust
               </span>
@@ -104,7 +104,7 @@ export function MissionDemo() {
                 <b className="font-semibold">Accepted</b>
                 <span className="text-base-content/70"> · 4 of 4 tests passed</span>
               </span>
-              <span className="ml-auto flex items-center gap-1 text-xs text-accent">
+              <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-accent">
                 <StarIcon className="size-3.5" />+10 Stardust
               </span>
             </div>

@@ -12,7 +12,7 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm btn-square"
+      className="btn btn-ghost btn-square size-9 min-h-9 rounded-lg"
       onClick={onToggle}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
     >

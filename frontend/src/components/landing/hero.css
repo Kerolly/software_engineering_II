@@ -1,0 +1,122 @@
+/*
+ * The planet system behind the hero. The numbers come from the prototype
+ * (docs/design/prototype/index.html, ".hero-orbit"): a 640px box that sticks out 40px to the right of the
+ * 1400px container, a 400px planet in its middle, two orbit rings, a small white satellite and two moons.
+ * The planet SVGs have a 164-unit viewBox (the disc is 100 of them, the rest is room for the ring),
+ * so an image 1.64 times the size of the disc shows the disc at its size in the prototype.
+ */
+
+.hero-orbit {
+  position: absolute;
+  top: -20px;
+  right: -40px;
+  width: 640px;
+  height: 640px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.hero-orbit__ring {
+  position: absolute;
+  border-radius: 50%;
+  transform: rotateX(68deg) rotateZ(-18deg);
+}
+.hero-orbit__ring--inner {
+  inset: 60px;
+  box-shadow: inset 0 0 0 1px var(--k-line-strong);
+}
+.hero-orbit__ring--outer {
+  inset: -10px;
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+
+.hero-orbit__planet,
+.hero-orbit__moon {
+  position: absolute;
+  max-width: none;
+}
+.hero-orbit__planet {
+  /* disc 400px => image 656px, centred in the box */
+  left: 50%;
+  top: 50%;
+  width: 656px;
+  height: 656px;
+  margin: -328px 0 0 -328px;
+  animation: hero-float 18s ease-in-out infinite;
+}
+.hero-orbit__moon--violet {
+  /* disc 92px => image 151px; the disc sits at 4% / 14% of the box */
+  left: calc(4% - 29.5px);
+  top: calc(14% - 29.5px);
+  width: 151px;
+  height: 151px;
+  animation: hero-float 13s ease-in-out infinite reverse;
+}
+.hero-orbit__moon--ice {
+  /* disc 44px => image 72px; the disc sits at 18% from the left and 12% from the bottom */
+  left: calc(18% - 14px);
+  bottom: calc(12% - 14px);
+  width: 72px;
+  height: 72px;
+  animation: hero-float 11s ease-in-out infinite;
+}
+
+.hero-orbit__satellite {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  animation: hero-orbit 14s linear infinite;
+}
+
+@keyframes hero-float {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes hero-orbit {
+  from {
+    transform: rotate(0) translateX(200px) rotate(0);
+  }
+  to {
+    transform: rotate(360deg) translateX(200px) rotate(-360deg);
+  }
+}
+
+/* Smaller screens: the whole system shrinks and fades, so it never fights with the text. */
+@media (max-width: 1300px) {
+  .hero-orbit {
+    right: -60px;
+    transform: scale(0.78);
+    transform-origin: top right;
+  }
+}
+@media (max-width: 1060px) {
+  .hero-orbit {
+    opacity: 0.45;
+    transform: scale(0.6);
+  }
+  .hero-orbit__moon {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .hero-orbit {
+    top: -60px;
+    right: -180px;
+    opacity: 0.35;
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-orbit__planet,
+  .hero-orbit__moon,
+  .hero-orbit__satellite {
+    animation: none;
+  }
+}

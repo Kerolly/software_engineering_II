@@ -32,7 +32,8 @@ export function CheckIcon({ className }: IconProps) {
 export function StarIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
-      <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z" />
+      {/* The four-point sparkle of the prototype (symbol "i-star"). */}
+      <path d="M12 3.5c.7 4.6 3.9 7.8 8.5 8.5-4.6.7-7.8 3.9-8.5 8.5-.7-4.6-3.9-7.8-8.5-8.5 4.6-.7 7.8-3.9 8.5-8.5Z" />
     </Icon>
   )
 }
