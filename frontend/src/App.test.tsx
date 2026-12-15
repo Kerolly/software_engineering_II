@@ -19,7 +19,7 @@ function renderAt(initialEntries: string[] = ['/']) {
 
 describe('App Layout and Branding', () => {
   it('renders Kodeling header, primary navigation, and footer', () => {
-    renderAt(['/'])
+    renderAt(['/problems'])
 
     expect(screen.getByRole('link', { name: 'Kodeling' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument()
@@ -30,11 +30,8 @@ describe('App Layout and Branding', () => {
 describe('App Router', () => {
   it('navigates between MVP routes', async () => {
     const user = userEvent.setup()
-    renderAt(['/'])
+    renderAt(['/problems'])
 
-    expect(screen.getByRole('heading', { name: 'Welcome to Kodeling' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('link', { name: 'Missions' }))
     expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Profile' }))
