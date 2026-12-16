@@ -16,7 +16,7 @@ The design and the foundations are finished: the data model and flows documents,
 | --- | --- |
 | Backend (Tigan) | #30 schema, #25 Firebase, #27 problems, #31 settings, #26 JWT and users, #42 admin problems, #43 admin users, #34 submissions, #36 XP, streak and badges, #37 leaderboard |
 | Frontend (Vinter) | #29 problem list, #45 landing and password change, #28 sign in and sign up, #35 problem screen with the editor, #39 profile, #40 leaderboard, #46 mission complete, #44 admin panel |
-| DevSecOps (Zbuce) | #32 rename SE2 to Kodeling, #33 grader |
+| DevSecOps (Zbuce) | #32 rename to Kodeling, #33 grader |
 
 ## Order and dependencies
 
