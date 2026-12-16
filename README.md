@@ -122,6 +122,8 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just ps` | Show the status of the containers |
 | `just test` | Run all tests (backend and frontend) |
 | `just test-backend` / `just test-frontend` | Run one side only |
+| `just grader` | Start the grader (code execution) in Docker on `localhost:8090` |
+| `just test-grader` | Build the grader and run its tests, the malicious payloads included |
 | `just lint` | Run the linters (frontend: oxlint) |
 | `just lint-backend` | Run Checkstyle on the backend |
 | `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec |
@@ -170,10 +172,11 @@ flowchart LR
 ```text
 backend/              Spring Boot API (Maven)
 frontend/             React + Vite app
+grader/               Code execution service: Deno with Pyodide (see grader/README.md)
 docs/                 Documentation and design documents
 scripts/              Machine setup and the Firebase Auth smoke test
 .github/              PR template, CI workflows, Dependabot configuration
-docker-compose.yml    Development services: PostgreSQL
+docker-compose.yml    Development services: PostgreSQL, and the grader on demand
 firebase.json         Local Firebase Auth emulator and UI
 justfile              All project commands
 .env.example          Template for your local .env
