@@ -8,7 +8,7 @@
 # Output: one key=value line per part, ready for $GITHUB_OUTPUT:
 #   backend   the Backend job
 #   frontend  the Frontend job
-#   grader    the Grader job (grader/, once it is on main)
+#   grader    the Grader job
 #   code      CodeQL: true when any of the parts above is true
 #
 # The rule is "skip only what is known to be safe to skip": a path that is not

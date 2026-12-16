@@ -23,8 +23,8 @@ concurrency:
 #   (persist-credentials: false).
 
 jobs:
-  # Finds the parts of the repository that a pull request changes, so Backend
-  # and Frontend run only when their part changed (.github/scripts/changed-parts.sh).
+  # Finds the parts of the repository that a pull request changes, so Backend,
+  # Frontend and Grader run only when their part changed (.github/scripts/changed-parts.sh).
   # A skipped job counts as passed for the final CI check. On main every job
   # runs. The workflow itself is not filtered by path: a required check that
   # never starts would block the merge.
@@ -35,6 +35,7 @@ jobs:
     outputs:
       backend: ${{ steps.parts.outputs.backend }}
       frontend: ${{ steps.parts.outputs.frontend }}
+      grader: ${{ steps.parts.outputs.grader }}
     steps:
       # A pull request is checked out as its merge commit with main: the first
       # parent is main, so the diff is exactly what merging the pull request
@@ -136,6 +137,8 @@ jobs:
   # to pin beyond checkout.
   grader:
     name: Grader
+    needs: changes
+    if: needs.changes.outputs.grader == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
