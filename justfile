@@ -1,6 +1,8 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 set dotenv-load
 
+npm := if os_family() == "windows" { "npm.cmd" } else { "npm" }
+
 # List all commands
 default:
     @just --list
@@ -54,23 +56,29 @@ test-backend: db-up
 
 # Run the frontend tests
 [working-directory('frontend')]
-test-frontend:
-    npm install
-    npm test
+test-frontend: frontend-deps
+    {{npm}} test
 
 # Run the linters (frontend: oxlint)
 [working-directory('frontend')]
-lint:
-    npm install
-    npm run lint
+lint: frontend-deps
+    {{npm}} run lint
 
 mvnw := if os_family() == "windows" { '.\mvnw.cmd' } else { "./mvnw" }
 
-# Start everything for development: infrastructure in Docker, backend and frontend on the host
+# Start PostgreSQL in Docker and the backend, frontend and Auth emulator on the host
 dev: infra dev-apps
 
+dev-apps: frontend-deps dev-services
+
+[private]
 [parallel]
-dev-apps: dev-backend dev-frontend
+dev-services: dev-backend vite auth-emulator
+
+[private]
+[working-directory('frontend')]
+frontend-deps:
+    {{npm}} install
 
 # Run the backend on the host (needs JDK 25)
 [working-directory('backend')]
@@ -78,10 +86,22 @@ dev-backend:
     {{mvnw}} spring-boot:run
 
 # Run the frontend on the host (needs Node)
+dev-frontend: frontend-deps vite
+
+[private]
 [working-directory('frontend')]
-dev-frontend:
-    npm install
-    npm run dev
+vite:
+    {{npm}} run dev
+
+[private]
+[working-directory('frontend')]
+auth-emulator:
+    {{npm}} run auth:emulator
+
+# Test email/password sign-in against the running local Auth emulator
+[working-directory('frontend')]
+auth-smoke:
+    {{npm}} run auth:smoke
 
 # Run Checkstyle on the backend
 [working-directory('backend')]

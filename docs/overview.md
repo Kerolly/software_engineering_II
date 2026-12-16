@@ -42,7 +42,7 @@ University project for Software Engineering II, team **TTVZ**. The product name 
 | Writing problems | [problem-template.md](problem-template.md), [gamification.md](design/gamification.md) (topics, difficulty, hints) |
 | Backend work | [api-conventions.md](api-conventions.md) and the database and architecture diagrams |
 
-Tasks, owners and their order are in Jira.
+Tasks, owners and their order are in the GitHub issues.
 
 [CLAUDE.md](../CLAUDE.md) is context for AI assistants; it repeats much of this, but you do not need it.
 

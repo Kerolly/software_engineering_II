@@ -2604,10 +2604,11 @@ html{overflow-x:clip}
 <main class="screen" id="s-leaderboard">
   <div class="page">
     <div class="page-head" data-reveal>
-      <div><h1>Leaderboard</h1><p>Weekly Stardust resets every Monday at 00:00, in your time zone.</p></div>
+      <div><h1>Leaderboard</h1><p id="lbSub">Weekly Stardust resets every Monday at 00:00, in your time zone.</p></div>
       <div class="seg" role="group" aria-label="Period" id="lbSeg">
         <button data-act="lb" data-v="week" aria-pressed="true">This week</button>
-        <button data-act="lb" data-v="all" aria-pressed="false">All time</button>
+        <button data-act="lb" data-v="month" aria-pressed="false">This month</button>
+        <button data-act="lb" data-v="year" aria-pressed="false">This year</button>
       </div>
     </div>
     <div class="podium" id="podium" data-reveal style="--d:1"></div>
@@ -4081,11 +4082,13 @@ renderProblems();renderUsers();renderConfig();renderAudit();
 })();
 
 /* ---------- leaderboard ---------- */
-const LB=[['Quasar',0,92,300,21,'eq'],['NovaByte',0,88,410,34,'up'],['OrbitFox',0,81,260,15,'up'],['Lyra',0,74,170,9,'dn'],['PixelPilot',0,66,120,3,'up'],['Comet',0,61,330,18,'dn'],['Vega',0,58,150,12,'eq'],['Kepler',0,55,440,40,'dn'],['Halley',0,52,140,6,'up'],['Sirius',0,50,230,11,'eq'],['Io',0,48,70,4,'up'],['Andromeda',0,40,160,10,'dn'],['Titan',0,36,150,8,'eq'],['AstralCoder',0,30,90,12,'up'],['Callisto',0,28,60,5,'dn'],['Rigel',0,20,40,2,'eq']];
+const LB=[['Quasar',0,92,300,21,'eq',184],['NovaByte',0,88,410,34,'up',176],['OrbitFox',0,81,260,15,'up',162],['Lyra',0,74,170,9,'dn',148],['PixelPilot',0,66,120,3,'up',120],['Comet',0,61,330,18,'dn',122],['Vega',0,58,150,12,'eq',116],['Kepler',0,55,440,40,'dn',110],['Halley',0,52,140,6,'up',104],['Sirius',0,50,230,11,'eq',100],['Io',0,48,70,4,'up',70],['Andromeda',0,40,160,10,'dn',80],['Titan',0,36,150,8,'eq',72],['AstralCoder',0,30,90,12,'up',60],['Callisto',0,28,60,5,'dn',56],['Rigel',0,20,40,2,'eq',40]];
 LB.forEach(u=>{ u[1]=rankOf(u[3]).lv; });
 let lbMode='week';
 function renderLB(){
-  const k=lbMode==='week'?2:3;
+  const k=lbMode==='week'?2:lbMode==='month'?6:3;
+  const LBP={week:['this week','until Monday','Weekly Stardust resets every Monday at 00:00, in your time zone.'],month:['this month','until the 1st','Monthly Stardust resets on the 1st of each month at 00:00, in your time zone.'],year:['this year','until January','Yearly Stardust resets on 1 January at 00:00, in your time zone.']}[lbMode];
+  $('#lbSub').textContent=LBP[2];
   const rows=[...LB].sort((a,b)=>b[k]-a[k]);
   const rn=lv=>RANKS[lv-1][0];
   const top=rows.slice(0,3), order=[1,0,2];
@@ -4098,9 +4101,9 @@ function renderLB(){
     <td data-l="Stardust" class="num"><span class="xp" style="font-size:14px">${u[k].toLocaleString('en-US')}</span></td></tr>`).join('')}</tbody>`;
   const pos=rows.findIndex(u=>u[0]==='AstralCoder')+1, me=rows[pos-1], tenth=rows[9];
   const gap=Math.max(0,tenth[k]-me[k]+1);
-  $('#lbYou').innerHTML=`<h2>Your position</h2><div class="big">#${pos}</div><p class="gap">${pos<=10?'You are in the top 10. Hold on until Monday.':`${gap} Stardust to reach the top 10${lbMode==='week'?' this week':''}.`}</p>
+  $('#lbYou').innerHTML=`<h2>Your position</h2><div class="big">#${pos}</div><p class="gap">${pos<=10?`You are in the top 10. Hold on ${LBP[1]}.`:`${gap} Stardust to reach the top 10 ${LBP[0]}.`}</p>
     <div class="bar-t"><b style="--w:${Math.min(1,me[k]/tenth[k]).toFixed(2)}"></b></div>
-    <ul><li>Stardust ${lbMode==='week'?'this week':'all time'}<b>${me[k]}</b></li><li>Rank<b>${rn(me[1])}</b></li><li>Streak<b>${me[4]} days</b></li></ul>
+    <ul><li>Stardust ${LBP[0]}<b>${me[k]}</b></li><li>Rank<b>${rn(me[1])}</b></li><li>Streak<b>${me[4]} days</b></li></ul>
     <button class="btn btn-primary" style="width:100%;margin-top:20px" data-go="missions">Earn more Stardust</button>`;
 }
 renderLB();
