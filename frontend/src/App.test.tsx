@@ -53,7 +53,7 @@ describe('ProblemDetailAlert', () => {
     render(
       <ProblemDetailAlert
         problem={{
-          type: 'https://se2/errors/validation',
+          type: 'https://kodeling/errors/validation',
           title: 'Validation failed',
           status: 400,
           detail: 'One or more fields are invalid',
