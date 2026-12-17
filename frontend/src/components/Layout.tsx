@@ -15,7 +15,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-base-100 text-base-content">
       <header className="border-b border-base-300 bg-base-200">
-        <div className="navbar mx-auto max-w-6xl px-4">
+        <div className="navbar mx-auto max-w-6xl flex-wrap px-4">
           <div className="flex-1">
             <Link to="/" className="btn btn-ghost text-xl font-bold tracking-tight">
               Kodeling
@@ -23,7 +23,7 @@ export function Layout() {
           </div>
 
           <nav aria-label="Primary navigation" className="flex-none">
-            <ul className="menu menu-horizontal gap-1 px-1">
+            <ul className="menu menu-horizontal flex-wrap gap-1 px-1">
               {NAV_ITEMS.filter((item) => signedIn || item.to === '/').map((item) => (
                 <li key={item.to}>
                   <NavLink
