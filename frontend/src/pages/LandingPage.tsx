@@ -1,6 +1,7 @@
 import { Hero } from '../components/landing/Hero'
 import { HowItWorks } from '../components/landing/HowItWorks'
 import { MissionDemo } from '../components/landing/MissionDemo'
+import { Sectors } from '../components/landing/Sectors'
 
 /** The page a visitor sees at "/". Sections are added here in the order of the prototype. */
 export function LandingPage() {
@@ -9,6 +10,7 @@ export function LandingPage() {
       <Hero />
       <MissionDemo />
       <HowItWorks />
+      <Sectors />
     </>
   )
 }

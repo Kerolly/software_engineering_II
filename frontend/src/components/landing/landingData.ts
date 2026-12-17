@@ -40,3 +40,74 @@ export const STORY_SOLUTION = [
   '            total += number',
   '    return total',
 ].join('\n')
+
+/** The six sectors of Stage 1 (docs/design/design-system/data.md). `colors` are the light, mid and dark tones of the planet. */
+export const SECTORS = [
+  {
+    number: '01',
+    name: 'Basics',
+    glyph: 'x = 1',
+    description: 'Variables, conditions and your first decisions: even or odd, leap years, letter grades.',
+    missions: 5,
+    dark: false,
+    planet: { colors: ['#d8e6dc', '#7ea08e', '#2a4237'], seed: 3, frequency: '0.07', rock: true, ring: false },
+  },
+  {
+    number: '02',
+    name: 'Loops',
+    glyph: 'for',
+    description: 'Repeat work with for and while: running totals, counting digits, the Collatz walk.',
+    missions: 4,
+    dark: true,
+    planet: { colors: ['#e3f1f8', '#6fa3c4', '#173450'], seed: 8, frequency: '0.006 0.11', rock: false, ring: true },
+  },
+  {
+    number: '03',
+    name: 'Strings',
+    glyph: '"abc"',
+    description: 'Reverse, count and compress text, then check palindromes and balanced brackets.',
+    missions: 5,
+    dark: false,
+    planet: { colors: ['#ece4f7', '#957ac9', '#2d2050'], seed: 5, frequency: '0.005 0.09', rock: false, ring: false },
+  },
+  {
+    number: '04',
+    name: 'Lists',
+    glyph: '[ ]',
+    description: 'Count, deduplicate and find the second largest, then walk a matrix in a spiral.',
+    missions: 4,
+    dark: false,
+    planet: { colors: ['#f6e8cc', '#c79b62', '#4b3016'], seed: 11, frequency: '0.004 0.12', rock: false, ring: true },
+  },
+  {
+    number: '05',
+    name: 'Dictionaries',
+    glyph: '{ }',
+    description: 'Count letters, invert mappings, find the most frequent word and group anagrams.',
+    missions: 4,
+    dark: true,
+    planet: { colors: ['#f2d2c2', '#b8705a', '#3f1d14'], seed: 2, frequency: '0.05', rock: true, ring: false },
+  },
+  {
+    number: '06',
+    name: 'Functions',
+    glyph: 'def',
+    description: 'Primes, Fibonacci and flattening nested lists with clean, reusable functions.',
+    missions: 3,
+    dark: false,
+    planet: { colors: ['#f4f9fc', '#b3cfdf', '#2f4b5c'], seed: 7, frequency: '0.02 0.05', rock: false, ring: false },
+  },
+] as const
+
+/** The path ahead, under the sectors. Only Stage 1 is open. */
+export const STAGES = [
+  { label: 'Stage 1', name: 'Foundations', note: '6 sectors · 25 missions · open now', open: true },
+  { label: 'Stage 2', name: 'Core Python', note: 'Files, errors, classes, modules', open: false },
+  { label: 'Stage 3', name: 'Algorithms', note: 'Searching, sorting, recursion', open: false },
+] as const
+
+export const LANGUAGES = [
+  { name: 'Python', available: true },
+  { name: 'JavaScript', available: false },
+  { name: 'C++', available: false },
+] as const

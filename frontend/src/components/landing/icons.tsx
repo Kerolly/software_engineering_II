@@ -37,3 +37,19 @@ export function StarIcon({ className }: IconProps) {
     </Icon>
   )
 }
+
+export function ChevronLeftIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m14.5 6-6 6 6 6" />
+    </Icon>
+  )
+}
+
+export function ChevronRightIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m9.5 6 6 6-6 6" />
+    </Icon>
+  )
+}
