@@ -17,6 +17,7 @@ function renderApp(service: AuthService, entry: InitialEntry = '/login') {
     <MemoryRouter initialEntries={[entry]}>
       <AuthProvider service={service}>
         <Routes>
+          <Route path="/" element={<p>Landing page</p>} />
           <Route path="/login" element={<SignInPage />} />
           <Route path="/register" element={<CreateAccountPage />} />
           <Route path="/problems" element={<p>Problems page</p>} />
@@ -104,6 +105,59 @@ describe('sign in and create account screens', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByText('Problems page')).toBeInTheDocument()
+  })
+
+  it('open as a window with a page behind it that the keyboard and screen readers cannot reach', () => {
+    const { service, report } = fakeAuthService()
+    renderApp(service)
+    report(null)
+
+    expect(screen.getByRole('dialog', { name: 'Welcome back' })).toHaveAttribute('aria-modal', 'true')
+    const behind = screen.getByText('Welcome to Kodeling', { ignore: 'never' }).closest('[inert]')
+    expect(behind).not.toBeNull()
+    expect(behind).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('put the cursor on the first field', () => {
+    const { service, report } = fakeAuthService()
+    renderApp(service, '/register')
+    report(null)
+
+    expect(screen.getByLabelText('Display name')).toHaveFocus()
+  })
+
+  it('close with the close button', async () => {
+    const { service, report } = fakeAuthService()
+    renderApp(service)
+    report(null)
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.getByText('Landing page')).toBeInTheDocument()
+  })
+
+  it('close with the Esc key', async () => {
+    const { service, report } = fakeAuthService()
+    renderApp(service)
+    report(null)
+
+    await userEvent.setup().keyboard('{Escape}')
+
+    expect(screen.getByText('Landing page')).toBeInTheDocument()
+  })
+
+  it('close with a click outside the window, but not with a click inside it', async () => {
+    const { service, report } = fakeAuthService()
+    renderApp(service)
+    report(null)
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('heading', { name: 'Welcome back' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    const backdrop = screen.getByRole('dialog').parentElement as HTMLElement
+    await user.click(backdrop)
+    expect(screen.getByText('Landing page')).toBeInTheDocument()
   })
 
   it('show why the login service cannot start', () => {

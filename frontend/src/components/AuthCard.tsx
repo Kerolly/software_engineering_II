@@ -15,17 +15,44 @@ interface AuthCardProps {
   mode: AuthMode
   title: string
   subtitle: string
+  /** Called by the close button. */
+  onClose: () => void
   children: ReactNode
 }
 
 /**
- * The card of the sign in and create account screens (prototype: "Sign in" and "Create account"):
- * the logo, the two tabs, a title, and the form that is passed in.
+ * The window of the sign in and create account screens (prototype: "Sign in" and "Create account"):
+ * a close button, the logo, the two tabs, a title, and the form that is passed in.
  * The tabs are links, so each screen has its own address and the back button works.
  */
-export function AuthCard({ mode, title, subtitle, children }: AuthCardProps) {
+export function AuthCard({ mode, title, subtitle, onClose, children }: AuthCardProps) {
   return (
-    <div className="w-full max-w-[420px] rounded-2xl border border-base-300 bg-base-200 p-8 shadow-xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-title"
+      className="relative w-full max-w-[420px] rounded-2xl border border-base-300 bg-base-200 p-8 shadow-xl"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="btn btn-ghost btn-sm btn-square absolute right-3.5 top-3.5"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+
       <Link to="/" aria-label="Kodeling home" className="mx-auto mb-4 block w-fit">
         {/* The logo has a version for each theme; the one that does not match is hidden. */}
         <img src={logoOnDark} alt="Kodeling" width="93" height="46" className="block [[data-theme=kodeling-light]_&]:hidden" />
@@ -51,7 +78,9 @@ export function AuthCard({ mode, title, subtitle, children }: AuthCardProps) {
         })}
       </nav>
 
-      <h1 className="text-center text-[28px] font-semibold leading-tight tracking-[-0.03em]">{title}</h1>
+      <h1 id="auth-title" className="text-center text-[28px] font-semibold leading-tight tracking-[-0.03em]">
+        {title}
+      </h1>
       <p className="mb-6 mt-2 text-center text-base-content/70">{subtitle}</p>
 
       {children}

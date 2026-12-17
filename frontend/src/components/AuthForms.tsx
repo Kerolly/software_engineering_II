@@ -63,6 +63,7 @@ export function SignInForm() {
         label="Email"
         type="email"
         autoComplete="email"
+        autoFocus
         placeholder="you@example.com"
         value={email}
         error={fieldErrors.email}
@@ -128,6 +129,7 @@ export function SignUpForm() {
         ref={nameRef}
         label="Display name"
         autoComplete="nickname"
+        autoFocus
         placeholder="CosmicCoder"
         value={displayName}
         error={fieldErrors.displayName}
