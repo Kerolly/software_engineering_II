@@ -3,18 +3,26 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from './App'
+import { AuthProvider } from './auth/AuthProvider'
 import { ProblemDetailAlert } from './components/ProblemDetailAlert'
+import { ana, fakeAuthService } from './test/fakeAuthService'
 
 afterEach(() => {
   cleanup()
 })
 
-function renderAt(initialEntries: string[] = ['/']) {
-  return render(
+// The pages of the app need a signed in user, so the tests start with one (a fake login service, no Firebase).
+function renderAt(initialEntries: string[] = ['/'], signedIn = true) {
+  const { service, report } = fakeAuthService()
+  const view = render(
     <MemoryRouter initialEntries={initialEntries}>
-      <AppRoutes />
+      <AuthProvider service={service}>
+        <AppRoutes />
+      </AuthProvider>
     </MemoryRouter>,
   )
+  report(signedIn ? ana : null)
+  return view
 }
 
 describe('App Layout and Branding', () => {
