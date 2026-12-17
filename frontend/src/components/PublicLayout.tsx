@@ -13,14 +13,20 @@ const SECTION_LINKS = [
 
 const CURRENT_YEAR = new Date().getFullYear()
 
+// The "Learn" links to the sections of this page use plain anchors; the others are routes.
 const FOOTER_COLUMNS = [
   {
     title: 'Learn',
-    links: [{ to: '/problems', label: 'Missions' }],
+    links: [
+      { to: '/problems', label: 'Missions' },
+      { to: '#map', label: 'Map' },
+      { to: '#ranks', label: 'Ranks' },
+    ],
   },
   {
     title: 'Account',
     links: [
+      { to: '/profile', label: 'Profile' },
       { to: '/login', label: 'Sign in' },
       { to: '/register', label: 'Create account' },
     ],
@@ -72,33 +78,36 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-base-300 bg-base-100">
-        <div className="mx-auto grid w-full max-w-[1400px] gap-8 px-[max(3vw,16px)] py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr]">
-          <div className="space-y-3">
-            <img src={logo} alt="" width="93" height="46" className="-ml-3" />
-            <p className="max-w-xs text-sm text-base-content/70">Learn to code by doing. One mission at a time.</p>
+      <footer className="text-sm text-muted">
+        <div className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)] pb-[110px] pt-14">
+          <div className="grid grid-cols-2 gap-8 border-b border-line pb-8 md:grid-cols-[1.4fr_repeat(2,minmax(0,1fr))]">
+            <div className="col-span-2 md:col-span-1">
+              <img src={logo} alt="Kodeling" width="93" height="46" className="-ml-3" />
+              <p className="mt-3 max-w-[280px]">Learn to code by doing. One mission at a time.</p>
+            </div>
+
+            {FOOTER_COLUMNS.map((column) => (
+              <nav key={column.title} aria-label={column.title}>
+                <h2 className="mb-3 text-sm font-semibold text-base-content">{column.title}</h2>
+                <ul>
+                  {column.links.map((link) => (
+                    <li key={link.to} className="my-2">
+                      {link.to.startsWith('#') ? (
+                        <a href={link.to} className="hover:text-base-content">
+                          {link.label}
+                        </a>
+                      ) : (
+                        <Link to={link.to} className="hover:text-base-content">
+                          {link.label}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
-
-          {FOOTER_COLUMNS.map((column) => (
-            <nav key={column.title} aria-label={column.title} className="space-y-3">
-              <h2 className="text-sm font-semibold">{column.title}</h2>
-              <ul className="space-y-2 text-sm text-base-content/70">
-                {column.links.map((link) => (
-                  <li key={link.to}>
-                    <Link to={link.to} className="hover:text-base-content">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
-
-        <div className="border-t border-base-300">
-          <p className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)] py-4 text-xs text-base-content/60">
-            © {CURRENT_YEAR} Kodeling
-          </p>
+          <p className="pt-5 text-[13px] text-subtle">© {CURRENT_YEAR} Kodeling</p>
         </div>
       </footer>
     </div>
