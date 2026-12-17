@@ -76,7 +76,7 @@ export function PublicLayout() {
         <div className="mx-auto grid w-full max-w-[1400px] gap-8 px-[max(3vw,16px)] py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr]">
           <div className="space-y-3">
             <img src={logo} alt="" width="93" height="46" className="-ml-3" />
-            <p className="max-w-xs text-sm text-base-content/70">Python, learned by doing. One mission at a time.</p>
+            <p className="max-w-xs text-sm text-base-content/70">Learn to code by doing. One mission at a time.</p>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (
