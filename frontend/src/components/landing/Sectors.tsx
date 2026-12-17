@@ -7,6 +7,18 @@ function prefersReducedMotion() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+/** The small blue and yellow "Py" square that stands for Python (prototype: `.py-dot`). */
+function PythonBadge() {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-grid size-4 flex-none place-items-center rounded-[4px] bg-[linear-gradient(135deg,#3776ab_50%,#f7c93e_50%)] text-[8.5px] font-bold leading-none tracking-[-0.02em] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] [text-shadow:0_1px_1px_rgba(0,0,0,0.35)]"
+    >
+      Py
+    </span>
+  )
+}
+
 /**
  * "A path that builds on itself": the six sectors of Stage 1 as cards in a row that scrolls sideways,
  * and under it the stages ahead and the languages (only Python for now).
@@ -31,7 +43,10 @@ export function Sectors() {
     <section id="map" aria-label="Sectors" className="scroll-mt-16 py-16">
       <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-end justify-between gap-6 px-[max(3vw,16px)]">
         <div>
-          <p className="mb-3 text-[17px] font-semibold text-primary">Python · Stage 1 · Foundations</p>
+          <p className="mb-3 flex items-center gap-2 text-[17px] font-semibold text-primary">
+            <PythonBadge />
+            Python · Stage 1 · Foundations
+          </p>
           <h2 className="text-[clamp(34px,5vw,56px)] font-semibold leading-[1.05] tracking-[-0.04em]">
             A path that builds on itself.
           </h2>
@@ -45,7 +60,7 @@ export function Sectors() {
             type="button"
             onClick={() => scrollRail(-1)}
             aria-label="Previous sector"
-            className="btn btn-circle size-11 min-h-11 border-0 bg-base-300"
+            className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-300 p-0"
           >
             <ChevronLeftIcon className="size-5" />
           </button>
@@ -53,7 +68,7 @@ export function Sectors() {
             type="button"
             onClick={() => scrollRail(1)}
             aria-label="Next sector"
-            className="btn btn-circle size-11 min-h-11 border-0 bg-base-300"
+            className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-300 p-0"
           >
             <ChevronRightIcon className="size-5" />
           </button>
@@ -71,18 +86,18 @@ export function Sectors() {
         {SECTORS.map((sector) => (
           <article
             key={sector.number}
-            className={`relative flex h-[440px] flex-[0_0_min(340px,82vw)] snap-start flex-col overflow-hidden rounded-2xl p-[30px] transition-transform duration-500 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+            className={`relative flex h-[440px] flex-[0_0_min(340px,82vw)] snap-start flex-col overflow-hidden rounded-[14px] p-[30px] transition-transform duration-500 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
               sector.dark
-                ? 'bg-[linear-gradient(160deg,#0f2443,#141a3f)] text-[#eef2f8]'
-                : 'bg-base-200 ring-1 ring-base-content/10'
+                ? 'bg-[#13203a] text-[#e6f4ff] [[data-theme=kodeling-light]_&]:bg-[#111a2e] [[data-theme=kodeling-light]_&]:text-[#eef2f8]'
+                : 'border border-transparent [background:linear-gradient(var(--color-base-200),var(--color-base-200))_padding-box,linear-gradient(180deg,rgb(255_255_255/0.11),rgb(255_255_255/0.04))_border-box] [[data-theme=kodeling-light]_&]:[background:linear-gradient(var(--color-base-200),var(--color-base-200))_padding-box,linear-gradient(180deg,rgb(11_15_25/0.08),rgb(11_15_25/0.15))_border-box] [[data-theme=kodeling-light]_&]:shadow-[0_1px_2px_rgb(11_15_25/0.05),0_6px_20px_-8px_rgb(11_15_25/0.08)]'
             }`}
           >
             <div className="absolute right-[34px] top-[34px]">
               <SectorPlanet look={sector.planet} />
             </div>
-            <span className={`text-sm ${sector.dark ? 'text-[#a3b1c6]' : 'text-muted'}`}>Sector {sector.number}</span>
+            <span className={`text-sm ${sector.dark ? 'text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'text-muted'}`}>Sector {sector.number}</span>
             <h3 className="mt-1.5 text-[28px] font-semibold leading-tight">{sector.name}</h3>
-            <p className={`mt-2.5 text-[15px] ${sector.dark ? 'text-[#a3b1c6]' : 'text-muted'}`}>{sector.description}</p>
+            <p className={`mt-2.5 text-[15px] ${sector.dark ? 'text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'text-muted'}`}>{sector.description}</p>
             <div
               aria-hidden="true"
               className={`mb-6 mt-auto font-mono text-[72px] font-medium leading-none tracking-[-0.04em] ${
@@ -93,7 +108,7 @@ export function Sectors() {
             </div>
             <div
               className={`flex items-center justify-between border-t pt-[18px] text-sm ${
-                sector.dark ? 'border-white/12 text-[#a3b1c6]' : 'border-base-content/10 text-muted'
+                sector.dark ? 'border-white/12 text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'border-base-content/10 text-muted'
               }`}
             >
               <span>{sector.missions} missions</span>
@@ -132,12 +147,13 @@ export function Sectors() {
             {LANGUAGES.map((language) => (
               <span
                 key={language.name}
-                className={`inline-flex h-[26px] items-center rounded-full px-2.5 text-[13px] ${
+                className={`inline-flex h-6 items-center gap-1.5 rounded-md px-[9px] text-[12.5px] font-medium ${
                   language.available
-                    ? 'bg-primary/10 text-base-content ring-1 ring-primary'
-                    : 'text-muted opacity-55 ring-1 ring-base-content/15'
+                    ? 'bg-primary/10 text-base-content ring-1 ring-inset ring-primary'
+                    : 'text-muted opacity-55 ring-1 ring-inset ring-base-content/15'
                 }`}
               >
+                {language.available && <PythonBadge />}
                 {language.name}
               </span>
             ))}
