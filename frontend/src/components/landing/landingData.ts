@@ -111,3 +111,25 @@ export const LANGUAGES = [
   { name: 'JavaScript', available: false },
   { name: 'C++', available: false },
 ] as const
+
+/** The ranks and the Stardust needed for each (docs/design/gamification.md). */
+export const RANKS = [
+  { name: 'Cadet', stardust: 0 },
+  { name: 'Pilot', stardust: 30 },
+  { name: 'Navigator', stardust: 80 },
+  { name: 'Engineer', stardust: 150 },
+  { name: 'Captain', stardust: 250 },
+  { name: 'Commander', stardust: 400 },
+] as const
+
+/** The example learner shown on the ladder: 90 Stardust makes a Navigator. */
+export const SAMPLE_STARDUST = 90
+
+export const PATCHES = [
+  'First Launch',
+  'Cadet Training',
+  'In Orbit',
+  'Sharpshooter',
+  'Beyond the Belt',
+  'Mission Complete',
+] as const
