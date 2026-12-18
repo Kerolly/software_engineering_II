@@ -100,7 +100,7 @@ This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spri
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
 | Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
-| PostgreSQL | `localhost:5432` | Database `se2` |
+| PostgreSQL | `localhost:5432` | Database `kodeling` |
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
 

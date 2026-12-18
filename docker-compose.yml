@@ -1,6 +1,6 @@
 # Development infrastructure: PostgreSQL, and the grader on demand.
 # The Firebase Auth emulator, backend and frontend run on the host (see `just dev`).
-name: se2-dev
+name: kodeling-dev
 
 services:
   postgres:
