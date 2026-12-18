@@ -8,7 +8,7 @@ Rules for the HTTP API, shared by backend and frontend. Every endpoint must foll
 
 - All application endpoints live under `/api/v1/...`.
 - The prefix is configured in **one place** (a path prefix applied to the REST controllers), never repeated in each `@RequestMapping`.
-- `/actuator/**` and `/v3/api-docs` stay at the root.
+- `/healthz` and `/v3/api-docs` stay at the root.
 - There is no CORS configuration: the browser always talks to a single origin (Vite proxy in dev, a `/api/*` rewrite on the frontend host in production (the rule file depends on the chosen host).
 
 ## Resources and URLs

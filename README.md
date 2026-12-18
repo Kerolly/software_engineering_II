@@ -99,7 +99,7 @@ This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spri
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
 | PostgreSQL | `localhost:5432` | Database `se2` |
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
@@ -205,6 +205,32 @@ The registered web app belongs to **Kodeling** (`kodeling-ttvz`), on the Spark p
 5. Press `Ctrl+C` in the terminal that started the services. Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
 
 For the future frontend integration (#28), initialize the Web SDK with the `VITE_FIREBASE_*` app configuration. In development, call `connectAuthEmulator(auth, import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL)` immediately after `getAuth(app)`, before any Auth operation. Fail startup if the development emulator URL is missing. The production build must never connect to the emulator. Vite exposes `VITE_*` values to the browser. The team keeps real Web configuration outside Git even though it is public client configuration.
+
+### Backend ID token validation
+
+`just dev` and `just dev-backend` select the Spring `local` profile. The Auth emulator uses
+`demo-kodeling` and `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`. Unsigned tokens are accepted
+only with this configuration and explicit local/test profiles. In production omit the emulator
+host and set `FIREBASE_PROJECT_ID` (defaults to `kodeling-ttvz`). The API verifies RS256 signatures
+against Google's cached Firebase JWKS. Both modes require the project issuer and audience, a
+nonblank subject and all three Firebase timestamps. Clock skew tolerance is zero. Keep host clocks
+synchronized. The Admin SDK initializes lazily for administrative operations using
+`FIREBASE_SERVICE_ACCOUNT_JSON` in production.
+
+The root `/healthz` endpoint serves aggregate Actuator health, including database connectivity.
+Ping, health and API documentation support anonymous GET requests. Other routes require a Bearer
+ID token. The backend checks the local user's status and role in PostgreSQL on each protected
+request. Blocked users receive `403`. Administrative routes require the local `ADMIN` role.
+While an initial password change is required, the only permitted protected operation is
+`POST /api/v1/me/password`.
+
+The future Admin Panel must reject demotion of an administrator whose email is listed in
+`ADMIN_BOOTSTRAP_EMAILS`. An administrator promoted through the panel can be demoted to
+`USER` if their email is outside that list and another admin remains.
+
+With bootstrap emails configured, local startup waits for the Auth emulator to report ready
+before processing accounts. If it stays unavailable, startup fails. Each email has its own
+database transaction. A later failure stops startup and preserves earlier commits.
 
 ### Temporary Firebase CLI security override
 

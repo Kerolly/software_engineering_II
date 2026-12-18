@@ -65,7 +65,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server with HMR; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
 | Postgres | localhost:5432 | DB `se2` |
 
 ### Docker Compose notes
@@ -133,7 +133,7 @@ Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch 
 - Never commit `.env`, passwords, API keys or tokens. All config goes through environment variables with a matching entry in `.env.example`.
 - Keep files with LF line endings (Windows teammates; `mvnw` breaks with CRLF).
 - API conventions are in `docs/api-conventions.md`; follow them for every endpoint. Application endpoints live under `/api/v1`; Actuator and OpenAPI stay at the root.
-- Do **not** add Spring Security / OAuth2 Resource Server until the auth task: without configuration it locks every endpoint, including the healthcheck.
+- Keep the stateless OAuth2 Resource Server configuration when adding routes. Health, ping and API documentation allow anonymous GET requests.
 - Orval reads the committed snapshot `backend/openapi.json`. Run `just gen-api` after every API change.
 - Never edit the generated API client by hand; change the backend and run `just gen-api`.
 - Prefer small, focused changes that map to a single issue.

@@ -49,10 +49,10 @@ db-up:
 # Run all tests
 test: test-backend test-frontend
 
-# Run the backend tests (starts PostgreSQL if needed)
+# Run Checkstyle and backend tests (starts PostgreSQL if needed)
 [working-directory('backend')]
-test-backend: db-up
-    {{mvnw}} -B test
+test-backend: lint-backend db-up
+    {{mvnw}} -B test "-Dspring.profiles.active=test"
 
 # Run the frontend tests
 [working-directory('frontend')]
@@ -83,7 +83,7 @@ frontend-deps:
 # Run the backend on the host (needs JDK 25)
 [working-directory('backend')]
 dev-backend:
-    {{mvnw}} spring-boot:run
+    {{mvnw}} spring-boot:run "-Dspring-boot.run.profiles=local"
 
 # Run the frontend on the host (needs Node)
 dev-frontend: frontend-deps vite
@@ -111,4 +111,4 @@ lint-backend:
 # Regenerate backend/openapi.json (starts PostgreSQL if needed)
 [working-directory('backend')]
 gen-api: db-up
-    {{mvnw}} -B test "-Dtest=OpenApiSnapshotTest" "-Dopenapi.write=true"
+    {{mvnw}} -B test "-Dspring.profiles.active=test" "-Dtest=OpenApiSnapshotTest" "-Dopenapi.write=true"
