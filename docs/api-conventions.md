@@ -80,7 +80,9 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 - The backend reads the user's status from its own database on every request. A `BLOCKED` user gets `403`, even with a valid token.
 - The first admins have `must_change_password = true`. Until they change it, every endpoint except `POST /api/v1/me/password` answers `403` with `type` `https://kodeling/errors/password-change-required`. The flag is cleared only by that endpoint, never by a client call that says "I changed it" (*proposed*).
 - XP and streaks are awarded only from verdicts computed by the server.
-
+- `users.email` is unverified profile data and must never be used
+  as proof of email ownership, for identity matching or authorization.
+  Users are identified by their internal ID or Firebase `auth_subject`.
 ## DTOs
 
 Controllers never return JPA entities, only DTOs (Java records). Mapping is manual at first.

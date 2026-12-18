@@ -142,6 +142,7 @@ flowchart LR
 - Render reads the repository through its GitHub app, so no Render key lives in GitHub.
 - Never: a secret in git, a secret in the frontend bundle, or a secret in the grader other than its own.
 - New variables also get a placeholder in `.env.example`.
+- Bootstrap administrators should change their initial password immediately after the first deployment. Until then, each backend restart resets the bootstrap password and revokes existing sessions.
 
 ## CI/CD: merge to `main`, build, deploy
 
