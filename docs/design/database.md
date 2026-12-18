@@ -56,6 +56,12 @@ All columns are required unless described as optional. Creation, submission and 
 
 ## Users, progress and administration
 
+Flyway V2 adds the nullable `users.auth_not_before` column (`timestamptz`). A null value means
+the user has no additional sign-in cutoff. Admin bootstrap and the initial password change
+set the earliest permitted Firebase sign-in time. The API rejects a token whose `auth_time`
+precedes this instant, including a refreshed token from the same older session. Firebase
+reports whole seconds, so a fractional cutoff takes effect at the next whole second.
+
 ```mermaid
 erDiagram
     USERS o|--o{ USERS : blocks

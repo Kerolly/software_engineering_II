@@ -142,6 +142,7 @@ flowchart LR
 - Render reads the repository through its GitHub app, so no Render key lives in GitHub.
 - Never: a secret in git, a secret in the frontend bundle, or a secret in the grader other than its own.
 - New variables also get a placeholder in `.env.example`.
+- Bootstrap administrators should change their initial password immediately after the first deployment. Until then, each backend restart resets the bootstrap password and revokes existing sessions.
 
 ## CI/CD: merge to `main`, build, deploy
 
@@ -163,7 +164,7 @@ flowchart TD
     end
 
     subgraph rnd["Render: Auto-Deploy set to 'After CI Checks Pass', planned in I4"]
-        BEB["backend: build the Dockerfile<br/>only if backend/** changed"] --> BES["start: Flyway migrations,<br/>health check /actuator/health"]
+        BEB["backend: build the Dockerfile<br/>only if backend/** changed"] --> BES["start: Flyway migrations,<br/>health check /healthz"]
         GRB["grader: build the Dockerfile<br/>only if grader/** changed"] --> GRS["start, health check"]
     end
 ```
@@ -210,7 +211,7 @@ flowchart LR
 
 - **Deployment files (I4):**
   - Multi-stage Dockerfiles for the backend (JRE 25, sized for 512 MB: `-XX:MaxRAMPercentage`, Serial GC, the JDK's AOT cache for a faster start) and for the grader.
-  - A `render.yaml` with the two free web services in `frankfurt`, a build filter per folder, and `/actuator/health` as the health check.
+  - A `render.yaml` with the two free web services in `frankfurt`, a build filter per folder, and `/healthz` as the health check.
   - A `wrangler.jsonc` with `frontend/dist` as the assets, the single-page-app fallback and `run_worker_first` for `/api/*`, plus the proxy Worker itself, about twenty lines.
   - `GRADER_URL`, `GRADER_SHARED_SECRET` and `BACKEND_ORIGIN` added to `.env.example`.
 - **Backend:**

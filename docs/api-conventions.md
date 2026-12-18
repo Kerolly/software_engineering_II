@@ -8,7 +8,7 @@ Rules for the HTTP API, shared by backend and frontend. Every endpoint must foll
 
 - All application endpoints live under `/api/v1/...`.
 - The prefix is configured in **one place** (a path prefix applied to the REST controllers), never repeated in each `@RequestMapping`.
-- `/actuator/**` and `/v3/api-docs` stay at the root.
+- `/healthz` and `/v3/api-docs` stay at the root.
 - There is no CORS configuration: the browser always talks to a single origin (Vite proxy in dev, a `/api/*` rewrite on the frontend host in production (the rule file depends on the chosen host).
 
 ## Resources and URLs
@@ -80,7 +80,9 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 - The backend reads the user's status from its own database on every request. A `BLOCKED` user gets `403`, even with a valid token.
 - The first admins have `must_change_password = true`. Until they change it, every endpoint except `POST /api/v1/me/password` answers `403` with `type` `https://kodeling/errors/password-change-required`. The flag is cleared only by that endpoint, never by a client call that says "I changed it" (*proposed*).
 - XP and streaks are awarded only from verdicts computed by the server.
-
+- `users.email` is unverified profile data and must never be used
+  as proof of email ownership, for identity matching or authorization.
+  Users are identified by their internal ID or Firebase `auth_subject`.
 ## DTOs
 
 Controllers never return JPA entities, only DTOs (Java records). Mapping is manual at first.
