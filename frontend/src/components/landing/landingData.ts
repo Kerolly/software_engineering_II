@@ -133,3 +133,27 @@ export const PATCHES = [
   'Beyond the Belt',
   'Mission Complete',
 ] as const
+
+/** "Press Run. See the answer.": the four reasons shown next to the big "0 ms". */
+export const MOMENTUM_REASONS = [
+  {
+    icon: 'cpu',
+    title: 'Fair by design',
+    text: 'Run checks your code right in the page. Submit is checked again on our server, so every bit of Stardust is earned.',
+  },
+  {
+    icon: 'check',
+    title: 'Tests that explain',
+    text: 'See the input, what you returned and what was expected, test by test.',
+  },
+  {
+    icon: 'flame',
+    title: 'A streak worth keeping',
+    text: 'Solve one mission a day. A Cryo Shield covers you when a day gets away from you.',
+  },
+  {
+    icon: 'bulb',
+    title: 'Hints, at a price',
+    text: 'Three hints per mission, each one costs a quarter of the Stardust. Stuck is allowed.',
+  },
+] as const

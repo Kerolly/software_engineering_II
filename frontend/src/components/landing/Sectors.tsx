@@ -40,7 +40,7 @@ export function Sectors() {
   }
 
   return (
-    <section id="map" aria-label="Sectors" className="scroll-mt-16 py-16">
+    <section id="map" aria-label="Sectors" className="scroll-mt-16 py-[clamp(80px,11vw,150px)]">
       <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-end justify-between gap-6 px-[max(3vw,16px)]">
         <div>
           <p className="mb-3 flex items-center gap-2 text-[17px] font-semibold text-primary">

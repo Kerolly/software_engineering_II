@@ -34,7 +34,7 @@ export function Ranks() {
   }, [visible])
 
   return (
-    <section id="ranks" aria-label="Ranks" className="scroll-mt-16 pb-16">
+    <section id="ranks" aria-label="Ranks" className="scroll-mt-16 pb-[clamp(80px,11vw,150px)]">
       <div className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)]">
         <p className="mb-3 text-[17px] font-semibold text-primary">Progression</p>
         <h2 className="text-[clamp(34px,5vw,56px)] font-semibold leading-[1.05] tracking-[-0.04em]">

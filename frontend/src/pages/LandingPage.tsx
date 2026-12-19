@@ -1,6 +1,7 @@
 import { Hero } from '../components/landing/Hero'
 import { HowItWorks } from '../components/landing/HowItWorks'
 import { MissionDemo } from '../components/landing/MissionDemo'
+import { Momentum } from '../components/landing/Momentum'
 import { Ranks } from '../components/landing/Ranks'
 import { Sectors } from '../components/landing/Sectors'
 
@@ -13,6 +14,7 @@ export function LandingPage() {
       <HowItWorks />
       <Sectors />
       <Ranks />
+      <Momentum />
     </>
   )
 }
