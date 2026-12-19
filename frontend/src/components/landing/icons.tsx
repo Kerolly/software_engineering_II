@@ -87,3 +87,11 @@ export function BulbIcon({ className }: IconProps) {
     </Icon>
   )
 }
+
+export function ArrowRightIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </Icon>
+  )
+}

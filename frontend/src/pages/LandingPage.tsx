@@ -1,3 +1,4 @@
+import { FinalCta } from '../components/landing/FinalCta'
 import { Hero } from '../components/landing/Hero'
 import { HowItWorks } from '../components/landing/HowItWorks'
 import { MissionDemo } from '../components/landing/MissionDemo'
@@ -15,6 +16,7 @@ export function LandingPage() {
       <Sectors />
       <Ranks />
       <Momentum />
+      <FinalCta />
     </>
   )
 }
