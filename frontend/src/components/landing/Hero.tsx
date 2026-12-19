@@ -7,7 +7,7 @@ import './hero.css'
 /** Top of the landing page: the promise, the two main buttons, and the planet system. */
 export function Hero() {
   return (
-    <section className="relative isolate overflow-x-clip">
+    <section className="hero-sky relative isolate overflow-x-clip">
       <div className="relative mx-auto w-full max-w-[1400px] px-[max(3vw,16px)] pt-[clamp(64px,10vw,120px)]">
         {/* Decoration only (see hero.css): two orbit rings, the planet, two moons and a satellite. */}
         <div aria-hidden="true" className="hero-orbit">
