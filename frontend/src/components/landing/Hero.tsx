@@ -34,7 +34,7 @@ export function Hero() {
           </Link>
           <Link
             to="/problems"
-            className="btn h-11 min-h-11 rounded-[10px] border-0 bg-base-300 px-[22px] text-[15px] font-semibold"
+            className="btn h-11 min-h-11 rounded-[10px] border-0 bg-base-content/[0.07] px-[22px] text-[15px] font-semibold"
           >
             Browse missions
           </Link>

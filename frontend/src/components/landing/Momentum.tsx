@@ -31,7 +31,7 @@ export function Momentum() {
                   index === MOMENTUM_REASONS.length - 1 ? 'border-b' : ''
                 }`}
               >
-                <span className="grid size-11 place-items-center rounded-lg bg-base-300">
+                <span className="grid size-11 place-items-center rounded-lg bg-base-content/[0.07]">
                   <Icon className="size-5" />
                 </span>
                 <div>

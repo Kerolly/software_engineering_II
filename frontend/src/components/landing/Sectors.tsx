@@ -60,7 +60,7 @@ export function Sectors() {
             type="button"
             onClick={() => scrollRail(-1)}
             aria-label="Previous sector"
-            className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-300 p-0"
+            className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-content/[0.07] p-0"
           >
             <ChevronLeftIcon className="size-5" />
           </button>
@@ -68,7 +68,7 @@ export function Sectors() {
             type="button"
             onClick={() => scrollRail(1)}
             aria-label="Next sector"
-            className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-300 p-0"
+            className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-content/[0.07] p-0"
           >
             <ChevronRightIcon className="size-5" />
           </button>
