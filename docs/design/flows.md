@@ -37,6 +37,11 @@ Sign-up with email and password is open and Firebase does not verify the email, 
 
 Bootstrap runs at **every** startup. It skips an admin who already chose a password (`ADMIN` with `must_change_password = false`) to avoid resetting a legitimate password.
 
+The future Admin Panel role-change endpoint must reject demotion of an admin listed in
+`ADMIN_BOOTSTRAP_EMAILS` before updating the database. Admins promoted through the panel
+whose addresses are outside the list may be demoted to `USER`, subject to the last-admin rule.
+Bootstrap processes only configured addresses, so restarting the backend preserves those panel role changes.
+
 ```mermaid
 sequenceDiagram
     participant BE as Backend (startup)
@@ -306,7 +311,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Admin->>B: Enter the new password
-    B->>API: POST /api/v1/me/password (proposed)
+    B->>API: POST /api/v1/me/password
     API->>FB: Verify the token with the revoked check
     alt token revoked or invalid
         API-->>B: 401
@@ -316,7 +321,8 @@ sequenceDiagram
         API-->>B: 400 ProblemDetail
     else
         API->>FB: Set the new password and revoke refresh tokens
-        API->>DB: UPDATE must_change_password to false
+        API->>DB: Commit must_change_password=false and the next whole second as auth_not_before
+        Note over API: Wait until that second before returning success
         API-->>B: 204 No Content
         B->>FB: Sign in again with the new password
     end
