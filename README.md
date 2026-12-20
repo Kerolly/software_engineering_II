@@ -99,8 +99,8 @@ This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spri
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
-| PostgreSQL | `localhost:5432` | Database `se2` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
+| PostgreSQL | `localhost:5432` | Database `kodeling` |
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
 
@@ -122,6 +122,8 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just ps` | Show the status of the containers |
 | `just test` | Run all tests (backend and frontend) |
 | `just test-backend` / `just test-frontend` | Run one side only |
+| `just grader` | Start the grader (code execution) in Docker on `localhost:8090` |
+| `just test-grader` | Build the grader and run its tests, the malicious payloads included |
 | `just lint` | Run the linters (frontend: oxlint) |
 | `just lint-backend` | Run Checkstyle on the backend |
 | `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec |
@@ -170,11 +172,12 @@ flowchart LR
 ```text
 backend/              Spring Boot API (Maven)
 frontend/             React + Vite app
+grader/               Code execution service: Deno with Pyodide (see grader/README.md)
 docs/                 Documentation and design documents
 scripts/              Machine setup and the Firebase Auth smoke test
 tools/grader-probe/   The grader's hosting test on Render and its benchmark scripts
 .github/              PR template, CI workflows, Dependabot configuration
-docker-compose.yml    Development services: PostgreSQL
+docker-compose.yml    Development services: PostgreSQL, and the grader on demand
 firebase.json         Local Firebase Auth emulator and UI
 justfile              All project commands
 .env.example          Template for your local .env
@@ -206,6 +209,32 @@ The registered web app belongs to **Kodeling** (`kodeling-ttvz`), on the Spark p
 5. Press `Ctrl+C` in the terminal that started the services. Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
 
 For the future frontend integration (#28), initialize the Web SDK with the `VITE_FIREBASE_*` app configuration. In development, call `connectAuthEmulator(auth, import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL)` immediately after `getAuth(app)`, before any Auth operation. Fail startup if the development emulator URL is missing. The production build must never connect to the emulator. Vite exposes `VITE_*` values to the browser. The team keeps real Web configuration outside Git even though it is public client configuration.
+
+### Backend ID token validation
+
+`just dev` and `just dev-backend` select the Spring `local` profile. The Auth emulator uses
+`demo-kodeling` and `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`. Unsigned tokens are accepted
+only with this configuration and explicit local/test profiles. In production omit the emulator
+host and set `FIREBASE_PROJECT_ID` (defaults to `kodeling-ttvz`). The API verifies RS256 signatures
+against Google's cached Firebase JWKS. Both modes require the project issuer and audience, a
+nonblank subject and all three Firebase timestamps. Clock skew tolerance is zero. Keep host clocks
+synchronized. The Admin SDK initializes lazily for administrative operations using
+`FIREBASE_SERVICE_ACCOUNT_JSON` in production.
+
+The root `/healthz` endpoint serves aggregate Actuator health, including database connectivity.
+Ping, health and API documentation support anonymous GET requests. Other routes require a Bearer
+ID token. The backend checks the local user's status and role in PostgreSQL on each protected
+request. Blocked users receive `403`. Administrative routes require the local `ADMIN` role.
+While an initial password change is required, the only permitted protected operation is
+`POST /api/v1/me/password`.
+
+The future Admin Panel must reject demotion of an administrator whose email is listed in
+`ADMIN_BOOTSTRAP_EMAILS`. An administrator promoted through the panel can be demoted to
+`USER` if their email is outside that list and another admin remains.
+
+With bootstrap emails configured, local startup waits for the Auth emulator to report ready
+before processing accounts. If it stays unavailable, startup fails. Each email has its own
+database transaction. A later failure stops startup and preserves earlier commits.
 
 ### Temporary Firebase CLI security override
 
