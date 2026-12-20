@@ -175,6 +175,7 @@ frontend/             React + Vite app
 grader/               Code execution service: Deno with Pyodide (see grader/README.md)
 docs/                 Documentation and design documents
 scripts/              Machine setup and the Firebase Auth smoke test
+tools/grader-probe/   The grader's hosting test on Render and its benchmark scripts
 .github/              PR template, CI workflows, Dependabot configuration
 docker-compose.yml    Development services: PostgreSQL, and the grader on demand
 firebase.json         Local Firebase Auth emulator and UI
@@ -272,6 +273,7 @@ No service account key has been generated. Local development and CI use the emul
 | [docs/api-conventions.md](docs/api-conventions.md) | Rules for every HTTP endpoint, with an example |
 | [CLAUDE.md](CLAUDE.md) | Project context for Claude Code and other AI assistants (stack, commands, security rules, open decisions) |
 | [docs/design/code-execution.md](docs/design/code-execution.md) | How code is run and verified, and how we limit cheating |
+| [docs/design/grader.md](docs/design/grader.md) | The grader service: its contract with the backend, limits, security controls, hosting test and implementation outline |
 | [docs/security/findings.md](docs/security/findings.md) | Security findings: proof of concept, fix, and the git tags of the vulnerable and fixed code |
 | [docs/overview.md](docs/overview.md) | **Start here for the app itself**: what it does, user and admin journeys, parts of the system, glossary, and what to read for each kind of work |
 | [docs/design/gamification.md](docs/design/gamification.md) | XP, levels, streak, unlocks and badges |
