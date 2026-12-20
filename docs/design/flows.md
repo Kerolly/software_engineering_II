@@ -37,6 +37,11 @@ Sign-up with email and password is open and Firebase does not verify the email, 
 
 Bootstrap runs at **every** startup. It skips an admin who already chose a password (`ADMIN` with `must_change_password = false`) to avoid resetting a legitimate password.
 
+The future Admin Panel role-change endpoint must reject demotion of an admin listed in
+`ADMIN_BOOTSTRAP_EMAILS` before updating the database. Admins promoted through the panel
+whose addresses are outside the list may be demoted to `USER`, subject to the last-admin rule.
+Bootstrap processes only configured addresses, so restarting the backend preserves those panel role changes.
+
 ```mermaid
 sequenceDiagram
     participant BE as Backend (startup)
@@ -99,9 +104,11 @@ The token checks, all of them (so the auth task does not miss one):
 
 ## 4. Submitting code
 
-**What it shows.** The full Submit chain. The browser sends only the source code. Before anything is stored, the backend rejects what it can: a problem that is not published or is locked for this user (the unlock rule is checked on the server), code that is too large, and rate limits. Otherwise it stores a `PENDING` submission and answers `202` immediately. The grader call runs in the background, with a timeout long enough for a sleeping grader to wake up and one retry. Meanwhile the browser polls until the status leaves `PENDING` and `RUNNING`.
+**What it shows.** The full Submit chain. The browser sends only the source code. Before anything is stored, the backend rejects what it can: a problem that is not published or is locked for this user (the unlock rule is checked on the server), code that is too large, and rate limits. Otherwise it stores a `PENDING` submission and answers `202` immediately. The grader call runs in the background, with a 150 s timeout, long enough for a sleeping grader to wake up. It is retried once only when the grader did not accept it; after the timeout the backend gives up and the grader drops the request ([grader.md](grader.md#2-contract-between-the-backend-and-the-grader)). Meanwhile the browser polls until the status leaves `PENDING` and `RUNNING`.
 
-The free host can restart the backend at any time. A cleanup job therefore moves submissions that stay `PENDING` or `RUNNING` for too long to `INTERNAL_ERROR`. "Grader unreachable" always happens in `RUNNING`, because the status is set before the call.
+To shorten the wait after a long pause, the backend wakes the grader early: it calls the grader's `GET /healthz`, without waiting for the answer, when the backend starts and when a user opens a problem page (at most once every 10 minutes).
+
+The free host can restart the backend at any time. A cleanup job therefore moves submissions that stay `PENDING` or `RUNNING` for more than 5 minutes to `INTERNAL_ERROR`. "Grader unreachable" always happens in `RUNNING`, because the status is set before the call.
 
 ```mermaid
 sequenceDiagram
@@ -130,7 +137,7 @@ sequenceDiagram
             alt grader answers
                 G-->>API: Result per test
                 API->>DB: One transaction: results, final status, XP, streak, badges
-            else grader unreachable after one retry
+            else not accepted after one retry, or no answer within 150 s
                 API->>DB: UPDATE status INTERNAL_ERROR
             end
         and browser polling
@@ -306,7 +313,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Admin->>B: Enter the new password
-    B->>API: POST /api/v1/me/password (proposed)
+    B->>API: POST /api/v1/me/password
     API->>FB: Verify the token with the revoked check
     alt token revoked or invalid
         API-->>B: 401
@@ -316,7 +323,8 @@ sequenceDiagram
         API-->>B: 400 ProblemDetail
     else
         API->>FB: Set the new password and revoke refresh tokens
-        API->>DB: UPDATE must_change_password to false
+        API->>DB: Commit must_change_password=false and the next whole second as auth_not_before
+        Note over API: Wait until that second before returning success
         API-->>B: 204 No Content
         B->>FB: Sign in again with the new password
     end

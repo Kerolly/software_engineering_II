@@ -52,7 +52,7 @@
 4. **Do the backend and the grader fit in the free memory and hours?**
    - **Hours:** yes, as long as both sleep when idle (see the table).
    - **Memory:** 512 MB each is tight for a JVM and for Pyodide. The spike measures both.
-   - The child-process fallback (the grader inside the backend container) saves hours, but it puts the JVM, Deno and Pyodide in the same 512 MB, which is probably too small. If two services do not fit, go to Plan B rather than the fallback.
+   - The child-process fallback (the grader inside the backend container) saves hours, but it puts the JVM, Deno and Pyodide in the same 512 MB, which is too small: measured in [grader.md, section 5.1](grader.md#51-the-backend-and-the-grader-in-one-service), up to 505 MB of 512 with a minimal backend. If two services do not fit, go to Plan B rather than the fallback.
 5. **Does the free database expire, and how big can it be?**
    - Neon: no expiry, 1 GB.
    - Render Postgres: expires 30 days after creation and is deleted after a 14-day grace period, so we do not use it.
@@ -142,6 +142,7 @@ flowchart LR
 - Render reads the repository through its GitHub app, so no Render key lives in GitHub.
 - Never: a secret in git, a secret in the frontend bundle, or a secret in the grader other than its own.
 - New variables also get a placeholder in `.env.example`.
+- Bootstrap administrators should change their initial password immediately after the first deployment. Until then, each backend restart resets the bootstrap password and revokes existing sessions.
 
 ## CI/CD: merge to `main`, build, deploy
 
@@ -163,7 +164,7 @@ flowchart TD
     end
 
     subgraph rnd["Render: Auto-Deploy set to 'After CI Checks Pass', planned in I4"]
-        BEB["backend: build the Dockerfile<br/>only if backend/** changed"] --> BES["start: Flyway migrations,<br/>health check /actuator/health"]
+        BEB["backend: build the Dockerfile<br/>only if backend/** changed"] --> BES["start: Flyway migrations,<br/>health check /healthz"]
         GRB["grader: build the Dockerfile<br/>only if grader/** changed"] --> GRS["start, health check"]
     end
 ```
@@ -210,7 +211,7 @@ flowchart LR
 
 - **Deployment files (I4):**
   - Multi-stage Dockerfiles for the backend (JRE 25, sized for 512 MB: `-XX:MaxRAMPercentage`, Serial GC, the JDK's AOT cache for a faster start) and for the grader.
-  - A `render.yaml` with the two free web services in `frankfurt`, a build filter per folder, and `/actuator/health` as the health check.
+  - A `render.yaml` with the two free web services in `frankfurt`, a build filter per folder, and `/healthz` as the health check.
   - A `wrangler.jsonc` with `frontend/dist` as the assets, the single-page-app fallback and `run_worker_first` for `/api/*`, plus the proxy Worker itself, about twenty lines.
   - `GRADER_URL`, `GRADER_SHARED_SECRET` and `BACKEND_ORIGIN` added to `.env.example`.
 - **Backend:**
@@ -245,7 +246,7 @@ flowchart LR
 2. **The grader hosted elsewhere for free, the backend stays on Render.** Azure Container Apps with internal ingress would also make the grader private, which removes the "public URL protected only by a shared secret" risk.
 3. **Both services on another free platform:** Azure for Students, already Plan B.
 
-The child-process fallback is not a way out. It puts the JVM, Deno and Pyodide in the same 512 MB, and a sandbox escape would land next to the database credentials.
+The child-process fallback is not a way out. It puts the JVM, Deno and Pyodide in the same 512 MB, and a sandbox escape would land next to the database credentials. The measurement is in [grader.md, section 5.1](grader.md#51-the-backend-and-the-grader-in-one-service).
 
 ## Sources (checked 2026-11-08, re-checked 2026-11-16)
 

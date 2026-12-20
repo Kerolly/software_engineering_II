@@ -66,7 +66,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server with HMR; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/actuator/health`, OpenAPI: `/v3/api-docs` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
 | Postgres | localhost:5432 | DB `kodeling` |
 
 ### Docker Compose notes
@@ -101,7 +101,7 @@ Planned: `just gen-api` (regenerates `backend/openapi.json` and the Orval client
 This is the most sensitive part of the system. User-submitted code must never be able to affect our infrastructure.
 
 - **"Run" (instant feedback):** Python runs client-side in the browser with Pyodide (WebAssembly) in a Web Worker. Never trusted for scoring; the client can always forge a result.
-- **"Submit" (graded):** the browser sends the **source code**, never a verdict. The server re-executes it and decides. Proposed implementation (**pending review by the security teammate**, see `docs/design/code-execution.md`): a separate `grader` service running the same Pyodide build in Deno with permissions denied (`--deny-net --deny-env --deny-run --deny-write`), one process per submission, time / heap / output limits, no secrets and no database access, called by the backend through the `Grader` interface. Judge0 is dropped (it needs privileged containers).
+- **"Submit" (graded):** the browser sends the **source code**, never a verdict. The server re-executes it and decides. Implementation (approved on conditions in `docs/design/submission-verification.md`; final design in `docs/design/grader.md`): a separate `grader` service running the same Pyodide build in Deno with permissions denied (`--deny-net --deny-env --deny-run --deny-write`), one process per submission, time / heap / output limits, no secrets and no database access, called by the backend through the `Grader` interface. Judge0 is dropped (it needs privileged containers).
 - Expected test outputs must never enter the interpreter that runs user code; compare outside Python.
 - Rate-limit submissions per user. Award XP only on the first solve of a problem and cap XP per day.
 - XP and streaks are awarded **only** from server-side verified results.
@@ -135,7 +135,7 @@ Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch 
 - Never commit `.env`, passwords, API keys or tokens. All config goes through environment variables with a matching entry in `.env.example`.
 - Keep files with LF line endings (Windows teammates; `mvnw` breaks with CRLF).
 - API conventions are in `docs/api-conventions.md`; follow them for every endpoint. Application endpoints live under `/api/v1`; Actuator and OpenAPI stay at the root.
-- Do **not** add Spring Security / OAuth2 Resource Server until the auth task: without configuration it locks every endpoint, including the healthcheck.
+- Keep the stateless OAuth2 Resource Server configuration when adding routes. Health, ping and API documentation allow anonymous GET requests.
 - Orval reads the committed snapshot `backend/openapi.json`. Run `just gen-api` after every API change.
 - Never edit the generated API client by hand; change the backend and run `just gen-api`.
 - Prefer small, focused changes that map to a single issue.
@@ -171,8 +171,8 @@ Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch 
 
 - GitHub organization name (the product name is decided: Kodeling)
 - Supported languages at launch (Python only, or also Java / C++ / JavaScript)
-- Approval of the Deno + Pyodide grader for server-side execution (proposed in `docs/design/code-execution.md`, needs the security review), or the child-process fallback; whether two free services on the backend host fit is **not verified yet** (to be measured in a deployment test)
-- Function-based (`def solve(...)`) or stdin/stdout problems
+- Where the grader is hosted: a second free Render service, proposed in `docs/design/grader.md` (section 5); one service for the backend and the grader was measured and rejected (section 5.1, decision 12)
+- Problem style: a function whose name is stored per problem (`entryPoint`, `solve` by default) is proposed in `docs/design/grader.md` (decision 6), instead of stdin/stdout
 - Code editor: Monaco vs. CodeMirror
 - Hosting platforms for the frontend, the backend (and grader) and PostgreSQL, all free (decided after the hosting research and a deployment test)
 - Rate limiting: where and how much (waiting for the infrastructure teammate)

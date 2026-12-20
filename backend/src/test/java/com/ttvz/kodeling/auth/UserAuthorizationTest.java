@@ -1,0 +1,296 @@
+package com.ttvz.kodeling.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
+import com.ttvz.kodeling.users.User;
+import com.ttvz.kodeling.users.UserRepository;
+import com.ttvz.kodeling.users.UserRole;
+import com.ttvz.kodeling.users.UserStreakRepository;
+import com.ttvz.kodeling.users.UserSyncService;
+import java.time.Instant;
+import java.util.Date;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@ActiveProfiles("test")
+@SpringBootTest(properties = {
+    "FIREBASE_PROJECT_ID=demo-kodeling",
+    "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099"
+})
+class UserAuthorizationTest {
+
+    @Autowired
+    private UserSyncService userSyncService;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private UserStreakRepository userStreakRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private final MockMvc mockMvc;
+
+    private final String authSubject = UUID.randomUUID().toString();
+    private final String adminSubject = UUID.randomUUID().toString();
+
+    @Autowired
+    UserAuthorizationTest(WebApplicationContext context) {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+            .apply(springSecurity())
+            .build();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        deleteUser(authSubject);
+        deleteUser(adminSubject);
+    }
+
+    @Test
+    void protectedRequestCreatesLocalUserAndStreak() throws Exception {
+        mockMvc.perform(get("/api/v1/nope")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isNotFound());
+
+        User user = userRepository.findByAuthSubject(authSubject)
+            .orElseThrow();
+
+        assertThat(user.getRole()).isEqualTo(UserRole.USER);
+        assertThat(userStreakRepository.existsById(user.getId()))
+            .isTrue();
+    }
+
+    @Test
+    void publicRequestDoesNotCreateLocalUser() throws Exception {
+        mockMvc.perform(get("/api/v1/ping")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isOk());
+
+        assertThat(userRepository.findByAuthSubject(authSubject))
+            .isEmpty();
+    }
+
+    @Test
+    void firebaseAdminClaimDoesNotGrantAdminAccess() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/example")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(true)))
+            .andExpect(status().isForbidden());
+
+        User user = userRepository.findByAuthSubject(authSubject)
+            .orElseThrow();
+
+        assertThat(user.getRole()).isEqualTo(UserRole.USER);
+    }
+
+    @Test
+    void databaseAdminRoleGrantsAdminAccess() throws Exception {
+        createAdmin(authSubject);
+
+        mockMvc.perform(get("/api/v1/admin/example")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void blockedUserCannotAccessProtectedRoutes() throws Exception {
+        User user = createUser(authSubject);
+        User admin = createAdmin(adminSubject);
+
+        String bearer = testBearer(false);
+
+        mockMvc.perform(get("/api/v1/nope")
+                .header(HttpHeaders.AUTHORIZATION, bearer))
+            .andExpect(status().isNotFound());
+
+        blockUser(user, admin);
+
+        mockMvc.perform(get("/api/v1/nope")
+                .header(HttpHeaders.AUTHORIZATION, bearer))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.type")
+                .value("https://kodeling/errors/forbidden"))
+            .andExpect(jsonPath("$.blockedReason").doesNotExist());
+    }
+
+    @Test
+    void blockedAdminCannotAccessPasswordEndpoint() throws Exception {
+        User user = createAdmin(authSubject);
+        User admin = createAdmin(adminSubject);
+
+        requirePasswordChange(user);
+        blockUser(user, admin);
+
+        mockMvc.perform(post("/api/v1/me/password")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.type")
+                .value("https://kodeling/errors/forbidden"));
+    }
+
+    @Test
+    void requiredPasswordChangePreventsProtectedAccess() throws Exception {
+        User admin = createAdmin(authSubject);
+
+        requirePasswordChange(admin);
+
+        mockMvc.perform(get("/api/v1/nope")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.type")
+                .value("https://kodeling/errors/password-change-required"));
+
+        mockMvc.perform(get("/api/v1/admin/example")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.type")
+                .value("https://kodeling/errors/password-change-required"));
+    }
+
+    @Test
+    void requiredPasswordChangeAllowsOnlyPostPasswordEndpoint()
+        throws Exception {
+
+        User admin = createAdmin(authSubject);
+
+        requirePasswordChange(admin);
+
+        mockMvc.perform(post("/api/v1/me/password")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/me/password")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.type")
+                .value("https://kodeling/errors/password-change-required"));
+    }
+
+    @Test
+    void missingProfileClaimsPreventUserCreation() throws Exception {
+        mockMvc.perform(get("/api/v1/nope")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false, false)))
+            .andExpect(status().isBadRequest());
+
+        assertThat(userRepository.findByAuthSubject(authSubject))
+            .isEmpty();
+    }
+
+    private User createUser(String subject) {
+        return userSyncService.sync(
+            subject,
+            "test@example.com",
+            "Test User"
+        );
+    }
+
+    private User createAdmin(String subject) {
+        User user = createUser(subject);
+
+        jdbcTemplate.update(
+            "UPDATE users SET role = 'ADMIN' WHERE id = ?",
+            user.getId()
+        );
+
+        return userRepository.findById(user.getId()).orElseThrow();
+    }
+
+    private void blockUser(User user, User admin) {
+        jdbcTemplate.update("""
+            UPDATE users
+            SET status = 'BLOCKED',
+                blocked_reason = 'Test block reason',
+                blocked_by = ?,
+                blocked_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            admin.getId(),
+            user.getId()
+        );
+    }
+
+    private void requirePasswordChange(User user) {
+        jdbcTemplate.update(
+            "UPDATE users SET must_change_password = TRUE WHERE id = ?",
+            user.getId()
+        );
+    }
+
+    private void deleteUser(String subject) {
+        userRepository.findByAuthSubject(subject)
+            .ifPresent(user -> {
+                userStreakRepository.deleteById(user.getId());
+                userRepository.deleteById(user.getId());
+            });
+    }
+
+    private String testBearer(boolean adminClaim) {
+        return testBearer(adminClaim, true);
+    }
+
+    private String testBearer(
+        boolean adminClaim,
+        boolean includeProfile
+    ) {
+        Instant now = Instant.now();
+
+        JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
+            .subject(authSubject)
+            .audience("demo-kodeling")
+            .issuer("https://securetoken.google.com/demo-kodeling")
+            .issueTime(Date.from(now.minusSeconds(30)))
+            .expirationTime(Date.from(now.plusSeconds(300)))
+            .claim("auth_time", now.minusSeconds(60).getEpochSecond())
+            .claim("admin", adminClaim);
+
+        if (includeProfile) {
+            builder.claim("email", "test@example.com");
+            builder.claim("name", "Test User");
+        }
+
+        return "Bearer " + new PlainJWT(builder.build()).serialize();
+    }
+
+    @Test
+    void rejectsAuthenticationOlderThanAllowedTimestamp() throws Exception {
+        User admin = createAdmin(authSubject);
+
+        String bearer = testBearer(false);
+
+        mockMvc.perform(get("/api/v1/admin/example")
+                .header(HttpHeaders.AUTHORIZATION, bearer))
+            .andExpect(status().isNotFound());
+
+        jdbcTemplate.update("""
+        UPDATE users
+        SET auth_not_before = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """, admin.getId());
+
+        mockMvc.perform(get("/api/v1/admin/example")
+                .header(HttpHeaders.AUTHORIZATION, bearer))
+            .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/me/password")
+                .header(HttpHeaders.AUTHORIZATION, bearer))
+            .andExpect(status().isUnauthorized());
+    }
+}
