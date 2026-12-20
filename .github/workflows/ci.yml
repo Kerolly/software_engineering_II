@@ -23,8 +23,42 @@ concurrency:
 #   (persist-credentials: false).
 
 jobs:
+  # Finds the parts of the repository that a pull request changes, so Backend,
+  # Frontend and Grader run only when their part changed (.github/scripts/changed-parts.sh).
+  # A skipped job counts as passed for the final CI check. On main every job
+  # runs. The workflow itself is not filtered by path: a required check that
+  # never starts would block the merge.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.parts.outputs.backend }}
+      frontend: ${{ steps.parts.outputs.frontend }}
+      grader: ${{ steps.parts.outputs.grader }}
+    steps:
+      # A pull request is checked out as its merge commit with main: the first
+      # parent is main, so the diff is exactly what merging the pull request
+      # would change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Find the changed parts
+        id: parts
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff -z --name-only --no-renames HEAD^1 HEAD | bash .github/scripts/changed-parts.sh
+          else
+            printf '%s=true\n' backend frontend grader code
+          fi | tee -a "$GITHUB_OUTPUT"
+
   backend:
     name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -74,6 +108,8 @@ jobs:
 
   frontend:
     name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -101,6 +137,8 @@ jobs:
   # to pin beyond checkout.
   grader:
     name: Grader
+    needs: changes
+    if: needs.changes.outputs.grader == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -160,10 +198,11 @@ jobs:
           exit $status
 
   # One stable name to mark as the required check in the branch protection rule.
+  # Skipped jobs pass; a failed or cancelled one, Changes included, fails it.
   ci:
     name: CI
     if: always()
-    needs: [backend, frontend, grader, conventions]
+    needs: [changes, backend, frontend, grader, conventions]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
