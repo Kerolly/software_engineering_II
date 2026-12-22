@@ -35,7 +35,7 @@ The severity is our rating of the risk for this application, with the same level
 
 | ID | Title | Severity | Status | Vulnerable | Fixed |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](#f-01-error-responses-disclose-framework-internals) | Error responses disclose framework internals | Low | Open (fix requested in #13) | `audit/F-01-vulnerable` (`3f10685`) | — |
+| [F-01](#f-01-error-responses-disclose-framework-internals) | Error responses disclose framework internals | Low | Fixed in #13 | `audit/F-01-vulnerable` (`3f10685`) | `audit/F-01-fixed` (`c8d799d`) |
 
 ## F-01: Error responses disclose framework internals
 
@@ -47,7 +47,7 @@ The severity is our rating of the risk for this application, with the same level
 | Affected | Backend error handling: `GlobalExceptionHandler` and the errors it does not handle |
 | Found | Review of #13 (SCRUM-235), before the merge |
 | Vulnerable | `audit/F-01-vulnerable` → `3f10685` |
-| Fixed | — |
+| Fixed | `audit/F-01-fixed` → `c8d799d`, the merge of #13 |
 
 ### Description
 
@@ -104,4 +104,27 @@ As requested in the review of #13:
 
 ### Verification
 
-On `audit/F-01-fixed`, the same four requests return `application/problem+json` with a fixed `detail` (406 may keep an empty body, since the client asked for a type we do not produce), and a test in the backend covers the 404, 405 and type-mismatch cases.
+Checked on 22 December 2026 on `audit/F-01-fixed`, with the same four requests (headers shortened):
+
+```text
+HTTP/1.1 404
+Content-Type: application/problem+json
+{"detail":"Resource not found","instance":"/api/v1/does-not-exist","status":404,"title":"Not found","type":"https://kodeling/errors/not-found"}
+
+HTTP/1.1 405
+Allow: GET
+Content-Type: application/problem+json
+{"detail":"Method 'POST' is not supported.","instance":"/api/v1/ping","status":405,"title":"Method Not Allowed"}
+
+HTTP/1.1 406
+Content-Type: application/problem+json
+{"detail":"Acceptable representations: [application/json, application/*+json, application/yaml].","instance":"/api/v1/ping","status":406,"title":"Not Acceptable"}
+
+HTTP/1.1 400
+Content-Type: text/html;charset=utf-8
+<!doctype html><html lang="en"><head><title>HTTP Status 400 – Bad Request</title>…
+```
+
+- The 404, 405 and 406 are ProblemDetail, without internal messages. `PingControllerTest` covers the 404 and the 405, `GlobalExceptionHandlerTest` the type mismatch.
+- **Accepted:** a URL that Tomcat rejects still gets Tomcat's HTML page. It is sent before Spring sees the request, and it does not show the Tomcat version.
+- On `main` after #60, the first two requests answer `401` (also ProblemDetail) when they have no token, because these routes now need a sign in.
