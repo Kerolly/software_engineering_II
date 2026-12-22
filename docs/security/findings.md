@@ -35,7 +35,8 @@ The severity is our rating of the risk for this application, with the same level
 
 | ID | Title | Severity | Status | Vulnerable | Fixed |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](#f-01-error-responses-disclose-framework-internals) | Error responses disclose framework internals | Low | Open (fix requested in #13) | `audit/F-01-vulnerable` (`3f10685`) | — |
+| [F-01](#f-01-error-responses-disclose-framework-internals) | Error responses disclose framework internals | Low | Fixed in #13 | `audit/F-01-vulnerable` (`3f10685`) | `audit/F-01-fixed` (`c8d799d`) |
+| [F-02](#f-02-the-firebase-session-is-readable-from-the-run-worker) | The Firebase session is readable from the Run worker | Medium, High once Run exists | Open (fix requested in #28) | `audit/F-02-vulnerable` (`0f25014`) | — |
 
 ## F-01: Error responses disclose framework internals
 
@@ -47,7 +48,7 @@ The severity is our rating of the risk for this application, with the same level
 | Affected | Backend error handling: `GlobalExceptionHandler` and the errors it does not handle |
 | Found | Review of #13 (SCRUM-235), before the merge |
 | Vulnerable | `audit/F-01-vulnerable` → `3f10685` |
-| Fixed | — |
+| Fixed | `audit/F-01-fixed` → `c8d799d`, the merge of #13 |
 
 ### Description
 
@@ -104,4 +105,98 @@ As requested in the review of #13:
 
 ### Verification
 
-On `audit/F-01-fixed`, the same four requests return `application/problem+json` with a fixed `detail` (406 may keep an empty body, since the client asked for a type we do not produce), and a test in the backend covers the 404, 405 and type-mismatch cases.
+Checked on 22 December 2026 on `audit/F-01-fixed`, with the same four requests (headers shortened):
+
+```text
+HTTP/1.1 404
+Content-Type: application/problem+json
+{"detail":"Resource not found","instance":"/api/v1/does-not-exist","status":404,"title":"Not found","type":"https://kodeling/errors/not-found"}
+
+HTTP/1.1 405
+Allow: GET
+Content-Type: application/problem+json
+{"detail":"Method 'POST' is not supported.","instance":"/api/v1/ping","status":405,"title":"Method Not Allowed"}
+
+HTTP/1.1 406
+Content-Type: application/problem+json
+{"detail":"Acceptable representations: [application/json, application/*+json, application/yaml].","instance":"/api/v1/ping","status":406,"title":"Not Acceptable"}
+
+HTTP/1.1 400
+Content-Type: text/html;charset=utf-8
+<!doctype html><html lang="en"><head><title>HTTP Status 400 – Bad Request</title>…
+```
+
+- The 404, 405 and 406 are ProblemDetail, without internal messages. `PingControllerTest` covers the 404 and the 405, `GlobalExceptionHandlerTest` the type mismatch.
+- **Accepted:** a URL that Tomcat rejects still gets Tomcat's HTML page. It is sent before Spring sees the request, and it does not show the Tomcat version.
+- On `main` after #60, the first two requests answer `401` (also ProblemDetail) when they have no token, because these routes now need a sign in.
+
+## F-02: The Firebase session is readable from the Run worker
+
+| | |
+| --- | --- |
+| Severity | Medium while Run does not exist, High once it does (#35) |
+| CWE | [CWE-922](https://cwe.mitre.org/data/definitions/922.html) Insecure Storage of Sensitive Information, [CWE-668](https://cwe.mitre.org/data/definitions/668.html) Exposure of Resource to Wrong Sphere |
+| CVSS 3.1 | 8.1, `AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N`, rated for the app with Run |
+| Affected | Frontend sign in: `getFirebaseAuth` in `frontend/src/auth/firebase.ts` |
+| Found | Check of the branch of #28, before its pull request |
+| Vulnerable | `audit/F-02-vulnerable` → `0f25014` |
+| Fixed | — |
+
+### Description
+
+The [browser execution spike](../design/browser-execution-and-editor-spike.md#security-analysis--mitigations-for-in-browser-run) decided to create Firebase Auth with `initializeAuth(app, { persistence: browserLocalPersistence })`, and not with `getAuth()`. In `0f25014` it is created with `getAuth(app)`, which keeps the session, with its refresh token, in IndexedDB.
+
+Run will execute the user's Python with Pyodide in a Web Worker on the same origin. A worker cannot access `localStorage`, but it can open IndexedDB, and Python reaches it through Pyodide's `js` module.
+
+### Impact
+
+Someone shares a "solution" that also reads the session. A user who pastes it and presses Run gives away their refresh token. With it, an attacker gets new ID tokens from any machine and uses the API as that user. If the user is an admin, this includes the admin routes.
+
+Run is not built yet, so no untrusted code runs in the page today. The content security policy planned for the worker (`connect-src 'self'`) makes it harder to send the token out, but it does not stop the code from reading it.
+
+### Proof of concept
+
+On `audit/F-02-vulnerable`, start the app with `just dev`, with `.env` copied from `.env.example`. Create a test account at http://localhost:5173/register, then paste this in the browser's console. The worker stands in for Run; it prints the length of the token, not the token.
+
+```js
+const source = `
+  const open = indexedDB.open('firebaseLocalStorageDb');
+  open.onsuccess = () => {
+    if (!open.result.objectStoreNames.contains('firebaseLocalStorage')) return postMessage('no session');
+    const all = open.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();
+    all.onsuccess = () => {
+      const user = all.result.map((row) => row.value).find((value) => value?.stsTokenManager);
+      postMessage(user ? user.email + ', refresh token of ' + user.stsTokenManager.refreshToken.length + ' characters' : 'no session');
+    };
+  };`
+const worker = new Worker(URL.createObjectURL(new Blob([source])))
+worker.onmessage = (event) => console.log('The worker reads:', event.data)
+```
+
+Observed on 22 December 2026:
+
+```text
+The worker reads: s1797935228675@example.com, refresh token of 204 characters
+```
+
+The whole chain was also reproduced locally, against the emulator:
+
+1. Python code in a Pyodide 314.0.8 module worker read the same refresh token, through `from js import indexedDB`.
+2. Outside the browser, the emulator's token endpoint exchanged it for a new ID token.
+3. `GET /api/v1/me` on the backend from `main` (`4cae4be`) answered `200` with the victim's profile.
+
+### Fix
+
+As decided in the spike, in `frontend/src/auth/firebase.ts`:
+
+```ts
+const instance = initializeAuth(app, { persistence: browserLocalPersistence })
+```
+
+The session then stays in `localStorage`, which workers cannot access. A script injected in the page itself (XSS) could still read it, so user content must stay escaped or sanitized, and the worker still needs its own content security policy (#35).
+
+### Verification
+
+On `audit/F-02-fixed`, after a sign in with a new browser profile, the same snippet prints `The worker reads: no session`, and the user is still signed in after a reload. A browser that signed in before the fix can keep the old session in IndexedDB: clear the site data first.
+
+The fix above was tried locally on `0f25014` with this result; lint, the 74 frontend tests and the build pass.
