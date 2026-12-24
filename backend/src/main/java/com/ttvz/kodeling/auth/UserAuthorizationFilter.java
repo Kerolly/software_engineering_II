@@ -8,6 +8,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -25,6 +28,8 @@ import java.io.IOException;
 import java.time.Instant;
 
 public class UserAuthorizationFilter extends OncePerRequestFilter {
+
+    private static final Logger LOG = LoggerFactory.getLogger(UserAuthorizationFilter.class);
 
     private static final RequestMatcher PASSWORD_ENDPOINT =
         PathPatternRequestMatcher.withDefaults()
@@ -77,7 +82,15 @@ public class UserAuthorizationFilter extends OncePerRequestFilter {
         } catch (BadRequestException ex) {
             SecurityConfiguration.writeProblem(
                 response, mapper, HttpStatus.BAD_REQUEST,
-                "bad-request", "Email and display name are required"
+                "bad-request", "A valid email and display name are required"
+            );
+            return;
+        } catch (DataAccessException ex) {
+            // Without this, the exception leaves the filter chain and the client gets a 403.
+            LOG.error("Could not load the user of a request", ex);
+            SecurityConfiguration.writeProblem(
+                response, mapper, HttpStatus.INTERNAL_SERVER_ERROR,
+                "internal", "An unexpected error occurred"
             );
             return;
         }
