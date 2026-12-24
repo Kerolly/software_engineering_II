@@ -50,6 +50,10 @@ class FirebaseAdminService {
         return firebaseAuth().createUser(request);
     }
 
+    void deleteUser(String uid) throws FirebaseAuthException {
+        firebaseAuth().deleteUser(uid);
+    }
+
     void changePasswordAndRevoke(String uid, String password)
         throws FirebaseAuthException {
 

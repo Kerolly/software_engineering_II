@@ -115,23 +115,28 @@ class AdminBootstrapServiceTest {
     }
 
     @Test
-    void resetsExistingFirebaseAccountBeforeGrantingAdminRole()
+    void replacesAnAccountThatTheBackendDidNotCreate()
         throws Exception {
 
+        UserRecord strangersAccount = account("somebody-else");
         UserRecord account = account();
 
         when(firebaseAdminService.findByEmail(EMAIL))
-            .thenReturn(Optional.of(account));
+            .thenReturn(Optional.of(strangersAccount));
 
-        when(userRepository.findLockedByAuthSubject(UID))
+        when(userRepository.findLockedByAuthSubject("somebody-else"))
             .thenReturn(Optional.empty());
+
+        when(firebaseAdminService.createUser(EMAIL, PASSWORD, "Administrator"))
+            .thenReturn(account);
 
         run(EMAIL, PASSWORD);
 
         InOrder order = inOrder(firebaseAdminService, userSyncService);
 
+        order.verify(firebaseAdminService).deleteUser("somebody-else");
         order.verify(firebaseAdminService)
-            .changePasswordAndRevoke(UID, PASSWORD);
+            .createUser(EMAIL, PASSWORD, "Administrator");
 
         order.verify(userSyncService)
             .syncBootstrapAdmin(
@@ -143,19 +148,40 @@ class AdminBootstrapServiceTest {
     }
 
     @Test
-    void bootstrapsOnlyTheConfiguredAccountWhenItsLocalRoleIsUser() throws Exception {
-        User user = new User(UID, EMAIL, "Existing user", Instant.EPOCH);
+    void replacesOnlyTheConfiguredAccountWhenItsLocalRoleIsUser() throws Exception {
+        User user = new User("somebody-else", EMAIL, "Existing user", Instant.EPOCH);
+        UserRecord strangersAccount = account("somebody-else");
         UserRecord account = account();
+        when(firebaseAdminService.findByEmail(EMAIL)).thenReturn(Optional.of(strangersAccount));
+        when(userRepository.findLockedByAuthSubject("somebody-else")).thenReturn(Optional.of(user));
+        when(firebaseAdminService.createUser(EMAIL, PASSWORD, "Administrator")).thenReturn(account);
+
+        run(EMAIL, PASSWORD);
+
+        verify(userRepository).findLockedByAuthSubject("somebody-else");
+        verify(firebaseAdminService).findByEmail(EMAIL);
+        verify(firebaseAdminService).deleteUser("somebody-else");
+        verify(firebaseAdminService).createUser(EMAIL, PASSWORD, "Administrator");
+        verify(userSyncService).syncBootstrapAdmin(eq(UID), eq(EMAIL), eq("Administrator"), any(Instant.class));
+        verifyNoMoreInteractions(userRepository, firebaseAdminService, userSyncService);
+    }
+
+    @Test
+    void resetsThePasswordOfAnAdminWhoDidNotChangeItYet() throws Exception {
+        User user = mock(User.class);
+        UserRecord account = account();
+        when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
+        when(user.getRole()).thenReturn(UserRole.ADMIN);
+        when(user.isMustChangePassword()).thenReturn(true);
         when(firebaseAdminService.findByEmail(EMAIL)).thenReturn(Optional.of(account));
         when(userRepository.findLockedByAuthSubject(UID)).thenReturn(Optional.of(user));
 
         run(EMAIL, PASSWORD);
 
-        verify(userRepository).findLockedByAuthSubject(UID);
         verify(firebaseAdminService).findByEmail(EMAIL);
         verify(firebaseAdminService).changePasswordAndRevoke(UID, PASSWORD);
+        verifyNoMoreInteractions(firebaseAdminService);
         verify(userSyncService).syncBootstrapAdmin(eq(UID), eq(EMAIL), eq("Administrator"), any(Instant.class));
-        verifyNoMoreInteractions(userRepository, firebaseAdminService, userSyncService);
     }
 
     @Test
@@ -201,7 +227,7 @@ class AdminBootstrapServiceTest {
     }
 
     @Test
-    void doesNotGrantAdminRoleWhenFirebaseResetFails()
+    void doesNotGrantAdminRoleWhenTheOldAccountCannotBeDeleted()
         throws Exception {
 
         UserRecord account = account();
@@ -214,7 +240,7 @@ class AdminBootstrapServiceTest {
 
         doThrow(mock(FirebaseAuthException.class))
             .when(firebaseAdminService)
-            .changePasswordAndRevoke(UID, PASSWORD);
+            .deleteUser(UID);
 
         assertThatThrownBy(() ->
             run(EMAIL, PASSWORD)
@@ -250,9 +276,13 @@ class AdminBootstrapServiceTest {
     }
 
     private UserRecord account() {
+        return account(UID);
+    }
+
+    private UserRecord account(String uid) {
         UserRecord account = mock(UserRecord.class);
 
-        when(account.getUid()).thenReturn(UID);
+        when(account.getUid()).thenReturn(uid);
 
         return account;
     }

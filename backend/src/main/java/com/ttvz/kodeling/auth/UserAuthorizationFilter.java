@@ -2,6 +2,7 @@ package com.ttvz.kodeling.auth;
 
 import com.ttvz.kodeling.common.exception.BadRequestException;
 import com.ttvz.kodeling.users.User;
+import com.ttvz.kodeling.users.UserRole;
 import com.ttvz.kodeling.users.UserStatus;
 import com.ttvz.kodeling.users.UserSyncService;
 import jakarta.servlet.FilterChain;
@@ -83,6 +84,17 @@ public class UserAuthorizationFilter extends OncePerRequestFilter {
         }
 
         if (user.getStatus() == UserStatus.BLOCKED) {
+            SecurityConfiguration.writeProblem(
+                response, mapper, HttpStatus.FORBIDDEN,
+                "forbidden", "Access denied"
+            );
+            return;
+        }
+
+        // An administrator is one person with one address. If the address of the account changed,
+        // somebody else may be using it, so the role does not follow it.
+        if (user.getRole() == UserRole.ADMIN
+            && !user.getEmail().equalsIgnoreCase(getStringClaim(jwt, "email"))) {
             SecurityConfiguration.writeProblem(
                 response, mapper, HttpStatus.FORBIDDEN,
                 "forbidden", "Access denied"
