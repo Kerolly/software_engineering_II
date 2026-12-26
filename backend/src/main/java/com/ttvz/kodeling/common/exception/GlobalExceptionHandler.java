@@ -126,6 +126,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request", detail);
     }
 
+    @ExceptionHandler(ProblemLockedException.class)
+    public ProblemDetail handleProblemLocked(ProblemLockedException ex) {
+        return buildProblem(HttpStatus.FORBIDDEN, URI.create("https://kodeling/errors/problem-locked"),
+            "Problem locked", ex.getMessage());
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
         String detail = ex.getMessage() != null ? ex.getMessage() : "Resource not found";
