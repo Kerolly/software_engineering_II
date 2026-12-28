@@ -214,7 +214,8 @@ POST /api/v1/admin/problems     (ADMIN only)  →  201, Location: /api/v1/proble
 ```http
 PATCH /api/v1/me                                   { "timeZone": "Europe/Bucharest" }   →  200
 POST  /api/v1/me/password                          { "newPassword": "..." }             →  204 (only while must_change_password is true)
-POST  /api/v1/problems/{slug}/hints/{position}/reveal                                   →  200 { "position": 2, "text": "..." }
+POST  /api/v1/problems/{slug}/hints/{position}/reveal                                   →  200 { "position": 2, "text": "...", "xpIfSolved": 5 }
+GET   /api/v1/me/progress                                                               →  200 (XP, rank, streak, badges, activity)
 POST  /api/v1/admin/users/{id}/block               { "reason": "..." }                 →  204 (400 without a reason, 409 for yourself or the last active admin)
 POST  /api/v1/admin/users/{id}/unblock                                                  →  204 (clears the reason)
 POST  /api/v1/admin/problems/{id}/dry-run          { "code": "..." }                    →  200 (nothing stored, no XP)

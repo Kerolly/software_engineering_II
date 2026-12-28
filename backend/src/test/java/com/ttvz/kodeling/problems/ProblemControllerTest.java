@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -179,6 +180,8 @@ class ProblemControllerTest {
             "tag=absent", "solved=true", "difficulty=EASY", "q=missing"}) {
             list("?" + filter).andExpect(jsonPath("$.totalItems").value(0));
         }
+        list("?locked=false").andExpect(jsonPath("$.totalItems").value(0));
+        db.update("UPDATE app_settings SET value = '0' WHERE key = 'mediumSolvesToUnlockHard'");
         list("?locked=false").andExpect(jsonPath("$.totalItems").value(1))
             .andExpect(jsonPath(FIRST + ".baseXp").value(40));
     }
@@ -271,6 +274,43 @@ class ProblemControllerTest {
     }
 
     @Test
+    void locksHardProblemsAndLaterStagesUntilTheSettingsAreMet() throws Exception {
+        var first = problem(sector, 1, "easy", "Easy", "EASY");
+        problem(sector, 2, "hard", "Hard", "HARD");
+        problem(sector(stage(language, 2, "LIVE"), 1), 1, "later", "Later", "EASY");
+
+        list("/hard").andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.detail").value("Solve 5 more Medium problems to unlock."));
+        list("/later").andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.detail").value("Solve 2 more problems in Stage to unlock."));
+        list("?locked=true").andExpect(jsonPath("$.totalItems").value(2));
+
+        db.update("UPDATE app_settings SET value = '50' WHERE key = 'previousStageSolvedPercent'");
+        db.update("UPDATE app_settings SET value = '0' WHERE key = 'mediumSolvesToUnlockHard'");
+        submit(user, first, "ACCEPTED");
+        list("/hard").andExpect(status().isOk());
+        list("/later").andExpect(status().isOk());
+    }
+
+    @Test
+    void revealsHintsInOrderAndShowsWhatASolveWouldStillGive() throws Exception {
+        var target = problem(sector, 1, "target", "Target", "EASY");
+        db.update("INSERT INTO hints (problem_revision_id, position, text) VALUES (?, 1, 'one'), (?, 2, 'two')",
+            target.revision(), target.revision());
+
+        list("/target").andExpect(jsonPath("$.revealedHints").value(0))
+            .andExpect(jsonPath("$.xpAfterNextHint").value(7));
+        reveal("target", 2).andExpect(status().isConflict());
+        reveal("target", 3).andExpect(status().isNotFound());
+        reveal("target", 1).andExpect(status().isOk()).andExpect(jsonPath("$.text").value("one"))
+            .andExpect(jsonPath("$.xpIfSolved").value(7));
+        reveal("target", 1).andExpect(jsonPath("$.xpIfSolved").value(7));
+        reveal("target", 2).andExpect(jsonPath("$.text").value("two")).andExpect(jsonPath("$.xpIfSolved").value(5));
+        list("/target").andExpect(jsonPath("$.revealedHints").value(2))
+            .andExpect(jsonPath("$.xpAfterNextHint").value(nullValue()));
+    }
+
+    @Test
     void rejectsInvalidPagingSortingAndFilterValues() throws Exception {
         for (String query : new String[]{"size=0", "size=101", "page=-1", "sort=slug,desc", "sort=title",
             "sort=title,sideways", "sort=title,asc,desc", "stageId=bad", "difficulty=BAD", "locked=unknown"}) {
@@ -280,6 +320,11 @@ class ProblemControllerTest {
 
     private ResultActions list(String query, Object... variables) throws Exception {
         return mvc.perform(get(PATH + query, variables).with(jwt().jwt(token -> token.subject(subject))));
+    }
+
+    private ResultActions reveal(String slug, int position) throws Exception {
+        return mvc.perform(post(PATH + "/" + slug + "/hints/" + position + "/reveal")
+            .with(jwt().jwt(token -> token.subject(subject))));
     }
 
     private UUID id(String sql, Object... args) {

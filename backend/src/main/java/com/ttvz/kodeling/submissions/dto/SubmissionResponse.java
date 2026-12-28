@@ -3,6 +3,7 @@ package com.ttvz.kodeling.submissions.dto;
 import com.ttvz.kodeling.submissions.SubmissionStatus;
 import com.ttvz.kodeling.submissions.TestStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.ttvz.kodeling.gamification.dto.Reward;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -13,7 +14,7 @@ public record SubmissionResponse(
     UUID id, String problemSlug, String language, SubmissionStatus status, String code, Instant submittedAt,
     @Schema(types = {"string", "null"}) Instant finishedAt, SubmissionCounts summary,
     @JsonInclude(JsonInclude.Include.NON_NULL) SubmissionError compileError,
-    List<SubmissionTestResult> results
+    List<SubmissionTestResult> results, @JsonInclude(JsonInclude.Include.NON_NULL) Reward reward
 ) {
     public record SubmissionCounts(int total, int passed, int failed) {
     }

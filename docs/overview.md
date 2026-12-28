@@ -183,7 +183,7 @@ This is the context-level view. The architecture diagrams add what happens insid
 | **Streak** (days in orbit) | Consecutive days with at least one accepted submission, in the user's time zone. |
 | **Streak freeze** | Unlocked at level 3; saves the streak when exactly one day is missed. |
 | **Badge** | One of 6 achievements, evaluated by the server after each verdict. |
-| **Unlock** | Medium problems after 10 Easy solved; the streak freeze; cosmetics. |
+| **Unlock** | Medium problems after 10 Easy solved, Hard after 5 Medium, the next stage, the streak freeze, cosmetics. |
 | **Hint** | Help text on a problem; max 3; each one revealed before solving lowers the XP. |
 | **Preview** | Admin view of a draft problem as users see it. |
 | **Settings** | Values editable in the admin panel (`app_settings`). |
@@ -196,6 +196,6 @@ This is the context-level view. The architecture diagrams add what happens insid
 - Product name and logo, and the final look of the theme.
 - Language of the user interface (English or Romanian), desktop-first or mobile-first, light and dark themes.
 - Code editor: Monaco or CodeMirror.
-- Small gamification numbers: daily XP cap, hard problem unlock, extra streak freezes.
+- Small gamification numbers: extra streak freezes.
 
 The full list is under "Open decisions" in [CLAUDE.md](../CLAUDE.md) and in the "Open points" of each design document.

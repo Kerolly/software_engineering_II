@@ -4,6 +4,8 @@ import com.ttvz.kodeling.common.exception.BadRequestException;
 import com.ttvz.kodeling.common.exception.ConflictException;
 import com.ttvz.kodeling.common.exception.ResourceNotFoundException;
 import com.ttvz.kodeling.common.exception.SubmissionLimitException;
+import com.ttvz.kodeling.gamification.GamificationService;
+import com.ttvz.kodeling.gamification.dto.Reward;
 import com.ttvz.kodeling.problems.ProblemService;
 import com.ttvz.kodeling.problems.dto.ProblemResponse.TestCase;
 import com.ttvz.kodeling.settings.IntegerSetting;
@@ -46,10 +48,12 @@ class SubmissionService {
     private final TaskExecutor executor;
     private final TransactionTemplate transaction;
     private final ObjectMapper mapper;
+    private final GamificationService gamification;
 
     SubmissionService(SubmissionRepository repository, ProblemService problems, SettingsReader settings,
                       Grader grader, @Qualifier("applicationTaskExecutor") TaskExecutor executor,
-                      PlatformTransactionManager transactions, ObjectMapper mapper) {
+                      PlatformTransactionManager transactions, ObjectMapper mapper,
+                      GamificationService gamification) {
         this.repository = repository;
         this.problems = problems;
         this.settings = settings;
@@ -57,6 +61,7 @@ class SubmissionService {
         this.executor = executor;
         this.transaction = new TransactionTemplate(transactions);
         this.mapper = mapper;
+        this.gamification = gamification;
     }
 
     UUID create(UUID userId, CreateSubmissionRequest request) {
@@ -84,7 +89,7 @@ class SubmissionService {
             checkLimits(userId);
             return repository.insert(userId, target.revisionId(), code, tests.size());
         });
-        executor.execute(() -> grade(id, code, tests));
+        executor.execute(() -> grade(userId, id, code, tests));
         return id;
     }
 
@@ -102,7 +107,8 @@ class SubmissionService {
             header.code(), header.submittedAt(), header.finishedAt(),
             new SubmissionResponse.SubmissionCounts(header.testsTotal(), header.testsPassed(),
                 results.isEmpty() ? 0 : header.testsTotal() - header.testsPassed()),
-            compileError, results);
+            compileError, results,
+            header.reward() == null ? null : mapper.readValue(header.reward(), Reward.class));
     }
 
     SubmissionPage list(UUID userId, String slug, int page, int size) {
@@ -130,13 +136,13 @@ class SubmissionService {
         }
     }
 
-    private void grade(UUID id, String code, List<TestCase> tests) {
+    private void grade(UUID userId, UUID id, String code, List<TestCase> tests) {
         try {
             if (!repository.markRunning(id)) {
                 return;
             }
             var verdict = grader.grade(id, code, tests);
-            transaction.executeWithoutResult(status -> save(id, verdict));
+            transaction.executeWithoutResult(status -> save(userId, id, verdict));
         } catch (RuntimeException ex) {
             // The id and our own message only: never the code or its output.
             LOG.error("Could not grade submission {}: {}", id,
@@ -145,9 +151,12 @@ class SubmissionService {
         }
     }
 
-    private void save(UUID id, Grader.Verdict verdict) {
+    // The verdict and everything it earns commit together, so a solve is never counted twice.
+    private void save(UUID userId, UUID id, Grader.Verdict verdict) {
         int passed = (int) verdict.tests().stream().filter(test -> test.status() == TestStatus.PASSED).count();
-        if (!repository.finish(id, statusOf(verdict), passed)) {
+        var verdictStatus = statusOf(verdict);
+        var before = verdictStatus == SubmissionStatus.ACCEPTED ? gamification.lock(userId) : null;
+        if (!repository.finish(id, verdictStatus, passed)) {
             return;
         }
         for (var result : verdict.tests()) {
@@ -157,6 +166,12 @@ class SubmissionService {
                 (String) clean(result.stdout()), null, result.runtimeMs());
             repository.insertResult(id, clean, actual, error == null ? null : new Grader.Error(
                 (String) clean(error.type()), (String) clean(error.message()), error.line()));
+        }
+        if (before != null) {
+            var reward = gamification.award(before, id);
+            if (reward != null) {
+                repository.saveReward(id, mapper.writeValueAsString(reward));
+            }
         }
     }
 

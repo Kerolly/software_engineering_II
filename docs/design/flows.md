@@ -161,7 +161,7 @@ sequenceDiagram
 
 XP follows these rules:
 
-- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. There is no daily XP cap or daily limit on solved problems.
+- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. At most `dailyXpCap` XP is awarded per day of the user's time zone. There is no daily limit on solved problems.
 - The hint penalty counts hints revealed **before the `submitted_at` of the user's first accepted submission** for this problem. A hint opened while that submission was running or after the problem was solved costs nothing.
 - A problem is solved when an `ACCEPTED` submission exists for the user and problem. Unlocks and badges use that record.
 

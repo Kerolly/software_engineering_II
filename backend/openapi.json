@@ -405,6 +405,48 @@
         } ]
       }
     },
+    "/api/v1/me/progress" : {
+      "get" : {
+        "tags" : [ "users" ],
+        "summary" : "Get your XP, rank, streak, badges and daily activity",
+        "operationId" : "getProgress",
+        "responses" : {
+          "200" : {
+            "description" : "Current progress",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProgressResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Authentication required",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Account access is restricted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/ping" : {
       "get" : {
         "tags" : [ "system" ],
@@ -606,6 +648,84 @@
           },
           "404" : {
             "description" : "No visible published problem with this slug",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/problems/{slug}/hints/{position}/reveal" : {
+      "post" : {
+        "tags" : [ "problems" ],
+        "summary" : "Reveal a hint; it lowers the XP of an unsolved problem",
+        "operationId" : "revealHint",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "position",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The hint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HintResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Authentication required",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Problem locked or account access restricted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such problem or hint",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "An earlier hint is not revealed yet",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -865,6 +985,22 @@
   },
   "components" : {
     "schemas" : {
+      "ActivityDay" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "acceptedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "freezeUsed" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "AdminSettingsResponse" : {
         "type" : "object",
         "properties" : {
@@ -912,6 +1048,32 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "BadgeProgress" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "earnedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "progress" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "target" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -975,6 +1137,33 @@
           }
         }
       },
+      "EarnedBadge" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HintResponse" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "xpIfSolved" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "MeResponse" : {
         "type" : "object",
         "properties" : {
@@ -1013,6 +1202,19 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "NextRank" : {
+        "type" : "object",
+        "properties" : {
+          "rank" : {
+            "type" : "string",
+            "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]
+          },
+          "totalXp" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -1133,6 +1335,98 @@
           "hintCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "revealedHints" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "xpAfterNextHint" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "XP of a solve if one more hint is revealed, before the daily cap"
+          }
+        }
+      },
+      "ProgressResponse" : {
+        "type" : "object",
+        "properties" : {
+          "xp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rank" : {
+            "type" : "string",
+            "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]
+          },
+          "nextRank" : {
+            "$ref" : "#/components/schemas/NextRank"
+          },
+          "currentStreak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "longestStreak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "freezeAvailable" : {
+            "type" : "boolean"
+          },
+          "badges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BadgeProgress"
+            }
+          },
+          "activity" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ActivityDay"
+            }
+          }
+        }
+      },
+      "Reward" : {
+        "type" : "object",
+        "properties" : {
+          "xpEarned" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalXp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rank" : {
+            "type" : "string",
+            "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]
+          },
+          "newRank" : {
+            "type" : "string",
+            "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]
+          },
+          "nextRank" : {
+            "$ref" : "#/components/schemas/NextRank"
+          },
+          "newBadges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EarnedBadge"
+            }
+          },
+          "streak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unlocked" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Unlock"
+            }
           }
         }
       },
@@ -1325,6 +1619,9 @@
             "items" : {
               "$ref" : "#/components/schemas/SubmissionTestResult"
             }
+          },
+          "reward" : {
+            "$ref" : "#/components/schemas/Reward"
           }
         }
       },
@@ -1446,6 +1743,22 @@
           },
           "description" : {
             "type" : "string"
+          }
+        }
+      },
+      "Unlock" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MEDIUM", "HARD", "STAGE", "STREAK_FREEZE" ]
+          },
+          "stageName" : {
+            "type" : "string"
+          },
+          "problems" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
