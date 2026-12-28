@@ -129,10 +129,7 @@ function PublicFrame() {
               </nav>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-5 text-[13px] text-subtle">
-            <p>© {CURRENT_YEAR} Kodeling</p>
-            <p>{t('Interactive prototype · sample data')}</p>
-          </div>
+          <p className="pt-5 text-[13px] text-subtle">© {CURRENT_YEAR} Kodeling</p>
         </div>
       </footer>
     </div>

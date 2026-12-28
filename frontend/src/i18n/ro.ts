@@ -4,7 +4,6 @@ export const RO: Record<string, string> = {
   'About': 'Despre',
   'Privacy': 'Confidențialitate',
   'Terms': 'Termeni',
-  'Interactive prototype · sample data': 'Prototip interactiv · date de exemplu',
   'How it works': 'Cum funcționează',
   'Map': 'Harta',
   'Ranks': 'Ranguri',
