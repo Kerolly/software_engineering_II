@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-class ProblemService {
+public class ProblemService {
     private final ProblemReadRepository repository;
 
     private final SettingsReader settings;
@@ -51,16 +51,30 @@ class ProblemService {
     }
 
     public ProblemResponse get(UUID userId, String slug) {
+        var row = accessible(userId, slug);
+        var content = repository.content(row.revisionId());
+        return new ProblemResponse(row.slug(), row.title(), row.stage().language(), row.difficulty(),
+            row.baseXp(), row.tags(), row.solved(), row.locked(), null, content.statement(), content.starterCode(),
+            repository.tests(row.revisionId()), content.hintCount());
+    }
+
+    /** What a submission is graded against; refuses a problem the user cannot open. */
+    public GradingTarget gradingTarget(UUID userId, String slug) {
+        var row = accessible(userId, slug);
+        return new GradingTarget(row.revisionId(), row.stage().language(), repository.tests(row.revisionId()));
+    }
+
+    public record GradingTarget(UUID revisionId, String language, List<ProblemResponse.TestCase> tests) {
+    }
+
+    private ProblemReadRepository.Row accessible(UUID userId, String slug) {
         long remaining = remainingEasy(userId);
         var row = repository.findBySlug(userId, slug, remaining)
             .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
         if (row.locked()) {
             throw new ProblemLockedException(unlockMessage(remaining));
         }
-        var content = repository.content(row.revisionId());
-        return new ProblemResponse(row.slug(), row.title(), row.stage().language(), row.difficulty(),
-            row.baseXp(), row.tags(), row.solved(), row.locked(), null, content.statement(), content.starterCode(),
-            repository.tests(row.revisionId()), content.hintCount());
+        return row;
     }
 
     private long remainingEasy(UUID userId) {

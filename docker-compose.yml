@@ -23,8 +23,8 @@ services:
       retries: 10
       start_period: 10s
 
-  # The grader (Deno with Pyodide, grader/). Not part of `just dev` while the backend does not
-  # call it: start it with `just grader`. 512 MB of memory, as on Render's free plan.
+  # The grader (Deno with Pyodide, grader/). Not part of `just dev`: start it with `just grader` to
+  # grade submissions (without it they end as INTERNAL_ERROR). 512 MB of memory, as on Render's free plan.
   grader:
     profiles: [grader]
     build: ./grader

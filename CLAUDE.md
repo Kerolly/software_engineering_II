@@ -175,5 +175,4 @@ Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch 
 - Problem style: a function whose name is stored per problem (`entryPoint`, `solve` by default) is proposed in `docs/design/grader.md` (decision 6), instead of stdin/stdout
 - Code editor: Monaco vs. CodeMirror
 - Hosting platforms for the frontend, the backend (and grader) and PostgreSQL, all free (decided after the hosting research and a deployment test)
-- Rate limiting: where and how much (waiting for the infrastructure teammate)
-- Exact request and response shape of a submission
+- The daily and per-IP submission limits (the in-flight and per-minute limits are implemented, see `docs/api-conventions.md`)

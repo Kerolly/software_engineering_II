@@ -2,7 +2,7 @@
 
 Rules for the HTTP API, shared by backend and frontend. Every endpoint must follow them; the checks listed at the end enforce the ones that can be automated.
 
-> **Status:** the exact shape of a submission is **not final** (see the example at the end).
+> **Status:** submissions are implemented; `backend/openapi.json` is the exact contract.
 
 ## Base path
 
@@ -50,6 +50,8 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 | `403` | Authenticated, but not allowed |
 | `404` | Resource does not exist |
 | `409` | Conflict with the current state |
+| `429` | Too many requests; `Retry-After` says when to try again |
+| `503` | Temporarily unavailable or busy; with `Retry-After` when known |
 
 ## HTTP semantics
 
@@ -225,7 +227,6 @@ POST  /api/v1/admin/problems/{id}/publish                                       
 
 ## Open points
 
-- Rate limiting: proposed in [design/submission-verification.md](design/submission-verification.md#5-rate-limiting-proposal): on `POST /api/v1/submissions` and the admin dry run, per user, at most one submission in flight, `429` with `Retry-After`. Values to confirm.
-- The exact request and response shape of a submission.
+- Rate limiting: `POST /api/v1/submissions` allows one submission in flight per user (`429`), `submissionsPerUserPerMinute` from the settings (`429`) and five in flight for all users (`503`), each with `Retry-After`. The daily and per-IP limits and the admin dry run of [design/submission-verification.md](design/submission-verification.md#5-rate-limiting-proposal) are not implemented yet.
 - The auth provider.
 - Which implementation sits behind `Grader`, and the Python-in-the-browser library used for instant feedback.
