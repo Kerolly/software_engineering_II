@@ -1,10 +1,19 @@
 import { useRef, type KeyboardEvent } from 'react'
+import { useLanguage } from '../../i18n/languageContext'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 import { LANGUAGES, SECTORS, STAGES } from './landingData'
 import { SectorPlanet } from './SectorPlanet'
 
 function prefersReducedMotion() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** "5 missions" / "5 misiuni" (Romanian: 1 misiune, 2-19 misiuni, 20 and more "de misiuni"). */
+function countMissions(count: number, language: 'en' | 'ro') {
+  if (language === 'en') return `${count} ${count === 1 ? 'mission' : 'missions'}`
+  const rest = count % 100
+  if (count === 1) return '1 misiune'
+  return rest > 0 && rest < 20 ? `${count} misiuni` : `${count} de misiuni`
 }
 
 /** The small blue and yellow "Py" square that stands for Python (prototype: `.py-dot`). */
@@ -24,6 +33,7 @@ function PythonBadge() {
  * and under it the stages ahead and the languages (only Python for now).
  */
 export function Sectors() {
+  const { language: lang, t } = useLanguage()
   const railRef = useRef<HTMLDivElement>(null)
 
   function scrollRail(direction: -1 | 1) {
@@ -40,26 +50,27 @@ export function Sectors() {
   }
 
   return (
-    <section id="map" aria-label="Sectors" className="scroll-mt-16 py-[clamp(80px,11vw,150px)]">
+    <section id="map" aria-label={t('Sectors')} className="scroll-mt-16 py-[clamp(80px,11vw,150px)]">
       <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-end justify-between gap-6 px-[max(3vw,16px)]">
         <div>
           <p className="mb-3 flex items-center gap-2 text-[17px] font-semibold text-primary">
             <PythonBadge />
-            Python · Stage 1 · Foundations
+            Python · {t('Stage 1')} · {t('Foundations')}
           </p>
           <h2 className="text-[clamp(34px,5vw,56px)] font-semibold leading-[1.05] tracking-[-0.04em]">
-            A path that builds on itself.
+            {t('A path that builds on itself.')}
           </h2>
           <p className="mt-[18px] max-w-[620px] text-[clamp(17px,1.8vw,21px)] text-muted">
-            Six sectors, from your first variable to your own functions. Medium missions open once you have solved 10
-            Easy ones.
+            {t(
+              'Six sectors, from your first variable to your own functions. Medium missions open once you have solved 10 Easy ones.',
+            )}
           </p>
         </div>
         <div className="flex gap-2.5 max-[600px]:hidden">
           <button
             type="button"
             onClick={() => scrollRail(-1)}
-            aria-label="Previous sector"
+            aria-label={t('Previous sector')}
             className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-content/[0.07] p-0"
           >
             <ChevronLeftIcon className="size-5" />
@@ -67,7 +78,7 @@ export function Sectors() {
           <button
             type="button"
             onClick={() => scrollRail(1)}
-            aria-label="Next sector"
+            aria-label={t('Next sector')}
             className="btn size-11 min-h-11 rounded-[10px] border-0 bg-base-content/[0.07] p-0"
           >
             <ChevronRightIcon className="size-5" />
@@ -79,7 +90,7 @@ export function Sectors() {
         ref={railRef}
         tabIndex={0}
         role="group"
-        aria-label="Sector cards"
+        aria-label={t('Sector cards')}
         onKeyDown={handleKeyDown}
         className="mt-2 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-pl-[max(3vw,16px)] px-[max(3vw,16px)] pb-6 pt-11 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
@@ -95,9 +106,9 @@ export function Sectors() {
             <div className="absolute right-[34px] top-[34px]">
               <SectorPlanet look={sector.planet} />
             </div>
-            <span className={`text-sm ${sector.dark ? 'text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'text-muted'}`}>Sector {sector.number}</span>
-            <h3 className="mt-1.5 text-[28px] font-semibold leading-tight">{sector.name}</h3>
-            <p className={`mt-2.5 text-[15px] ${sector.dark ? 'text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'text-muted'}`}>{sector.description}</p>
+            <span className={`text-sm ${sector.dark ? 'text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'text-muted'}`}>{t('Sector')} {sector.number}</span>
+            <h3 className="mt-1.5 text-[28px] font-semibold leading-tight">{t(sector.name)}</h3>
+            <p className={`mt-2.5 text-[15px] ${sector.dark ? 'text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'text-muted'}`}>{t(sector.description)}</p>
             <div
               aria-hidden="true"
               className={`mb-6 mt-auto font-mono text-[72px] font-medium leading-none tracking-[-0.04em] ${
@@ -111,7 +122,7 @@ export function Sectors() {
                 sector.dark ? 'border-white/12 text-[#9cc3e0] [[data-theme=kodeling-light]_&]:text-[#a3b1c6]' : 'border-base-content/10 text-muted'
               }`}
             >
-              <span>{sector.missions} missions</span>
+              <span>{countMissions(sector.missions, lang)}</span>
               <ChevronRightIcon />
             </div>
           </article>
@@ -133,17 +144,17 @@ export function Sectors() {
                 className={`flex flex-col gap-0.5 rounded-[10px] px-3 py-1.5 ${stage.open ? 'bg-primary/10' : 'opacity-70'}`}
               >
                 <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-primary">
-                  {stage.label}
+                  {t(stage.label)}
                 </span>
-                <b className="text-[15px] font-semibold">{stage.name}</b>
+                <b className="text-[15px] font-semibold">{t(stage.name)}</b>
                 <small className={`text-[12.5px] ${stage.open ? 'text-base-content/80' : 'text-subtle'}`}>
-                  {stage.note}
+                  {t(stage.note)}
                 </small>
               </div>
             </div>
           ))}
           <div className="ml-auto flex items-center gap-1.5 text-[13px] text-subtle max-[900px]:ml-0 max-[900px]:w-full max-[900px]:pt-2">
-            <span>Solve in</span>
+            <span>{t('Solve in')}</span>
             {LANGUAGES.map((language) => (
               <span
                 key={language.name}
@@ -157,7 +168,7 @@ export function Sectors() {
                 {language.name}
               </span>
             ))}
-            <em className="text-xs not-italic">later</em>
+            <em className="text-xs not-italic">{t('later')}</em>
           </div>
         </div>
       </div>

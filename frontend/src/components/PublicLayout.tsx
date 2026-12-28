@@ -1,7 +1,10 @@
 import { Link, Outlet } from 'react-router-dom'
 import logoOnDark from '../assets/logo/kodeling-logo-on-dark.svg'
 import logoOnLight from '../assets/logo/kodeling-logo-on-light.svg'
+import { LanguageProvider } from '../i18n/LanguageProvider'
+import { useLanguage } from '../i18n/languageContext'
 import { useTheme } from '../theme/useTheme'
+import { LanguageSwitch } from './LanguageSwitch'
 import { ThemeToggle } from './ThemeToggle'
 
 // The landing page sections get these ids (step 2), so the header links scroll to them.
@@ -38,7 +41,16 @@ const FOOTER_COLUMNS = [
  * a header with the logo, section links, theme toggle and the two account buttons, and a footer.
  */
 export function PublicLayout() {
+  return (
+    <LanguageProvider>
+      <PublicFrame />
+    </LanguageProvider>
+  )
+}
+
+function PublicFrame() {
   const { theme, toggleTheme } = useTheme()
+  const { t } = useLanguage()
   const logo = theme === 'kodeling-dark' ? logoOnDark : logoOnLight
 
   return (
@@ -46,29 +58,30 @@ export function PublicLayout() {
       <header className="sticky top-0 z-20 border-b border-base-300 bg-base-100/85 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-7 px-[max(3vw,16px)]">
           {/* The logo file has empty space around the word: -ml-3 puts the word on the container's edge. */}
-          <Link to="/" aria-label="Kodeling home" className="-ml-3 flex shrink-0 items-center">
+          <Link to="/" aria-label={t('Kodeling home')} className="-ml-3 flex shrink-0 items-center">
             <img src={logo} alt="Kodeling" width="93" height="46" />
           </Link>
 
-          <nav aria-label="Sections" className="-ml-[21px] hidden items-center gap-1 md:flex">
+          <nav aria-label={t('Sections')} className="-ml-[21px] hidden items-center gap-1 md:flex">
             {SECTION_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 className="flex h-[34px] items-center rounded-lg px-3 text-sm text-muted transition-colors hover:text-base-content"
               >
-                {link.label}
+                {t(link.label)}
               </a>
             ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
+            <LanguageSwitch />
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <Link to="/login" className="btn btn-ghost h-9 min-h-9 rounded-[7px] px-3.5 text-sm font-semibold">
-              Sign in
+              {t('Sign in')}
             </Link>
             <Link to="/register" className="btn btn-primary h-9 min-h-9 rounded-[7px] px-3.5 text-sm font-semibold">
-              Get started
+              {t('Get started')}
             </Link>
           </div>
         </div>
@@ -83,22 +96,22 @@ export function PublicLayout() {
           <div className="grid grid-cols-2 gap-8 border-b border-line pb-8 md:grid-cols-[1.4fr_repeat(2,minmax(0,1fr))]">
             <div className="col-span-2 md:col-span-1">
               <img src={logo} alt="Kodeling" width="93" height="46" className="-ml-3" />
-              <p className="mt-3 max-w-[280px]">Learn to code by doing. One mission at a time.</p>
+              <p className="mt-3 max-w-[280px]">{t('Learn to code by doing. One mission at a time.')}</p>
             </div>
 
             {FOOTER_COLUMNS.map((column) => (
-              <nav key={column.title} aria-label={column.title}>
-                <h2 className="mb-3 text-sm font-semibold text-base-content">{column.title}</h2>
+              <nav key={column.title} aria-label={t(column.title)}>
+                <h2 className="mb-3 text-sm font-semibold text-base-content">{t(column.title)}</h2>
                 <ul>
                   {column.links.map((link) => (
                     <li key={link.to} className="my-2">
                       {link.to.startsWith('#') ? (
                         <a href={link.to} className="hover:text-base-content">
-                          {link.label}
+                          {t(link.label)}
                         </a>
                       ) : (
                         <Link to={link.to} className="hover:text-base-content">
-                          {link.label}
+                          {t(link.label)}
                         </Link>
                       )}
                     </li>

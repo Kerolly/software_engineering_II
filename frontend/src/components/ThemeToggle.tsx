@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/languageContext'
 import type { Theme } from '../theme/useTheme'
 
 interface ThemeToggleProps {
@@ -8,13 +9,14 @@ interface ThemeToggleProps {
 /** Icon button that switches between the dark and the light theme. It only displays; the state lives in useTheme. */
 export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
   const isDark = theme === 'kodeling-dark'
+  const { t } = useLanguage()
 
   return (
     <button
       type="button"
       className="btn btn-ghost btn-square size-9 min-h-9 rounded-lg"
       onClick={onToggle}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={isDark ? t('Switch to light theme') : t('Switch to dark theme')}
     >
       <svg
         viewBox="0 0 24 24"

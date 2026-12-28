@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useLanguage } from '../../i18n/languageContext'
 import { highlightPython, type CodeToken } from './highlightPython'
 import { CheckIcon, StarIcon } from './icons'
 import { STORY_MISSION, STORY_SOLUTION, STORY_STEPS, STORY_TESTS } from './landingData'
@@ -22,6 +23,7 @@ function prefersReducedMotion() {
  * With "reduce motion" there is no animation: all three steps are listed and the picture shows the finished mission.
  */
 export function HowItWorks() {
+  const { t } = useLanguage()
   const sectionRef = useRef<HTMLElement>(null)
   const [reduced] = useState(prefersReducedMotion)
   const progress = useScrollProgress(sectionRef, !reduced)
@@ -31,16 +33,16 @@ export function HowItWorks() {
   const verdict = accepted
     ? null
     : passed > 0
-      ? `Running tests… ${passed} of ${STORY_TESTS.length}`
+      ? `${t('Running tests…')} ${passed} ${t('of')} ${STORY_TESTS.length}`
       : step === 1
-        ? 'Writing code…'
-        : 'Waiting for your code'
+        ? t('Writing code…')
+        : t('Waiting for your code')
 
   return (
     <section
       ref={sectionRef}
       id="how-it-works"
-      aria-label="How it works"
+      aria-label={t('How it works')}
       className={reduced ? 'scroll-mt-16 py-16' : 'relative scroll-mt-16 min-[901px]:h-[330vh]'}
     >
       <div
@@ -61,10 +63,12 @@ export function HowItWorks() {
                   active ? 'block opacity-100' : 'hidden translate-y-4 opacity-0 pointer-events-none min-[901px]:block',
                 ].join(' ')}
               >
-                <div className="mb-3.5 text-[17px] font-semibold text-primary">Step {i + 1}</div>
-                <h3 className="text-[34px] font-bold leading-[1.05] tracking-[-0.035em] md:text-5xl">{item.title}</h3>
+                <div className="mb-3.5 text-[17px] font-semibold text-primary">
+                  {t('Step')} {i + 1}
+                </div>
+                <h3 className="text-[34px] font-bold leading-[1.05] tracking-[-0.035em] md:text-5xl">{t(item.title)}</h3>
                 <p className="mt-4 max-w-[440px] text-[17px] leading-[1.55] text-base-content/70 md:text-xl">
-                  {item.text}
+                  {t(item.text)}
                 </p>
               </div>
             )
@@ -89,7 +93,7 @@ export function HowItWorks() {
 
         <div
           role="img"
-          aria-label="Picture of the mission Sum of even numbers: the brief, the code and the tests"
+          aria-label={t('Picture of the mission Sum of even numbers: the brief, the code and the tests')}
           className="overflow-hidden rounded-box border border-base-300 bg-base-200 shadow-xl"
         >
           <div
@@ -100,16 +104,16 @@ export function HowItWorks() {
             <div className="flex items-center gap-3 text-xs">
               <span className="flex items-center gap-1.5 font-medium text-success">
                 <span className="size-1.5 rounded-full bg-success" />
-                {STORY_MISSION.difficulty}
+                {t(STORY_MISSION.difficulty)}
               </span>
               <span className="flex items-center gap-1 text-accent">
                 <StarIcon className="size-3.5" />
                 {STORY_MISSION.stardust} Stardust
               </span>
             </div>
-            <h4 className="text-xl font-semibold tracking-tight">{STORY_MISSION.title}</h4>
+            <h4 className="text-xl font-semibold tracking-tight">{t(STORY_MISSION.title)}</h4>
             <p className="text-sm text-base-content/70">
-              {STORY_MISSION.statement[0]}
+              {t(STORY_MISSION.statement[0])}
               <code className="rounded-sm bg-base-300 px-1 font-mono text-xs">{STORY_MISSION.statement[1]}</code>
               {STORY_MISSION.statement[2]}
             </p>
@@ -163,8 +167,11 @@ export function HowItWorks() {
             <span aria-live="off">
               {accepted ? (
                 <>
-                  <b className="font-semibold">Accepted</b>
-                  <span className="text-base-content/70"> · {STORY_TESTS.length} of {STORY_TESTS.length} tests passed</span>
+                  <b className="font-semibold">{t('Accepted')}</b>
+                  <span className="text-base-content/70">
+                    {' '}
+                    · {STORY_TESTS.length} {t('of')} {STORY_TESTS.length} {t('tests passed')}
+                  </span>
                 </>
               ) : (
                 <span className="text-base-content/70">{verdict}</span>

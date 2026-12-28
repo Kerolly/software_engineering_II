@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/languageContext'
 import { CheckIcon, StarIcon } from './icons'
 
 // Sample data for the static demo (the same mission as in the prototype). Nothing here is sent anywhere.
@@ -31,22 +32,25 @@ const TOKEN_CLASS: Record<NonNullable<Token['kind']>, string> = {
 
 /** A static picture of a solved mission: statement and tests on the left, code and the verdict on the right. */
 export function MissionDemo() {
+  const { t } = useLanguage()
+
   return (
     <div className="mx-auto mt-[clamp(48px,7vw,88px)] w-full max-w-[1120px] px-[max(3vw,16px)]">
       <div
         role="img"
-        aria-label="Example: the mission Sum of even numbers, solved, with all 4 tests passed"
+        aria-label={t('Example: the mission Sum of even numbers, solved, with all 4 tests passed')}
         className="overflow-hidden rounded-box border border-base-300 bg-base-200 shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-base-300 px-4 py-3 text-xs text-base-content/70">
           <span>
-            Loops <span aria-hidden="true">›</span> <b className="font-semibold text-base-content">Sum of even numbers</b>
+            {t('Loops')} <span aria-hidden="true">›</span>{' '}
+            <b className="font-semibold text-base-content">{t('Sum of even numbers')}</b>
           </span>
           <span className="flex gap-2">
             <span className="rounded-field border border-base-300 bg-base-300 px-2.5 py-1 font-medium text-base-content">
-              Run
+              {t('Run')}
             </span>
-            <span className="rounded-field bg-primary px-2.5 py-1 font-medium text-primary-content">Submit</span>
+            <span className="rounded-field bg-primary px-2.5 py-1 font-medium text-primary-content">{t('Submit')}</span>
           </span>
         </div>
 
@@ -55,17 +59,18 @@ export function MissionDemo() {
             <div className="flex items-center gap-3 text-xs">
               <span className="flex items-center gap-1.5 font-medium text-success">
                 <span className="size-1.5 rounded-full bg-success" />
-                Easy
+                {t('Easy')}
               </span>
               <span className="flex items-center gap-1 text-[13px] font-semibold text-accent">
                 <StarIcon className="size-3.5" />
                 10 Stardust
               </span>
             </div>
-            <h3 className="text-xl font-semibold tracking-tight">Sum of even numbers</h3>
+            <h3 className="text-xl font-semibold tracking-tight">{t('Sum of even numbers')}</h3>
             <p className="text-sm leading-[1.55] text-base-content/70">
-              Write a function <code className="rounded-sm bg-base-300 px-1 font-mono text-xs">solve(numbers)</code> that
-              receives a list of integers and returns the sum of the even ones.
+              {t('Write a function ')}
+              <code className="rounded-sm bg-base-300 px-1 font-mono text-xs">solve(numbers)</code>
+              {t(' that receives a list of integers and returns the sum of the even ones.')}
             </p>
             <ul className="space-y-2">
               {TESTS.map((test) => (
@@ -101,8 +106,11 @@ export function MissionDemo() {
                 <CheckIcon className="size-4" />
               </span>
               <span>
-                <b className="font-semibold">Accepted</b>
-                <span className="text-base-content/70"> · 4 of 4 tests passed</span>
+                <b className="font-semibold">{t('Accepted')}</b>
+                <span className="text-base-content/70">
+                  {' '}
+                  · 4 {t('of')} 4 {t('tests passed')}
+                </span>
               </span>
               <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-accent">
                 <StarIcon className="size-3.5" />+10 Stardust

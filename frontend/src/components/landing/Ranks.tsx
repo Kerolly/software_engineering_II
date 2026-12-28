@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLanguage } from '../../i18n/languageContext'
 import { CheckIcon, StarIcon } from './icons'
 import { PATCHES, RANKS, SAMPLE_STARDUST } from './landingData'
 import { ladderPosition } from './ladder'
@@ -13,6 +14,7 @@ function prefersReducedMotion() {
  * then the six mission patches. The line of the ladder fills when it scrolls into view (at once with "reduce motion").
  */
 export function Ranks() {
+  const { t } = useLanguage()
   const ladderRef = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(prefersReducedMotion)
   const { current, progress } = ladderPosition(SAMPLE_STARDUST)
@@ -34,21 +36,22 @@ export function Ranks() {
   }, [visible])
 
   return (
-    <section id="ranks" aria-label="Ranks" className="scroll-mt-16 pb-[clamp(80px,11vw,150px)]">
+    <section id="ranks" aria-label={t('Ranks')} className="scroll-mt-16 pb-[clamp(80px,11vw,150px)]">
       <div className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)]">
-        <p className="mb-3 text-[17px] font-semibold text-primary">Progression</p>
+        <p className="mb-3 text-[17px] font-semibold text-primary">{t('Progression')}</p>
         <h2 className="text-[clamp(34px,5vw,56px)] font-semibold leading-[1.05] tracking-[-0.04em]">
-          Six ranks, from Cadet to Commander.
+          {t('Six ranks, from Cadet to Commander.')}
         </h2>
         <p className="mt-[18px] max-w-[620px] text-[clamp(17px,1.8vw,21px)] text-muted">
-          Every solved mission earns Stardust. Use a hint and you earn a little less, so the rank you hold says
-          something.
+          {t(
+            'Every solved mission earns Stardust. Use a hint and you earn a little less, so the rank you hold says something.',
+          )}
         </p>
 
         <div
           ref={ladderRef}
           role="list"
-          aria-label="Ranks"
+          aria-label={t('Ranks')}
           style={{ '--progress': progress } as React.CSSProperties}
           className="relative mt-10 grid grid-cols-1 gap-[18px] min-[761px]:mt-16 min-[761px]:grid-cols-6 min-[761px]:gap-0"
         >
@@ -93,7 +96,7 @@ export function Ranks() {
                     <span className="text-[13px] font-semibold">{index + 1}</span>
                   )}
                 </div>
-                <b className="text-lg font-semibold min-[761px]:mt-4 min-[761px]:block">{rank.name}</b>
+                <b className="text-lg font-semibold min-[761px]:mt-4 min-[761px]:block">{t(rank.name)}</b>
                 <span className="text-sm tabular-nums text-muted">{rank.stardust} Stardust</span>
               </div>
             )
@@ -102,9 +105,9 @@ export function Ranks() {
 
         <div className="mt-14 grid items-center gap-8 border-t border-line pt-10 min-[901px]:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
           <div>
-            <h3 className="text-[22px] font-semibold tracking-[-0.025em]">And six patches to stitch.</h3>
+            <h3 className="text-[22px] font-semibold tracking-[-0.025em]">{t('And six patches to stitch.')}</h3>
             <p className="mt-2 text-[15px] leading-[1.55] text-muted">
-              Earned for real milestones: your first launch, ten Easy missions, a week in orbit, a whole sector done.
+              {t('Earned for real milestones: your first launch, ten Easy missions, a week in orbit, a whole sector done.')}
             </p>
           </div>
           <ul className="grid grid-cols-3 gap-3 min-[901px]:grid-cols-6">
@@ -115,7 +118,7 @@ export function Ranks() {
                   <span className="mb-0.5 block font-mono text-[10.5px] font-medium tracking-[0.08em] text-subtle">
                     KD-0{index + 1}
                   </span>
-                  {name}
+                  {t(name)}
                 </p>
               </li>
             ))}
