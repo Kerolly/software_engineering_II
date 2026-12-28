@@ -41,14 +41,51 @@ class OpenApiConventionTest {
     }
 
     @Test
-    void allOperationsFollowTagAndOperationIdConventions() throws Exception {
+    void documentsBearerAuthenticationAndOperationSpecificResponses() throws Exception {
+        JsonNode spec = readSpec();
+        JsonNode scheme = spec.at("/components/securitySchemes/bearerAuth");
+        assertThat(scheme.path("type").asString()).isEqualTo("http");
+        assertThat(scheme.path("scheme").asString()).isEqualTo("bearer");
+        assertThat(scheme.path("bearerFormat").asString()).isEqualTo("JWT");
+        assertThat(spec.has("security")).isFalse();
+
+        JsonNode paths = spec.path("paths");
+        JsonNode ping = paths.path("/api/v1/ping").path("get");
+        assertThat(ping.has("security")).isFalse();
+        assertThat(ping.path("responses").has("200")).isTrue();
+        assertThat(ping.path("responses").has("409")).isFalse();
+
+        JsonNode profile = paths.path("/api/v1/me");
+        assertProtectedOperation(profile.path("get"), "200", "400", "401", "403");
+        assertProtectedOperation(profile.path("patch"), "200", "400", "401", "403", "409");
+        JsonNode password = paths.path("/api/v1/me/password").path("post");
+        assertProtectedOperation(password, "204", "400", "401", "403", "409", "503");
+        assertThat(password.at("/responses/204").has("content")).isFalse();
+    }
+
+    private static void assertProtectedOperation(JsonNode operation, String success, String... failures) {
+        assertThat(operation.at("/security/0").has("bearerAuth")).isTrue();
+        JsonNode responses = operation.path("responses");
+        assertThat(responses.has(success)).isTrue();
+        for (String code : failures) {
+            assertThat(responses.path(code).path("content").path("application/problem+json")
+                .path("schema").path("$ref").asString()).isEqualTo("#/components/schemas/ProblemDetail");
+        }
+    }
+
+    private JsonNode readSpec() throws Exception {
         String rawSpec = mockMvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
             .getContentAsString();
 
-        JsonNode root = OBJECT_MAPPER.readTree(rawSpec);
+        return OBJECT_MAPPER.readTree(rawSpec);
+    }
+
+    @Test
+    void allOperationsFollowTagAndOperationIdConventions() throws Exception {
+        JsonNode root = readSpec();
         JsonNode paths = root.path("paths");
         assertThat(paths.isObject()).isTrue();
         assertThat(paths.size()).isGreaterThan(0);

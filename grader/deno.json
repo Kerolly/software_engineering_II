@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true
+  },
+  "lint": {
+    "include": ["src/", "child/", "tests/"]
+  },
+  "fmt": {
+    "lineWidth": 120,
+    "include": ["src/", "child/", "tests/"]
+  },
+  "tasks": {
+    "check": "deno check src/main.ts src/selfcheck.ts && deno lint",
+    "test": "deno test --allow-env --allow-read tests/unit/",
+    "test:payloads": "deno test --allow-env --allow-net tests/payloads/"
+  }
+}

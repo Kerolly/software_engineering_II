@@ -17,7 +17,11 @@
 #
 # Not covered on purpose: docker-compose.yml (a local development database,
 # pinned to the PostgreSQL 18 tag; a major version needs a data migration).
-# Add the docker ecosystem when the backend and grader Dockerfiles land on main.
+# Add the backend to the docker ecosystem when its Dockerfile lands on main.
+#
+# grader/Dockerfile: the Deno and Node.js images, pinned by digest. Pyodide is
+# downloaded with npm pack inside the Dockerfile, which Dependabot does not see:
+# bump it by hand, together with the frontend's (grader/README.md).
 
 version: 2
 
@@ -79,4 +83,18 @@ updates:
         update-types: [minor, patch]
       frontend-security:
         applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /grader
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Europe/Bucharest
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+    groups:
+      grader-images:
         patterns: ["*"]

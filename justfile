@@ -17,9 +17,9 @@ infra:
 
 alias up := infra
 
-# Stop the dev infrastructure
+# Stop the dev infrastructure (the grader too)
 down:
-    docker compose down
+    docker compose --profile grader down
 
 # Restart the Docker services, optionally just one
 restart service="":
@@ -49,10 +49,19 @@ db-up:
 # Run all tests
 test: test-backend test-frontend
 
-# Run the backend tests (starts PostgreSQL if needed)
+# Run Checkstyle and backend tests (starts PostgreSQL if needed)
 [working-directory('backend')]
-test-backend: db-up
-    {{mvnw}} -B test
+test-backend: lint-backend db-up
+    {{mvnw}} -B test "-Dspring.profiles.active=test"
+
+# Start the grader in Docker, on GRADER_PORT (8090)
+grader:
+    docker compose --profile grader up -d --build --wait grader
+
+# Build the grader and run all its tests: unit tests, the self-check and the malicious payloads
+test-grader:
+    docker build --target test grader
+    docker compose --profile grader run --rm --build grader-tests
 
 # Run the frontend tests
 [working-directory('frontend')]
@@ -83,7 +92,7 @@ frontend-deps:
 # Run the backend on the host (needs JDK 25)
 [working-directory('backend')]
 dev-backend:
-    {{mvnw}} spring-boot:run
+    {{mvnw}} spring-boot:run "-Dspring-boot.run.profiles=local"
 
 # Run the frontend on the host (needs Node)
 dev-frontend: frontend-deps vite
@@ -111,4 +120,4 @@ lint-backend:
 # Regenerate backend/openapi.json (starts PostgreSQL if needed)
 [working-directory('backend')]
 gen-api: db-up
-    {{mvnw}} -B test "-Dtest=OpenApiSnapshotTest" "-Dopenapi.write=true"
+    {{mvnw}} -B test "-Dspring.profiles.active=test" "-Dtest=OpenApiSnapshotTest" "-Dopenapi.write=true"
