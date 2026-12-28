@@ -228,7 +228,7 @@ The impact stays small because XP is awarded only on the first solve, the daily 
 | Submissions per user per day | 200 | `app_settings` | `429`, with `Retry-After` set to midnight UTC |
 | Submissions per client IP per minute | 10 | `app_settings` | `429`, with `Retry-After` set to when the next one is allowed |
 | Submissions in flight for all users together | 5 (was 10; proposed in [grader.md](grader.md#31-capacity-and-waiting-times), decision 11) | `app_settings` | `503`, "the grader is busy", `Retry-After: 30`. Kept below the grader queue (10), so the queue never fills. |
-| Maximum code size | 16 KB | `app_settings` | `400` validation error |
+| Maximum code size | 8 KB (at most 16 KB) | `app_settings` | `400` validation error |
 | Grader queue length | 10 (was 20, see the row above) | grader environment (hard limit) | `503` from the grader; the backend retries or reports `INTERNAL_ERROR` |
 | Grader concurrency | 1 | grader environment (hard limit) | — |
 | Grader time, memory and output limits | measured in I7 | grader environment (hard limit) | per-test verdict |

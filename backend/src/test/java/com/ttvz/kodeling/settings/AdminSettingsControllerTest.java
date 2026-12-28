@@ -76,7 +76,7 @@ class AdminSettingsControllerTest {
         assertThat(jdbc.sql("SELECT current_schema()").query(String.class).single()).isEqualTo(SCHEMA);
         adminId = jdbc.sql("""
             INSERT INTO users (auth_subject, email, display_name, role)
-            VALUES (:subject, 'admin@example.test', 'Admin', 'ADMIN') RETURNING id
+            VALUES (:subject, 'test@example.test', 'Admin', 'ADMIN') RETURNING id
             """).param("subject", adminSubject).query(UUID.class).single();
     }
 
@@ -90,7 +90,7 @@ class AdminSettingsControllerTest {
             tuple("captainTotalXp", 250), tuple("commanderTotalXp", 400), tuple("easySolvesToUnlockMedium", 10),
             tuple("mediumSolvesToUnlockHard", 5), tuple("streakFreezeUnlockLevel", 3),
             tuple("previousStageSolvedPercent", 100), tuple("maxCodeSizeBytes", 8192),
-            tuple("submissionsPerUserPerMinute", 20));
+            tuple("submissionsPerUserPerMinute", 5));
         assertThat(seed.badges()).extracting(Badge::code, Badge::threshold, Badge::enabled).containsExactly(
             tuple("KD-01", 1, true), tuple("KD-02", 10, true), tuple("KD-03", 7, true), tuple("KD-04", 5, true),
             tuple("KD-05", 1, true), tuple("KD-06", 1, true));
@@ -146,6 +146,12 @@ class AdminSettingsControllerTest {
             rejected(MEDIUM, "{\"value\":" + value + "}", 400);
         }
         rejected("/maxHintsPerProblem", "{\"value\":4}", 400);
+        for (String key : List.of("/easyXp", "/mediumXp", "/hardXp", "/dailyXpCap")) {
+            rejected(key, "{\"value\":10001}", 400);
+        }
+        rejected("/cadetTotalXp", "{\"value\":1}", 400);
+        rejected("/maxCodeSizeBytes", "{\"value\":16385}", 400);
+        rejected("/submissionsPerUserPerMinute", "{\"value\":11}", 400);
         rejected("/pilotTotalXp", "{\"value\":80}", 400);
         rejected("/navigatorTotalXp", "{\"value\":29}", 400);
         rejected(BADGE, "{\"threshold\":0,\"enabled\":false}", 400);

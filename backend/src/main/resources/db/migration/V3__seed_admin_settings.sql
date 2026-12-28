@@ -25,14 +25,14 @@ CREATE TRIGGER stamp_badge_update
 INSERT INTO app_settings (key, value, value_type, min_value, max_value)
 VALUES
     -- Stardust and scoring
-    ('easyXp',                      '10',   'INTEGER', '0', NULL),
-    ('mediumXp',                    '20',   'INTEGER', '0', NULL),
-    ('hardXp',                      '40',   'INTEGER', '0', NULL),
-    ('dailyXpCap',                  '200',  'INTEGER', '0', NULL),
+    ('easyXp',                      '10',   'INTEGER', '0', '10000'),
+    ('mediumXp',                    '20',   'INTEGER', '0', '10000'),
+    ('hardXp',                      '40',   'INTEGER', '0', '10000'),
+    ('dailyXpCap',                  '200',  'INTEGER', '0', '10000'),
     ('hintXpPenaltyPercent',        '25',   'INTEGER', '0', '100'),
     ('maxHintsPerProblem',          '3',    'INTEGER', '0', '3'),
     -- Ranks (cumulative XP)
-    ('cadetTotalXp',                '0',    'INTEGER', '0', NULL),
+    ('cadetTotalXp',                '0',    'INTEGER', '0', '0'),
     ('pilotTotalXp',                '30',   'INTEGER', '0', NULL),
     ('navigatorTotalXp',            '80',   'INTEGER', '0', NULL),
     ('engineerTotalXp',             '150',  'INTEGER', '0', NULL),
@@ -44,8 +44,8 @@ VALUES
     ('streakFreezeUnlockLevel',     '3',    'INTEGER', '1', '6'),
     ('previousStageSolvedPercent',  '100',  'INTEGER', '0', '100'),
     -- Per-submission and per-user application limits
-    ('maxCodeSizeBytes',            '8192', 'INTEGER', '1', NULL),
-    ('submissionsPerUserPerMinute', '20',   'INTEGER', '1', NULL)
+    ('maxCodeSizeBytes',            '8192', 'INTEGER', '1', '16384'),
+    ('submissionsPerUserPerMinute', '5',    'INTEGER', '1', '10')
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO badges (code, name, description, rule_type, threshold, enabled)
