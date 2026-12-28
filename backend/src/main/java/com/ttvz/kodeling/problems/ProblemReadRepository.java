@@ -1,6 +1,8 @@
 package com.ttvz.kodeling.problems;
 
 import com.ttvz.kodeling.problems.dto.ProblemResponse.TestCase;
+import com.ttvz.kodeling.settings.IntegerSetting;
+import com.ttvz.kodeling.settings.SettingsReader;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -69,11 +71,13 @@ class ProblemReadRepository {
         """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final SettingsReader settings;
     private final ObjectReader argsReader;
     private final ObjectReader expectedReader;
 
-    ProblemReadRepository(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper) {
+    ProblemReadRepository(NamedParameterJdbcTemplate jdbc, SettingsReader settings, ObjectMapper mapper) {
         this.jdbc = jdbc;
+        this.settings = settings;
         this.argsReader = mapper.readerForListOf(Object.class).with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
         this.expectedReader = mapper.readerFor(Object.class).with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     }
@@ -84,9 +88,9 @@ class ProblemReadRepository {
 
     private MapSqlParameterSource accessParameters(UUID userId, long remaining) {
         return new MapSqlParameterSource("userId", userId)
-            .addValue("easyXp", ProblemDifficulty.EASY.baseXp())
-            .addValue("mediumXp", ProblemDifficulty.MEDIUM.baseXp())
-            .addValue("hardXp", ProblemDifficulty.HARD.baseXp()).addValue("remaining", remaining);
+            .addValue("easyXp", settings.getInt(IntegerSetting.EASY_XP))
+            .addValue("mediumXp", settings.getInt(IntegerSetting.MEDIUM_XP))
+            .addValue("hardXp", settings.getInt(IntegerSetting.HARD_XP)).addValue("remaining", remaining);
     }
 
     private MapSqlParameterSource parameters(UUID userId, ProblemListQuery query, long remaining) {

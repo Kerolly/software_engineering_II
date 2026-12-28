@@ -262,6 +262,15 @@ class ProblemControllerTest {
     }
 
     @Test
+    void appliesTheCurrentSettingsOnTheNextRequest() throws Exception {
+        problem(sector, 1, "target", "Target", "MEDIUM");
+        list("/target").andExpect(status().isForbidden());
+        db.update("UPDATE app_settings SET value = '0' WHERE key = 'easySolvesToUnlockMedium'");
+        db.update("UPDATE app_settings SET value = '25' WHERE key = 'mediumXp'");
+        list("/target").andExpect(status().isOk()).andExpect(jsonPath("$.baseXp").value(25));
+    }
+
+    @Test
     void rejectsInvalidPagingSortingAndFilterValues() throws Exception {
         for (String query : new String[]{"size=0", "size=101", "page=-1", "sort=slug,desc", "sort=title",
             "sort=title,sideways", "sort=title,asc,desc", "stageId=bad", "difficulty=BAD", "locked=unknown"}) {
