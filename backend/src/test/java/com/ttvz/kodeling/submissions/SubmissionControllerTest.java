@@ -60,6 +60,7 @@ class SubmissionControllerTest {
     private UUID stage;
     private UUID sector;
     private UUID revision;
+    private String perMinute;
 
     @Autowired
     SubmissionControllerTest(JdbcTemplate db, WebApplicationContext context, ObjectMapper mapper) {
@@ -70,6 +71,9 @@ class SubmissionControllerTest {
 
     @BeforeEach
     void createProblem() {
+        perMinute = db.queryForObject("SELECT value FROM app_settings WHERE key = 'submissionsPerUserPerMinute'",
+            String.class);
+        db.update("UPDATE app_settings SET value = '5' WHERE key = 'submissionsPerUserPerMinute'");
         user = user(subject);
         stage = id("INSERT INTO stages (language_id, name, position, status) "
             + "SELECT id, 'Submissions', 900, 'LIVE' FROM languages WHERE code = 'PYTHON' RETURNING id");
@@ -82,6 +86,10 @@ class SubmissionControllerTest {
 
     @AfterEach
     void deleteEverything() {
+        for (String table : new String[]{"xp_events", "user_badges", "activity_days", "user_streaks"}) {
+            db.update("DELETE FROM " + table
+                + " WHERE user_id IN (SELECT id FROM users WHERE email = 'submitter@example.test')");
+        }
         var revisions = db.queryForList("SELECT r.id FROM problem_revisions r JOIN problems p ON p.id = r.problem_id "
             + "WHERE p.sector_id = ?", UUID.class, sector);
         for (UUID of : revisions) {
@@ -94,7 +102,7 @@ class SubmissionControllerTest {
         db.update("DELETE FROM sectors WHERE id = ?", sector);
         db.update("DELETE FROM stages WHERE id = ?", stage);
         db.update("DELETE FROM users WHERE email = 'submitter@example.test'");
-        db.update("UPDATE app_settings SET value = '5' WHERE key = 'submissionsPerUserPerMinute'");
+        db.update("UPDATE app_settings SET value = ? WHERE key = 'submissionsPerUserPerMinute'", perMinute);
     }
 
     @Test

@@ -173,7 +173,7 @@ The full list, with the tokens each one uses, is in [components.md](design-syste
 - **Mission row:** a status icon, the number in mono, the title, tags, then difficulty, Stardust and a bookmark. Locked rows stay visible at reduced opacity with the unlock rule ("1 more Easy mission to unlock").
 - **Workspace:** a split pane with the statement (Description, Submissions, Notes tabs, the examples, the visible tests and the hints) and the editor. Above the editor: the file tab, a language picker (Python 3.12; JavaScript and C++ shown as "Coming later") and Reset. Below it: a results drawer with per-test rows and a console. Run executes in the browser; Submit is graded on the server.
 - **Code editor:** CodeMirror 6 in the prototype, on `bg-code`, with mono 14px / 1.75, `text-subtle` line numbers, a 2px `primary` caret, a soft active-line fill and a `primary` bracket match.
-- **Hints:** up to three, revealed in order. Each one asks first: "This mission will award 7.5 Stardust instead of 10."
+- **Hints:** up to three, revealed in order. Each one asks first: "This mission will award 7 Stardust instead of 10."
 - **Mission Complete:** a compact dialog on `band` with no scrollbar. It shows the check, the Stardust earned, the rank bar, the new patch, the streak and any unlock, then "Next mission" and "Back to the map".
 - **Forms (admin):** 38px fields on `bg-well` with a `border-line` edge. Focus shows a `primary` edge and a 3px soft ring. Invalid JSON shows an `error` edge while typing.
 

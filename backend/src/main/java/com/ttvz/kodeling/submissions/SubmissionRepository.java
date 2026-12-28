@@ -77,6 +77,11 @@ class SubmissionRepository {
             .param("status", status.name()).param("passed", testsPassed).param("id", id).update() == 1;
     }
 
+    void saveReward(UUID id, String reward) {
+        jdbc.sql("UPDATE submissions SET reward = CAST(:reward AS jsonb) WHERE id = :id")
+            .param("reward", reward).param("id", id).update();
+    }
+
     void insertResult(UUID submissionId, Grader.Result result, String actualOutput, Grader.Error error) {
         int rows = jdbc.sql("""
             INSERT INTO test_results (submission_id, problem_revision_id, test_case_id, test_index, status,
@@ -101,14 +106,14 @@ class SubmissionRepository {
     Optional<Header> find(UUID userId, UUID id) {
         return jdbc.sql("""
             SELECT s.id, p.slug, s.language, s.status, s.code, s.tests_total, s.tests_passed,
-                   s.submitted_at, s.finished_at
+                   s.submitted_at, s.finished_at, s.reward
             FROM submissions s JOIN problems p ON p.id = s.problem_id
             WHERE s.id = :id AND s.user_id = :userId
             """).param("id", id).param("userId", userId).query((rs, row) -> new Header(
                 rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("language"),
                 SubmissionStatus.valueOf(rs.getString("status")), rs.getString("code"),
                 rs.getInt("tests_total"), rs.getInt("tests_passed"),
-                instant(rs, "submitted_at"), instant(rs, "finished_at"))).optional();
+                instant(rs, "submitted_at"), instant(rs, "finished_at"), rs.getString("reward"))).optional();
     }
 
     List<SubmissionResponse.SubmissionTestResult> results(UUID submissionId) {
@@ -163,6 +168,6 @@ class SubmissionRepository {
     }
 
     record Header(UUID id, String problemSlug, String language, SubmissionStatus status, String code,
-                  int testsTotal, int testsPassed, Instant submittedAt, Instant finishedAt) {
+                  int testsTotal, int testsPassed, Instant submittedAt, Instant finishedAt, String reward) {
     }
 }
