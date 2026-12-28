@@ -34,6 +34,15 @@ const FOOTER_COLUMNS = [
       { to: '/register', label: 'Create account' },
     ],
   },
+  {
+    title: 'Kodeling',
+    // These pages do not exist yet; for now the links stay on the landing page (as in the prototype).
+    links: [
+      { to: '/', label: 'About' },
+      { to: '/', label: 'Privacy' },
+      { to: '/', label: 'Terms' },
+    ],
+  },
 ]
 
 /**
@@ -93,7 +102,7 @@ function PublicFrame() {
 
       <footer className="text-sm text-muted">
         <div className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)] pb-[110px] pt-14">
-          <div className="grid grid-cols-2 gap-8 border-b border-line pb-8 md:grid-cols-[1.4fr_repeat(2,minmax(0,1fr))]">
+          <div className="grid grid-cols-2 gap-8 border-b border-line pb-8 md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]">
             <div className="col-span-2 md:col-span-1">
               <img src={logo} alt="Kodeling" width="93" height="46" className="-ml-3" />
               <p className="mt-3 max-w-[280px]">{t('Learn to code by doing. One mission at a time.')}</p>
@@ -104,7 +113,7 @@ function PublicFrame() {
                 <h2 className="mb-3 text-sm font-semibold text-base-content">{t(column.title)}</h2>
                 <ul>
                   {column.links.map((link) => (
-                    <li key={link.to} className="my-2">
+                    <li key={link.label} className="my-2">
                       {link.to.startsWith('#') ? (
                         <a href={link.to} className="hover:text-base-content">
                           {t(link.label)}
@@ -120,7 +129,10 @@ function PublicFrame() {
               </nav>
             ))}
           </div>
-          <p className="pt-5 text-[13px] text-subtle">© {CURRENT_YEAR} Kodeling</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-5 text-[13px] text-subtle">
+            <p>© {CURRENT_YEAR} Kodeling</p>
+            <p>{t('Interactive prototype · sample data')}</p>
+          </div>
         </div>
       </footer>
     </div>
