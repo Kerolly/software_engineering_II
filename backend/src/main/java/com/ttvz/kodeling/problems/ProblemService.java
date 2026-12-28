@@ -4,6 +4,8 @@ import com.ttvz.kodeling.common.exception.ProblemLockedException;
 import com.ttvz.kodeling.common.exception.ResourceNotFoundException;
 import com.ttvz.kodeling.problems.dto.ProblemPage;
 import com.ttvz.kodeling.problems.dto.ProblemResponse;
+import com.ttvz.kodeling.settings.IntegerSetting;
+import com.ttvz.kodeling.settings.SettingsReader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,12 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class ProblemService {
-    private static final int EASY_SOLVES_TO_UNLOCK_MEDIUM = 10;
-
     private final ProblemReadRepository repository;
 
-    ProblemService(ProblemReadRepository repository) {
+    private final SettingsReader settings;
+
+    ProblemService(ProblemReadRepository repository, SettingsReader settings) {
         this.repository = repository;
+        this.settings = settings;
     }
 
     // The total, page and unlock state must describe the same database snapshot.
@@ -61,7 +64,8 @@ class ProblemService {
     }
 
     private long remainingEasy(UUID userId) {
-        return Math.max(0, EASY_SOLVES_TO_UNLOCK_MEDIUM - repository.countSolvedEasy(userId));
+        int required = settings.getInt(IntegerSetting.EASY_SOLVES_TO_UNLOCK_MEDIUM);
+        return Math.max(0, required - repository.countSolvedEasy(userId));
     }
 
     private static String unlockMessage(long remaining) {

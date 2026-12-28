@@ -10,6 +10,204 @@
     "description" : "Default server"
   } ],
   "paths" : {
+    "/api/v1/admin/settings" : {
+      "get" : {
+        "tags" : [ "admin-settings" ],
+        "summary" : "List game settings and badge rules with their last editor",
+        "operationId" : "listAdminSettings",
+        "responses" : {
+          "200" : {
+            "description" : "Current configuration",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminSettingsResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Missing identity profile data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, invalid or revoked authentication",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Administrator access required or account restricted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/settings/badges/{code}" : {
+      "patch" : {
+        "tags" : [ "admin-settings" ],
+        "summary" : "Change a badge threshold, its activation, or both",
+        "operationId" : "updateAdminBadge",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BadgeUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Badge saved"
+          },
+          "400" : {
+            "description" : "Invalid badge update",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown badge code",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, invalid or revoked authentication",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Administrator access required or account restricted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/settings/{key}" : {
+      "patch" : {
+        "tags" : [ "admin-settings" ],
+        "summary" : "Change one integer setting",
+        "operationId" : "updateAdminSetting",
+        "parameters" : [ {
+          "name" : "key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Setting saved"
+          },
+          "400" : {
+            "description" : "Invalid value, range or rank order",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown setting key",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, invalid or revoked authentication",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Administrator access required or account restricted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "tags" : [ "users" ],
@@ -425,6 +623,72 @@
   },
   "components" : {
     "schemas" : {
+      "AdminSettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "settings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Setting"
+            }
+          },
+          "badges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Badge"
+            }
+          }
+        }
+      },
+      "Badge" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "ruleType" : {
+            "type" : "string"
+          },
+          "threshold" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "updatedBy" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Null until the first admin edit."
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BadgeUpdate" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "description" : "Supply threshold, enabled, or both. Omitted fields keep their current values.",
+        "minProperties" : 1,
+        "properties" : {
+          "threshold" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -620,6 +884,50 @@
             }
           }
         }
+      },
+      "Setting" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "group" : {
+            "type" : "string",
+            "enum" : [ "SCORING", "RANKS", "ACCESS", "LIMITS" ]
+          },
+          "value" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "maxValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "updatedBy" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Null until the first admin edit."
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "SettingUpdate" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "value" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "value" ]
       },
       "Stage" : {
         "type" : "object",
