@@ -33,7 +33,7 @@ sequenceDiagram
 
 **What it shows.** There is no admin UI before the first admin exists, so the backend creates them at startup from `ADMIN_BOOTSTRAP_EMAILS` and `ADMIN_BOOTSTRAP_PASSWORD`. In production it refuses to start if the password is weak or still the placeholder.
 
-Sign-up with email and password is open and Firebase does not verify the email, so someone could register an admin's email before the first startup. That is why, when the account already exists, the backend does not trust it: it sets the bootstrap password and revokes the refresh tokens, so only the person who knows the bootstrap password gets in. The new admins are marked `must_change_password`, and can do nothing else until they change it (section 10).
+Sign-up with email and password is open and Firebase does not verify the email, so someone could register an admin's email before the first startup. That is why the backend never adopts an account that it did not create: it deletes the account and creates a new one, with a new Firebase uid. Setting a new password and revoking the refresh tokens is not enough, because an email change requested before the reset can still be completed after it, and moves the account to another address. For the same reason, a token gets the `ADMIN` role only while its email is the one stored for that administrator. On the Auth emulator this second check is the one that stops the attack, because the emulator ties a pending email change to the address and not to the account. Someone who signed up with the address before becoming an admin starts again with a new profile. The new admins are marked `must_change_password`, and can do nothing else until they change it (section 10).
 
 Bootstrap runs at **every** startup. It skips an admin who already chose a password (`ADMIN` with `must_change_password = false`) to avoid resetting a legitimate password.
 
@@ -58,9 +58,12 @@ sequenceDiagram
                 BE->>DB: Find the user by auth_subject
                 alt already ADMIN and must_change_password is false
                     Note over BE,DB: Skip, this admin already chose a password
-                else
+                else already ADMIN and must_change_password is true
                     BE->>FB: Set the bootstrap password and revoke refresh tokens
-                    BE->>DB: Upsert user (role ADMIN, must_change_password true)
+                    BE->>DB: Update user (must_change_password true)
+                else not created by the backend
+                    BE->>FB: Delete the account, create a new one with the bootstrap password
+                    BE->>DB: INSERT user (role ADMIN, must_change_password true)
                 end
             else
                 BE->>FB: Create the account with the bootstrap password
