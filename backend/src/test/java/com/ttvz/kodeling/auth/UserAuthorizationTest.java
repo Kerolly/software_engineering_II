@@ -111,6 +111,33 @@ class UserAuthorizationTest {
     }
 
     @Test
+    void adminRoleDoesNotFollowAChangedEmailAddress() throws Exception {
+        User admin = createAdmin(authSubject);
+
+        jdbcTemplate.update(
+            "UPDATE users SET email = 'admin@example.com' WHERE id = ?",
+            admin.getId()
+        );
+
+        // The token still carries test@example.com.
+        for (String path : new String[] {"/api/v1/admin/example", "/api/v1/me"}) {
+            mockMvc.perform(get(path)
+                    .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type")
+                    .value("https://kodeling/errors/forbidden"));
+        }
+
+        requirePasswordChange(admin);
+
+        mockMvc.perform(post("/api/v1/me/password")
+                .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.type")
+                .value("https://kodeling/errors/forbidden"));
+    }
+
+    @Test
     void blockedUserCannotAccessProtectedRoutes() throws Exception {
         User user = createUser(authSubject);
         User admin = createAdmin(adminSubject);

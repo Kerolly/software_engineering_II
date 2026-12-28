@@ -2,6 +2,8 @@ package com.ttvz.kodeling.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -59,9 +61,11 @@ class AdminBootstrapTransactionTest {
         UserRecord secondAccount = mock(UserRecord.class);
         when(firstAccount.getUid()).thenReturn(firstUid);
         when(secondAccount.getUid()).thenReturn(secondUid);
-        when(firebase.findByEmail(FIRST)).thenReturn(Optional.of(firstAccount));
+        when(firebase.findByEmail(FIRST)).thenReturn(Optional.empty()).thenReturn(Optional.of(firstAccount));
         when(firebase.findByEmail(SECOND)).thenThrow(mock(FirebaseAuthException.class))
-            .thenReturn(Optional.of(secondAccount));
+            .thenReturn(Optional.empty());
+        when(firebase.createUser(eq(FIRST), anyString(), anyString())).thenReturn(firstAccount);
+        when(firebase.createUser(eq(SECOND), anyString(), anyString())).thenReturn(secondAccount);
 
         assertThatThrownBy(() -> runner.run(null)).isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("Firebase admin bootstrap failed");
