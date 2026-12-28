@@ -82,12 +82,14 @@ class SubmissionControllerTest {
 
     @AfterEach
     void deleteEverything() {
-        String ours = "(SELECT r.id FROM problem_revisions r JOIN problems p ON p.id = r.problem_id "
-            + "WHERE p.sector_id = '" + sector + "')";
-        db.update("DELETE FROM test_results WHERE problem_revision_id IN " + ours);
-        db.update("DELETE FROM submissions WHERE problem_revision_id IN " + ours);
-        db.update("DELETE FROM test_cases WHERE problem_revision_id IN " + ours);
-        db.update("DELETE FROM problem_revisions WHERE id IN " + ours);
+        var revisions = db.queryForList("SELECT r.id FROM problem_revisions r JOIN problems p ON p.id = r.problem_id "
+            + "WHERE p.sector_id = ?", UUID.class, sector);
+        for (UUID of : revisions) {
+            db.update("DELETE FROM test_results WHERE problem_revision_id = ?", of);
+            db.update("DELETE FROM submissions WHERE problem_revision_id = ?", of);
+            db.update("DELETE FROM test_cases WHERE problem_revision_id = ?", of);
+            db.update("DELETE FROM problem_revisions WHERE id = ?", of);
+        }
         db.update("DELETE FROM problems WHERE sector_id = ?", sector);
         db.update("DELETE FROM sectors WHERE id = ?", sector);
         db.update("DELETE FROM stages WHERE id = ?", stage);
