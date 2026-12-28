@@ -10,6 +10,9 @@ import java.time.Instant;
 @Service
 public class UserSyncService {
 
+    private static final int MAX_EMAIL_LENGTH = 254;
+    private static final int MAX_DISPLAY_NAME_LENGTH = 100;
+
     private final UserRepository userRepository;
     private final UserStreakRepository userStreakRepository;
 
@@ -32,9 +35,9 @@ public class UserSyncService {
         String email,
         String displayName
     ) {
-        if (!hasProfileText(email) || !hasProfileText(displayName)) {
+        if (!isProfileText(email, MAX_EMAIL_LENGTH) || !isProfileText(displayName, MAX_DISPLAY_NAME_LENGTH)) {
             throw new BadRequestException(
-                "Email and display name are required"
+                "A valid email and display name are required"
             );
         }
 
@@ -56,9 +59,10 @@ public class UserSyncService {
         return user;
     }
 
-    private static boolean hasProfileText(String value) {
-        // Preserve the original trim-based validation and store the supplied text verbatim.
-        return value != null && StringUtils.hasLength(value.trim());
+    /** The user chooses this text in the sign-up form or through Firebase's API. It is stored verbatim. */
+    private static boolean isProfileText(String value, int maxLength) {
+        return value != null && StringUtils.hasLength(value.trim()) && value.length() <= maxLength
+            && value.chars().noneMatch(Character::isISOControl);
     }
 
     @Transactional
