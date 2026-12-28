@@ -1,5 +1,6 @@
 import { useLanguage } from '../../i18n/languageContext'
 import { CheckIcon, StarIcon } from './icons'
+import { Reveal } from './Reveal'
 
 // Sample data for the static demo (the same mission as in the prototype). Nothing here is sent anywhere.
 const TESTS = ['solve([1, 2, 3, 4]) == 6', 'solve([1, 3, 5]) == 0', 'solve([-2, -4, 3]) == -6', 'solve([]) == 0']
@@ -35,7 +36,7 @@ export function MissionDemo() {
   const { t } = useLanguage()
 
   return (
-    <div className="mx-auto mt-[clamp(48px,7vw,88px)] w-full max-w-[1120px] px-[max(3vw,16px)]">
+    <Reveal delay={3} className="mx-auto mt-[clamp(48px,7vw,88px)] w-full max-w-[1120px] px-[max(3vw,16px)]">
       <div
         role="img"
         aria-label={t('Example: the mission Sum of even numbers, solved, with all 4 tests passed')}
@@ -119,6 +120,6 @@ export function MissionDemo() {
           </div>
         </div>
       </div>
-    </div>
+    </Reveal>
   )
 }

@@ -1,6 +1,7 @@
 import { useLanguage } from '../../i18n/languageContext'
 import { BulbIcon, CircleCheckIcon, CpuIcon, FlameIcon } from './icons'
 import { MOMENTUM_REASONS } from './landingData'
+import { Reveal } from './Reveal'
 
 const ICONS = { cpu: CpuIcon, check: CircleCheckIcon, flame: FlameIcon, bulb: BulbIcon } as const
 
@@ -11,7 +12,7 @@ export function Momentum() {
   return (
     <section aria-label={t('Built for momentum')} className="pb-[clamp(80px,11vw,150px)]">
       <div className="mx-auto grid w-full max-w-[1400px] items-start gap-[clamp(40px,7vw,120px)] px-[max(3vw,16px)] min-[901px]:grid-cols-2">
-        <div>
+        <Reveal>
           <p className="mb-3 text-[17px] font-semibold text-primary">{t('Built for momentum')}</p>
           <h2 className="text-[clamp(34px,5vw,56px)] font-semibold leading-[1.05] tracking-[-0.04em]">
             {t('Press Run. See the answer.')}
@@ -22,14 +23,16 @@ export function Momentum() {
               {t('to wait when you press Run. Your code runs in the browser, so feedback arrives as fast as you can type.')}
             </small>
           </p>
-        </div>
+        </Reveal>
 
         <ul>
           {MOMENTUM_REASONS.map((reason, index) => {
             const Icon = ICONS[reason.icon]
             return (
-              <li
+              <Reveal
+                as="li"
                 key={reason.title}
+                delay={index}
                 className={`grid grid-cols-[auto_1fr] gap-[18px] border-t border-line py-[26px] ${
                   index === MOMENTUM_REASONS.length - 1 ? 'border-b' : ''
                 }`}
@@ -41,7 +44,7 @@ export function Momentum() {
                   <h3 className="text-[19px] font-semibold tracking-[-0.015em]">{t(reason.title)}</h3>
                   <p className="mt-1 text-base text-muted">{t(reason.text)}</p>
                 </div>
-              </li>
+              </Reveal>
             )
           })}
         </ul>

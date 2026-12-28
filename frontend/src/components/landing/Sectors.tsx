@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from 'react'
 import { useLanguage } from '../../i18n/languageContext'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 import { LANGUAGES, SECTORS, STAGES } from './landingData'
+import { Reveal } from './Reveal'
 import { SectorPlanet } from './SectorPlanet'
 
 function prefersReducedMotion() {
@@ -52,7 +53,7 @@ export function Sectors() {
   return (
     <section id="map" aria-label={t('Sectors')} className="scroll-mt-16 py-[clamp(80px,11vw,150px)]">
       <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-end justify-between gap-6 px-[max(3vw,16px)]">
-        <div>
+        <Reveal>
           <p className="mb-3 flex items-center gap-2 text-[17px] font-semibold text-primary">
             <PythonBadge />
             Python · {t('Stage 1')} · {t('Foundations')}
@@ -65,8 +66,8 @@ export function Sectors() {
               'Six sectors, from your first variable to your own functions. Medium missions open once you have solved 10 Easy ones.',
             )}
           </p>
-        </div>
-        <div className="flex gap-2.5 max-[600px]:hidden">
+        </Reveal>
+        <Reveal delay={1} className="flex gap-2.5 max-[600px]:hidden">
           <button
             type="button"
             onClick={() => scrollRail(-1)}
@@ -83,7 +84,7 @@ export function Sectors() {
           >
             <ChevronRightIcon className="size-5" />
           </button>
-        </div>
+        </Reveal>
       </div>
 
       <div
@@ -130,7 +131,7 @@ export function Sectors() {
       </div>
 
       <div className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)]">
-        <div className="mt-7 flex flex-wrap items-center gap-y-3 rounded-[14px] bg-base-200 px-5 py-[18px] ring-1 ring-base-content/10 max-[600px]:flex-col max-[600px]:items-stretch">
+        <Reveal className="mt-7 flex flex-wrap items-center gap-y-3 rounded-[14px] bg-base-200 px-5 py-[18px] ring-1 ring-base-content/10 max-[600px]:flex-col max-[600px]:items-stretch">
           {STAGES.map((stage, index) => (
             <div key={stage.label} className="contents">
               {index > 0 && (
@@ -170,7 +171,7 @@ export function Sectors() {
             ))}
             <em className="text-xs not-italic">{t('later')}</em>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   )
