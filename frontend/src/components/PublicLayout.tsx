@@ -86,7 +86,11 @@ function PublicFrame() {
           <div className="ml-auto flex items-center gap-1.5">
             <LanguageSwitch />
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
-            <Link to="/login" className="btn btn-ghost h-9 min-h-9 rounded-[7px] px-3.5 text-sm font-semibold">
+            {/* On narrow phones the two buttons do not fit next to the switches (more so in Romanian); Sign in stays in the footer and in the Create account window. */}
+            <Link
+              to="/login"
+              className="btn btn-ghost h-9 min-h-9 rounded-[7px] px-3.5 text-sm font-semibold max-[479px]:hidden"
+            >
               {t('Sign in')}
             </Link>
             <Link to="/register" className="btn btn-primary h-9 min-h-9 rounded-[7px] px-3.5 text-sm font-semibold">
