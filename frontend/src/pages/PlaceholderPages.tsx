@@ -43,6 +43,15 @@ export function LoginPage() {
   )
 }
 
+export function RegisterPage() {
+  return (
+    <PlaceholderShell
+      title="Create account"
+      description="Firebase authentication placeholder. Users will create an account here."
+    />
+  )
+}
+
 export function ProblemsPage() {
   return (
     <PlaceholderShell
