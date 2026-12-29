@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import logoOnDark from '../assets/logo/kodeling-logo-on-dark.svg'
-import logoOnLight from '../assets/logo/kodeling-logo-on-light.svg'
+import { Logo } from './Logo'
 
 export type AuthMode = 'sign-in' | 'sign-up'
 
@@ -54,9 +53,7 @@ export function AuthCard({ mode, title, subtitle, onClose, children }: AuthCardP
       </button>
 
       <Link to="/" aria-label="Kodeling home" className="mx-auto mb-4 block w-fit">
-        {/* The logo has a version for each theme; the one that does not match is hidden. */}
-        <img src={logoOnDark} alt="Kodeling" width="93" height="46" className="block [[data-theme=kodeling-light]_&]:hidden" />
-        <img src={logoOnLight} alt="" width="93" height="46" className="hidden [[data-theme=kodeling-light]_&]:block" />
+        <Logo className="block" />
       </Link>
 
       <nav aria-label="Account" className="mb-6 flex gap-0.5 rounded-[9px] bg-base-100 p-0.5 ring-1 ring-base-300">
