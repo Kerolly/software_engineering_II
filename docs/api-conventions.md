@@ -50,6 +50,7 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 | `403` | Authenticated, but not allowed |
 | `404` | Resource does not exist |
 | `409` | Conflict with the current state |
+| `413` | The request body is larger than 256 KB (`RequestBodyLimitFilter`) |
 | `429` | Too many requests; `Retry-After` says when to try again |
 | `503` | Temporarily unavailable or busy; with `Retry-After` when known |
 
