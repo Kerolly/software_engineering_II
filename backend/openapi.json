@@ -1100,7 +1100,7 @@
             "type" : "string",
             "format" : "password",
             "maxLength" : 128,
-            "minLength" : 12,
+            "minLength" : 6,
             "writeOnly" : true
           }
         },

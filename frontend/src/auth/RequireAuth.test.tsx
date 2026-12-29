@@ -1,17 +1,20 @@
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { httpClient } from '../api/httpClient'
 import { ana } from '../test/fakeAuthService'
 import { learner, renderApp } from '../test/renderApp'
+import { minAdminPasswordLength } from './validation'
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllEnvs()
 })
 
 describe('the first password of an admin', () => {
   it('must be changed before any page opens', async () => {
+    vi.stubEnv('VITE_FIREBASE_AUTH_EMULATOR_URL', '')
     const { report, service } = renderApp('/leaderboard', learner)
     let changed = false
     const sent: string[] = []
@@ -36,6 +39,9 @@ describe('the first password of an admin', () => {
 
     await user.type(password, 'too-short{Enter}')
     expect(password).toHaveAccessibleDescription('Use at least 12 characters.')
+    vi.stubEnv('VITE_FIREBASE_AUTH_EMULATOR_URL', 'http://127.0.0.1:9099')
+    expect(minAdminPasswordLength()).toBe(6)
+    vi.stubEnv('VITE_FIREBASE_AUTH_EMULATOR_URL', '')
     await user.type(password, '-but-now-long')
     await user.type(screen.getByLabelText('Repeat the new password'), 'something else{Enter}')
     expect(screen.getByLabelText('Repeat the new password')).toHaveAccessibleDescription(/not the same/)

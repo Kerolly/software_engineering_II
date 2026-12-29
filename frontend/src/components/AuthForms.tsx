@@ -5,8 +5,8 @@ import { toProblemDetail } from '../api/problemDetail'
 import { describeAuthError } from '../auth/authErrors'
 import { useAuth } from '../auth/AuthContext'
 import {
-  MIN_ADMIN_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  minAdminPasswordLength,
   validateSignIn,
   validateSignUp,
   type FieldErrors,
@@ -189,8 +189,8 @@ export function ChangePasswordForm() {
 
     setErrors({})
     setFormError(null)
-    if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
-      setErrors({ password: `Use at least ${MIN_ADMIN_PASSWORD_LENGTH} characters.` })
+    if (password.length < minAdminPasswordLength()) {
+      setErrors({ password: `Use at least ${minAdminPasswordLength()} characters.` })
       return passwordRef.current?.focus()
     }
     // Nobody can reset this password from the app, so a typing mistake would lock the admin out.
@@ -229,7 +229,7 @@ export function ChangePasswordForm() {
         label="New password"
         type="password"
         autoComplete="new-password"
-        placeholder={`At least ${MIN_ADMIN_PASSWORD_LENGTH} characters`}
+        placeholder={`At least ${minAdminPasswordLength()} characters`}
         value={password}
         error={errors.password}
         onChange={(event) => setPassword(event.target.value)}

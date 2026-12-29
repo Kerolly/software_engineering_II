@@ -51,7 +51,7 @@ export const UpdateTimeZoneResponse = zod.object({
 /**
  * @summary Change initial administrator password
  */
-export const changePasswordBodyNewPasswordMin = 12;
+export const changePasswordBodyNewPasswordMin = 6;
 export const changePasswordBodyNewPasswordMax = 128;
 
 
