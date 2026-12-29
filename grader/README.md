@@ -2,7 +2,7 @@
 
 The service that runs a submitted solution against the tests and returns a verdict per test, so the server decides the result and never the browser. Deno with Pyodide (Python 3.14 in WebAssembly), as designed in `docs/design/grader.md` (pull request #12) and reviewed in [submission-verification.md](../docs/design/submission-verification.md).
 
-The backend calls `POST /grade` for each learner submission, for admin dry runs and to check the saved reference solution before publishing a problem. Both clients use `GRADER_URL` and `GRADER_SHARED_SECRET`. Start the grader separately from `just dev`:
+The backend calls `POST /grade` for each learner submission, for admin dry runs and to check the saved reference solution before publishing a problem. The shared backend client uses `GRADER_URL` and `GRADER_SHARED_SECRET`. The default URL is `http://127.0.0.1:${GRADER_PORT}` (port 8090 by default). Start the grader separately from `just dev`:
 
 ```bash
 just grader        # build and start it in Docker on http://localhost:8090

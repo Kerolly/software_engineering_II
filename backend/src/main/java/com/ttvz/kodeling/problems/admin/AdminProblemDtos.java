@@ -47,6 +47,6 @@ public final class AdminProblemDtos {
         @Schema(types = {"string", "null"}) String starterCode,
         @Schema(types = {"string", "null"}) String referenceSolution, List<EditorTestCase> testCases,
         @ArraySchema(maxItems = 3, schema = @Schema(types = {"string", "null"})) List<String> hints,
-        @ArraySchema(uniqueItems = true) List<String> tags) {
+        @ArraySchema(uniqueItems = true, schema = @Schema(maxLength = 64)) List<String> tags) {
     }
 }

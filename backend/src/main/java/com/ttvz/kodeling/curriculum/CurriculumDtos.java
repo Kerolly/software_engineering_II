@@ -43,8 +43,14 @@ public final class CurriculumDtos {
                          @Schema(types = {"string", "null"}, format = "date-time") OffsetDateTime archivedAt) {
     }
 
-    public record CreateLanguage(@NotBlank String code, @NotBlank String name,
+    public record CreateLanguage(@NotBlank @Schema(maxLength = 32) String code, @NotBlank String name,
                                  @Schema(defaultValue = "false") Boolean enabled) {
+        public CreateLanguage {
+            if (code != null && code.codePointCount(0, code.length()) > 32) {
+                throw new IllegalArgumentException("Language codes may have at most 32 characters");
+            }
+        }
+
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         static CreateLanguage parse(JsonNode body) {
             fields(body, "code", "name", "enabled");

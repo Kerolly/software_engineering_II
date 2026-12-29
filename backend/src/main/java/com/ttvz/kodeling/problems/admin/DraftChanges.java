@@ -73,6 +73,8 @@ record DraftChanges(JsonNode fields) {
                 || (test.hasNonNull("args") && !test.get("args").isArray())) {
                 throw invalid("Each test needs an object with optional args (array), expected and description");
             }
+            validateNumbers(test.path("args"));
+            validateNumbers(test.path("expected"));
             validateText(test.get("description"), "description");
         }
         if (fields.path("hints").size() > 3) {
@@ -84,9 +86,26 @@ record DraftChanges(JsonNode fields) {
         Set<String> tags = new HashSet<>();
         for (JsonNode tag : fields.path("tags")) {
             validateText(tag, "tag");
+            if (tag.isString() && tag.stringValue().codePointCount(0, tag.stringValue().length()) > 64) {
+                throw invalid("Tags may have at most 64 characters");
+            }
             if (!tag.isString() || tag.stringValue().isBlank() || !tags.add(tag.stringValue())) {
                 throw invalid("Tags must be distinct non-blank strings");
             }
+        }
+    }
+
+    private static void validateNumbers(JsonNode value) {
+        if (value.isNumber()) {
+            var number = value.decimalValue();
+            long scale = number.scale();
+            long integerDigits = Math.max(1L, number.precision() - scale);
+            if (integerDigits + Math.max(0L, scale) > 400) {
+                throw invalid("Test numbers may have at most 400 decimal digits");
+            }
+        }
+        for (JsonNode child : value) {
+            validateNumbers(child);
         }
     }
 

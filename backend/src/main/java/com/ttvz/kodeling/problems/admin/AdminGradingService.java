@@ -2,12 +2,12 @@ package com.ttvz.kodeling.problems.admin;
 
 import com.ttvz.kodeling.common.exception.BadRequestException;
 import com.ttvz.kodeling.common.exception.ConflictException;
+import com.ttvz.kodeling.grader.GradeRequest.GradeTest;
+import com.ttvz.kodeling.grader.GradeRequest;
 import com.ttvz.kodeling.problems.admin.AdminProblemDtos.AdminProblemEditor;
 import com.ttvz.kodeling.problems.admin.Grading.DryRunInput;
 import com.ttvz.kodeling.problems.admin.Grading.GradeOutcome;
 import com.ttvz.kodeling.problems.admin.Grading.GradeReport;
-import com.ttvz.kodeling.problems.admin.Grading.GradeRequest;
-import com.ttvz.kodeling.problems.admin.Grading.GradeTest;
 import com.ttvz.kodeling.problems.admin.Grading.Snapshot;
 import com.ttvz.kodeling.problems.admin.Grading.TestStatus;
 import java.nio.charset.StandardCharsets;

@@ -53,6 +53,14 @@ class AdminCurriculumControllerTest {
     }
 
     @Test
+    void enforcesLanguageCodeLengthAtCreation() throws Exception {
+        String code = "X".repeat(32);
+        String body = "{\"code\":\"%s\",\"name\":\"Test\"}";
+        create(LANGUAGES, body.formatted(code), LANGUAGES);
+        rejected(post(LANGUAGES), body.formatted(code + "X"), 400);
+    }
+
+    @Test
     void createsEditsAndArchivesAllLevels() throws Exception {
         UUID language = create(LANGUAGES, "{\"code\":\"NEW\",\"name\":\"New language\"}", LANGUAGES)
             .id();

@@ -62,6 +62,12 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 
 ## Admin curriculum
 
+Language codes accept up to 32 Unicode code points. Each problem tag accepts up to 64.
+These are API input limits on the indexed PostgreSQL text fields. Test arguments and expected values,
+including nested values, accept numbers with up to 400 digits in ordinary decimal notation.
+Count the leading zero for fractions and any zeroes implied by the exponent. Exclude the sign and decimal point.
+
+
 The `admin-curriculum` operations manage languages, stages and sectors under `/api/v1/admin`.
 Create languages at `POST /languages`, stages at `POST /languages/{languageId}/stages` and sectors at
 `POST /stages/{stageId}/sectors` relative to that admin path. Creation appends after the last position,

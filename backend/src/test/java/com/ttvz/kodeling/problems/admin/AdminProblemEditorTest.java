@@ -72,6 +72,25 @@ class AdminProblemEditorTest {
     }
 
     @Test
+    void limitsNumbersAndTagsBeforeReplacingDraftFields() throws Exception {
+        String tag = "a".repeat(64);
+        String draft = """
+            {"sectorId":"%s","title":"Original","tags":["%s"],
+             "testCases":[{"args":[{"n":1e399}],"expected":1e-399}]}
+            """.formatted(sector, tag);
+        var created = admin(post(ADMIN), draft).andExpect(status().isCreated()).andReturn().getResponse();
+        String path = created.getHeader("Location");
+        String before = admin(get(path)).andReturn().getResponse().getContentAsString();
+        for (String change : List.of("\"tags\":[\"" + tag + "a\"]",
+            "\"testCases\":[{\"args\":[{\"n\":[1e400]}]}]", "\"testCases\":[{\"expected\":{\"n\":1e-400}}]",
+            "\"testCases\":[{\"expected\":" + "9".repeat(401) + "}]")) {
+            admin(patch(path), "{\"title\":\"Changed\"," + change + "}").andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+            admin(get(path)).andExpect(content().string(before));
+        }
+    }
+
+    @Test
     void readsOrderedCurriculumIncludingDisabledDraftAndEmptyBranches() throws Exception {
         db.update("INSERT INTO sectors (stage_id, name, position) VALUES (?, 'Earlier', 1)", otherStage);
         admin(get(TREE)).andExpect(status().isOk())

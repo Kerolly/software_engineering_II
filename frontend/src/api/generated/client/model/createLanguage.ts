@@ -7,7 +7,10 @@
  */
 
 export interface CreateLanguage {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
   code: string;
   /** @minLength 1 */
   name: string;

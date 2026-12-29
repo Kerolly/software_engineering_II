@@ -50,6 +50,8 @@ export const createAdminProblemBodyPositionMin = 1;
 
 export const createAdminProblemBodyHintsMax = 3;
 
+export const createAdminProblemBodyTagsItemMax = 64;
+
 
 
 export const CreateAdminProblemBody = zod.object({
@@ -71,7 +73,7 @@ export const CreateAdminProblemBody = zod.object({
   "description": zod.string().optional()
 })).optional(),
   "hints": zod.array(zod.string().nullable()).max(createAdminProblemBodyHintsMax).optional(),
-  "tags": zod.array(zod.string()).optional()
+  "tags": zod.array(zod.string().max(createAdminProblemBodyTagsItemMax)).optional()
 }).describe('Omitted properties keep their draft values. Arrays replace the entire ordered collection.')
 
 export const CreateAdminProblemResponse = zod.object({
@@ -160,6 +162,8 @@ export const updateAdminProblemBodyPositionMin = 1;
 
 export const updateAdminProblemBodyHintsMax = 3;
 
+export const updateAdminProblemBodyTagsItemMax = 64;
+
 
 
 export const UpdateAdminProblemBody = zod.object({
@@ -181,7 +185,7 @@ export const UpdateAdminProblemBody = zod.object({
   "description": zod.string().optional()
 })).optional(),
   "hints": zod.array(zod.string().nullable()).max(updateAdminProblemBodyHintsMax).optional(),
-  "tags": zod.array(zod.string()).optional()
+  "tags": zod.array(zod.string().max(updateAdminProblemBodyTagsItemMax)).optional()
 }).describe('Omitted properties keep their draft values. Arrays replace the entire ordered collection.')
 
 export const UpdateAdminProblemResponse = zod.object({

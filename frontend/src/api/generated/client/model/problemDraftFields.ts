@@ -35,5 +35,6 @@ export interface ProblemDraftFields {
   testCases?: EditorTestCase[];
   /** @maxItems 3 */
   hints?: (string | null)[];
+  /** @items.maxLength 64 */
   tags?: string[];
 }

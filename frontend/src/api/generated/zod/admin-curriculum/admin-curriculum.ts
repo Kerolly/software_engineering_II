@@ -44,13 +44,14 @@ export const GetAdminCurriculumResponse = zod.object({
  * @summary Append a language to its group
  */
 export const createLanguageBodyCodeMin = 1;
+export const createLanguageBodyCodeMax = 32;
 
 export const createLanguageBodyNameMin = 1;
 
 export const createLanguageBodyEnabledDefault = false;
 
 export const CreateLanguageBody = zod.object({
-  "code": zod.string().min(createLanguageBodyCodeMin),
+  "code": zod.string().min(createLanguageBodyCodeMin).max(createLanguageBodyCodeMax),
   "name": zod.string().min(createLanguageBodyNameMin),
   "enabled": zod.boolean().default(createLanguageBodyEnabledDefault)
 })

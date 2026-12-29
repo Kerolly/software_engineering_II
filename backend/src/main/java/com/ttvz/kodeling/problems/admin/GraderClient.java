@@ -1,21 +1,15 @@
 package com.ttvz.kodeling.problems.admin;
 
+import com.ttvz.kodeling.grader.GradeRequest;
+import com.ttvz.kodeling.grader.GraderTransport;
 import com.ttvz.kodeling.problems.admin.Grading.GradeOutcome;
 import com.ttvz.kodeling.problems.admin.Grading.GradeReport;
-import com.ttvz.kodeling.problems.admin.Grading.GradeRequest;
 import com.ttvz.kodeling.problems.admin.Grading.GradeTestResult;
 import com.ttvz.kodeling.problems.admin.Grading.TestStatus;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -26,22 +20,14 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 class GraderClient {
-    private static final int RESPONSE_BYTES = 1024 * 1024;
-    private static final Set<Integer> RETRYABLE = Set.of(429, 500, 502, 503);
-    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
-        .connectTimeout(Duration.ofSeconds(5))
-        .followRedirects(HttpClient.Redirect.NEVER).build();
+    private final GraderTransport transport;
     private final ObjectMapper json;
-    private final URI endpoint;
-    private final String secret;
     private final int timeoutMs;
 
-    GraderClient(ObjectMapper json, @Value("${GRADER_URL:http://127.0.0.1:${GRADER_PORT:8090}}") URI base,
-                 @Value("${GRADER_SHARED_SECRET:}") String secret,
+    GraderClient(ObjectMapper json, GraderTransport transport,
                  @Value("${kodeling.grader.timeout-ms:150000}") int timeoutMs) {
         this.json = json;
-        this.endpoint = base.resolve("/grade");
-        this.secret = secret;
+        this.transport = transport;
         if (timeoutMs < 1 || timeoutMs > 150000) {
             throw new IllegalArgumentException("Grader timeout must be between 1 and 150000 milliseconds");
         }
@@ -49,63 +35,25 @@ class GraderClient {
     }
 
     GradeReport grade(GradeRequest input) {
-        if (secret.isBlank()) {
-            throw GradeFailure.unavailable();
-        }
         for (var test : input.tests()) {
             if (!validJson(json.valueToTree(test.args()), 0) || !validJson(json.valueToTree(test.expected()), 0)) {
                 throw new GradeFailure(HttpStatus.BAD_REQUEST, "grader-input",
                     "Test " + test.index() + " exceeds the grader's JSON depth or numeric range");
             }
         }
-        byte[] body = json.writeValueAsBytes(input);
-        if (body.length > 256 * 1024) {
-            throw new GradeFailure(HttpStatus.BAD_REQUEST, "grader-input", "The grade request exceeds 256 KiB");
-        }
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(180);
-        HttpRequest request = HttpRequest.newBuilder(endpoint).header("Authorization", "Bearer " + secret)
-            .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
-        for (int attempt = 0; attempt < 2; attempt++) {
-            long remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
-            if (remaining <= 0) {
-                throw GradeFailure.unavailable();
+        try {
+            byte[] response = transport.post(json.writeValueAsBytes(input), GraderTransport.Caller.EDITOR,
+                Duration.ofMillis(timeoutMs));
+            return verified(input, response);
+        } catch (GraderTransport.Failure ex) {
+            if (ex.status() == 400 || ex.status() == 413) {
+                throw new GradeFailure(HttpStatus.BAD_REQUEST, "grader-input", "The grader rejected the input");
             }
-            var future = http.sendAsync(request, HttpResponse.BodyHandlers.limiting(
-                HttpResponse.BodyHandlers.ofByteArray(), RESPONSE_BYTES));
-            try {
-                var response = future.get(Math.min(timeoutMs, remaining), TimeUnit.MILLISECONDS);
-                if (response.statusCode() == 200) {
-                    return verified(input, response.body());
-                }
-                if (response.statusCode() == 400 || response.statusCode() == 413) {
-                    throw new GradeFailure(HttpStatus.BAD_REQUEST, "grader-input",
-                        "The grader rejected the code or test data. Check the grader's input limits.");
-                }
-                if (attempt == 0 && RETRYABLE.contains(response.statusCode())) {
-                    long delay = response.headers().firstValueAsLong("Retry-After").orElse(0);
-                    if (delay < 0 || delay > TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime())) {
-                        throw GradeFailure.unavailable();
-                    }
-                    TimeUnit.SECONDS.sleep(delay);
-                    continue;
-                }
-                throw GradeFailure.unavailable();
-            } catch (TimeoutException ex) {
-                future.cancel(true);
+            if (ex.status() == 504) {
                 throw new GradeFailure(HttpStatus.GATEWAY_TIMEOUT, "grader-timeout", "The grader timed out");
-            } catch (InterruptedException ex) {
-                future.cancel(true);
-                Thread.currentThread().interrupt();
-                throw GradeFailure.unavailable();
-            } catch (ExecutionException ex) {
-                if (attempt != 0) {
-                    throw GradeFailure.unavailable();
-                }
-            } catch (NumberFormatException ex) {
-                throw GradeFailure.unavailable();
             }
+            throw GradeFailure.unavailable();
         }
-        throw GradeFailure.unavailable();
     }
 
     // Mirror #33's plainJsonProblem over the JSON values as parsed by its JavaScript runtime.

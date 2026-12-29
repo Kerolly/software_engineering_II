@@ -115,7 +115,14 @@ class AdminPublicationTest {
             }
             received = JSON.readTree(exchange.getRequestBody());
             String behavior = mode;
+            if ("cut-off".equals(behavior)) {
+                exchange.sendResponseHeaders(200, 100);
+                exchange.getResponseBody().write('{');
+                exchange.getResponseBody().flush();
+                return;
+            }
             if ("busy".equals(behavior)) {
+                exchange.getResponseHeaders().set("Retry-After", "0");
                 exchange.sendResponseHeaders(503, -1);
                 return;
             }
@@ -220,6 +227,15 @@ class AdminPublicationTest {
         student("").andExpect(jsonPath("$.items[0].sectors[0].problems[0].slug").value("mission"));
         student("/mission").andExpect(status().isOk()).andExpect(jsonPath("$.referenceSolution").doesNotExist())
             .andExpect(content().string(not(containsString(REFERENCE))));
+    }
+
+    @Test
+    void editorNeverRepostsAfterTheGraderStartsItsAnswer() throws Exception {
+        mode = "cut-off";
+        admin(post(path + "/dry-run"), "{}").andExpect(status().isServiceUnavailable());
+        assertThat(CALLS.get()).isEqualTo(1);
+        publish().andExpect(status().isServiceUnavailable());
+        assertThat(CALLS.get()).isEqualTo(2);
     }
 
     @Test

@@ -26,12 +26,6 @@ public final class Grading {
     record Snapshot(AdminProblemEditor editor, String language, String version, List<Integer> positions) {
     }
 
-    record GradeTest(int index, List<Object> args, Object expected) {
-    }
-
-    record GradeRequest(UUID requestId, String language, String entryPoint, String code, List<GradeTest> tests) {
-    }
-
     public enum GradeOutcome { COMPLETED, COMPILE_ERROR }
 
     public enum TestStatus { PASSED, WRONG_ANSWER, RUNTIME_ERROR, TIME_LIMIT_EXCEEDED, NOT_EXECUTED }
