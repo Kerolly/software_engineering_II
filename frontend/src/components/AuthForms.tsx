@@ -1,7 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
+import { changePassword, getGetMeQueryKey } from '../api/generated/client/users/users'
+import { toProblemDetail } from '../api/problemDetail'
 import { describeAuthError } from '../auth/authErrors'
 import { useAuth } from '../auth/AuthContext'
-import { MIN_PASSWORD_LENGTH, validateSignIn, validateSignUp, type FieldErrors } from '../auth/validation'
+import {
+  MIN_PASSWORD_LENGTH,
+  minAdminPasswordLength,
+  validateSignIn,
+  validateSignUp,
+  type FieldErrors,
+} from '../auth/validation'
 import { AuthField } from './AuthField'
 
 function FormAlert({ message }: { message: string }) {
@@ -158,6 +167,84 @@ export function SignUpForm() {
         onChange={(event) => setPassword(event.target.value)}
       />
       <SubmitButton idle="Create account" busy="Creating account…" submitting={submitting} />
+    </form>
+  )
+}
+
+/** The forced password change of a first admin. The API changes the password and closes every session. */
+export function ChangePasswordForm() {
+  const { user, signIn } = useAuth()
+  const queryClient = useQueryClient()
+  const [password, setPassword] = useState('')
+  const [repeated, setRepeated] = useState('')
+  const [errors, setErrors] = useState<{ password?: string; repeated?: string }>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const passwordRef = useRef<HTMLInputElement>(null)
+  const repeatedRef = useRef<HTMLInputElement>(null)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submitting) return
+
+    setErrors({})
+    setFormError(null)
+    if (password.length < minAdminPasswordLength()) {
+      setErrors({ password: `Use at least ${minAdminPasswordLength()} characters.` })
+      return passwordRef.current?.focus()
+    }
+    // Nobody can reset this password from the app, so a typing mistake would lock the admin out.
+    if (password !== repeated) {
+      setErrors({ repeated: 'The two passwords are not the same.' })
+      return repeatedRef.current?.focus()
+    }
+
+    setSubmitting(true)
+    try {
+      await changePassword({ newPassword: password })
+    } catch (error) {
+      const { title, detail, errors: fields } = toProblemDetail(error)
+      if (fields?.length) setErrors({ password: fields.map((field) => field.message).join(' ') })
+      else setFormError(detail ?? title)
+      setSubmitting(false)
+      return
+    }
+    try {
+      // The old session is closed now: open a new one, then ask the API again who this is.
+      await signIn(user?.email ?? '', password)
+      await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() })
+    } catch {
+      setFormError('Your password was changed. Sign out, then sign in with the new one.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      {formError && <FormAlert message={formError} />}
+      <AuthField
+        id="newPassword"
+        ref={passwordRef}
+        label="New password"
+        type="password"
+        autoComplete="new-password"
+        placeholder={`At least ${minAdminPasswordLength()} characters`}
+        value={password}
+        error={errors.password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      <AuthField
+        id="repeatedPassword"
+        ref={repeatedRef}
+        label="Repeat the new password"
+        type="password"
+        autoComplete="new-password"
+        value={repeated}
+        error={errors.repeated}
+        onChange={(event) => setRepeated(event.target.value)}
+      />
+      <SubmitButton idle="Set password" busy="Setting password…" submitting={submitting} />
     </form>
   )
 }

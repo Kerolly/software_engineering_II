@@ -1,4 +1,6 @@
 export const MIN_PASSWORD_LENGTH = 8
+/** The same rule as in the API: 12 characters in production, the minimum of Firebase with the local emulator. */
+export const minAdminPasswordLength = () => (import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL ? 6 : 12)
 export const MAX_DISPLAY_NAME_LENGTH = 30
 
 /** One message per field that is not valid. An empty object means the form can be sent. */

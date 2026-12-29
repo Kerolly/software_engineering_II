@@ -29,7 +29,7 @@ describe('App Router', () => {
     const user = userEvent.setup()
     renderAt('/problems')
 
-    expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Missions' })).toBeInTheDocument()
 
     await user.click(within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', { name: 'Profile' }))
     expect(screen.getByRole('heading', { name: 'Cadet Profile' })).toBeInTheDocument()
