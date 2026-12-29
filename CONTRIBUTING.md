@@ -2,7 +2,7 @@
 
 Shared working rules for team TTVZ. Every task, branch, commit and pull request follows the same structure, so the task list and the Git history always match.
 
-To set up your machine, see [Running locally](README.md#running-locally) (`just setup`).
+To set up your machine, see [Quick start](README.md#quick-start) (`just setup`).
 
 ## Workflow
 
