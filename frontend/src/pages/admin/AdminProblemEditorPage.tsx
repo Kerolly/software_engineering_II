@@ -62,7 +62,13 @@ function Editor({ languages, initial }: { languages: AdminLanguage[]; initial: A
     return emptyForm(sector?.id ?? '', sector?.nextPosition ?? 1)
   })
   const key = saved?.id ?? 'new'
-  const [form, setForm] = useState(() => unsavedForms.get(key) ?? savedForm)
+  const [form, setForm] = useState(() => {
+    const unsaved = unsavedForms.get(key)
+    if (!unsaved) return savedForm
+    // "+ Problem" of another sector keeps the unfinished text, but puts it in the sector that was asked for.
+    const isMoved = !saved && query.has('sector') && unsaved.sectorId !== savedForm.sectorId
+    return isMoved ? { ...unsaved, sectorId: savedForm.sectorId, position: savedForm.position } : unsaved
+  })
   const isDirty = JSON.stringify(form) !== JSON.stringify(savedForm)
 
   useEffect(() => {
@@ -77,13 +83,15 @@ function Editor({ languages, initial }: { languages: AdminLanguage[]; initial: A
   }, [form, isDirty, key])
 
   async function save(): Promise<AdminProblem> {
+    // Saving the same content again would leave a draft with no changes on a published problem.
+    if (saved && !isDirty) return saved
     const content = toContent(form)
     if (!content) throw new Error('Fix the tests that are not valid JSON first.')
     const problem = saved ? await updateAdminProblem(saved.id, content) : await createAdminProblem(content)
     keep(problem)
     if (!saved) {
       unsavedForms.delete('new')
-      navigate(`/admin/problems/${problem.id}`, { replace: true })
+      navigate({ pathname: `/admin/problems/${problem.id}`, search: query.has('preview') ? '?preview' : '' }, { replace: true })
     }
     return problem
   }
@@ -125,7 +133,8 @@ function Editor({ languages, initial }: { languages: AdminLanguage[]; initial: A
   const editTest = (index: number, changes: Partial<ProblemForm['tests'][number]>) =>
     edit({ tests: form.tests.map((test, i) => (i === index ? { ...test, ...changes } : test)) })
 
-  const isCheckedContent = form.tests === savedForm.tests && form.referenceSolution === savedForm.referenceSolution
+  const checkedPart = ({ tests, referenceSolution }: ProblemForm) => JSON.stringify([tests, referenceSolution])
+  const isCheckedContent = checkedPart(form) === checkedPart(savedForm)
   const checks = publishChecks(form, Boolean(saved?.isReferenceValidated) && isCheckedContent, maxHints)
   const status = saved?.status ?? 'DRAFT'
   const sector = sectors.find((item) => item.id === form.sectorId)

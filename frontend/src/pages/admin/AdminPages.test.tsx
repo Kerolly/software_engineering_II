@@ -197,6 +197,43 @@ describe('admin problems', () => {
     expect(screen.getByLabelText('Position')).toHaveValue(1)
   })
 
+  it('makes no draft by running a published problem, and forgives an edit that was undone', async () => {
+    const user = open('/admin/problems/sum-of-evens')
+    await user.type(await screen.findByLabelText('expected of test 1'), '7')
+    expect(screen.getByRole('button', { name: 'Publish changes' })).toBeDisabled()
+    await user.type(screen.getByLabelText('expected of test 1'), '{Backspace}')
+    expect(screen.getByRole('button', { name: 'Publish changes' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Dry run reference' }))
+    expect(await screen.findByText(/4 of 4 tests pass/)).toBeInTheDocument()
+    const { items } = await listAdminProblems({ search: 'sum-of-evens' })
+    expect(items).toMatchObject([{ hasDraftChanges: false, isReferenceValidated: true }])
+  })
+
+  it('moves an unfinished new problem to the sector that was asked for', async () => {
+    const user = open('/admin/problems/new?sector=sector-Loops')
+    await user.type(await screen.findByLabelText('Title'), 'Half done')
+    await user.click(screen.getByRole('link', { name: 'Curriculum' }))
+    await user.click(await screen.findByRole('button', { name: 'Add a problem to Files' }))
+
+    expect(await screen.findByLabelText('Title')).toHaveValue('Half done')
+    expect(screen.getByLabelText('Sector')).toHaveDisplayValue('07 · Files')
+    expect(screen.getByLabelText('Position')).toHaveValue(1)
+    await user.click(screen.getByRole('button', { name: 'Discard' }))
+  })
+
+  it('keeps the preview open when a dry run saves a new problem', async () => {
+    const user = open('/admin/problems/new')
+    await user.type(await screen.findByLabelText('Title'), 'Fresh')
+    await user.click(screen.getByLabelText(/Reference solution/))
+    await user.paste('def solve():\n    return 1')
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    const preview = screen.getByRole('dialog', { name: 'Learner preview' })
+    await user.click(within(preview).getByRole('button', { name: 'Dry run reference' }))
+    expect(await within(preview).findByText(/0 of 0 tests pass/)).toBeInTheDocument()
+    expect(preview).toBeInTheDocument()
+  })
+
   it('previews what is typed, with hints that lower the reward', async () => {
     const user = open('/admin/problems/sum-of-evens?preview')
     const preview = await screen.findByRole('dialog', { name: 'Learner preview' })

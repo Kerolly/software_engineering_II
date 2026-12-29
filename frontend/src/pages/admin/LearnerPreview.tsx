@@ -45,7 +45,7 @@ export function LearnerPreview({ form, crumb, sectorName, rules, dryRun, onDryRu
             Learner preview
           </span>
           <span className="text-[13px] text-muted max-[900px]:hidden">
-            Draft content. Nothing here is saved, and it gives no Stardust, streak or patch.
+            Draft content. It gives no Stardust, streak or patch. A dry run saves the draft first.
           </span>
           <span className="flex gap-2 min-[900px]:ml-auto">
             <button type="button" disabled={!onDryRun} onClick={onDryRun} className="btn btn-sm h-9 rounded-lg border-line-strong bg-base-300">
