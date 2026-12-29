@@ -1,0 +1,127 @@
+package com.ttvz.kodeling.auth;
+
+import com.ttvz.kodeling.users.UserSyncService;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URI;
+import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import tools.jackson.databind.ObjectMapper;
+
+@Configuration(proxyBeanMethods = false)
+class SecurityConfiguration {
+
+    @Bean
+    SecurityFilterChain apiSecurity(
+        HttpSecurity http,
+        ObjectMapper mapper,
+        UserSyncService userSyncService
+    ) throws Exception {
+
+        AuthenticationEntryPoint unauthorized = (request, response, ex) -> {
+            String challenge = ex instanceof OAuth2AuthenticationException
+                ? "Bearer error=\"invalid_token\"" : "Bearer";
+
+            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, challenge);
+
+            writeProblem(
+                response, mapper, HttpStatus.UNAUTHORIZED,
+                "unauthorized", "Valid authentication is required"
+            );
+        };
+
+        AccessDeniedHandler forbidden = (request, response, ex) -> {
+            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+
+            writeProblem(
+                response, mapper, HttpStatus.FORBIDDEN,
+                "forbidden", "Access denied"
+            );
+        };
+
+        JwtAuthenticationConverter converter =
+            new JwtAuthenticationConverter();
+
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> List.of());
+
+        var paths = PathPatternRequestMatcher.withDefaults();
+
+        RequestMatcher publicEndpoints = new OrRequestMatcher(
+            paths.matcher(HttpMethod.GET, "/api/v1/ping"),
+            paths.matcher(HttpMethod.GET, "/healthz"),
+            paths.matcher(HttpMethod.GET, "/v3/api-docs"),
+            paths.matcher(HttpMethod.GET, "/v3/api-docs.yaml"),
+            paths.matcher(HttpMethod.GET, "/v3/api-docs/swagger-config"),
+            paths.matcher(HttpMethod.GET, "/swagger-ui.html"),
+            paths.matcher(HttpMethod.GET, "/swagger-ui/**")
+        );
+
+        UserAuthorizationFilter userAuthorizationFilter =
+            new UserAuthorizationFilter(
+                userSyncService, mapper, publicEndpoints
+            );
+
+        return http
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .csrf(AbstractHttpConfigurer::disable)
+            .requestCache(AbstractHttpConfigurer::disable)
+            .formLogin(AbstractHttpConfigurer::disable)
+            .httpBasic(AbstractHttpConfigurer::disable)
+            .logout(AbstractHttpConfigurer::disable)
+            .authorizeHttpRequests(routes -> routes
+                .requestMatchers(publicEndpoints).permitAll()
+                .requestMatchers("/api/v1/admin", "/api/v1/admin/**")
+                .hasRole("ADMIN")
+                .anyRequest().hasAnyRole("USER", "ADMIN"))
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint(unauthorized)
+                .accessDeniedHandler(forbidden))
+            .oauth2ResourceServer(resource -> resource
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(converter))
+                .authenticationEntryPoint(unauthorized)
+                .accessDeniedHandler(forbidden))
+            .addFilterAfter(
+                userAuthorizationFilter,
+                BearerTokenAuthenticationFilter.class
+            )
+            .build();
+    }
+
+    static void writeProblem(
+        HttpServletResponse response,
+        ObjectMapper mapper,
+        HttpStatus status,
+        String type,
+        String detail
+    ) throws IOException {
+
+        ProblemDetail problem =
+            ProblemDetail.forStatusAndDetail(status, detail);
+
+        problem.setType(URI.create("https://kodeling/errors/" + type));
+
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+
+        mapper.writeValue(response.getOutputStream(), problem);
+    }
+}

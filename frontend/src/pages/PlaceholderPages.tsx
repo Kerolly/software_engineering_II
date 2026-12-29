@@ -16,24 +16,6 @@ function PlaceholderShell({ title, description, children }: PageShellProps) {
   )
 }
 
-export function HomePage() {
-  return (
-    <PlaceholderShell
-      title="Welcome to Kodeling"
-      description="Learn Python step by step through guided space missions, instant browser feedback, and daily streaks."
-    >
-      <div className="flex flex-wrap gap-3 pt-2">
-        <Link to="/problems" className="btn btn-primary">
-          Explore Missions
-        </Link>
-        <Link to="/login" className="btn btn-outline">
-          Sign in
-        </Link>
-      </div>
-    </PlaceholderShell>
-  )
-}
-
 export function ProblemsPage() {
   return (
     <PlaceholderShell

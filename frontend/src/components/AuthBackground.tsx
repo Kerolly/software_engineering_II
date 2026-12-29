@@ -1,10 +1,11 @@
-import { HomePage } from '../pages/PlaceholderPages'
+import { LandingPage } from '../pages/LandingPage'
+import { PublicLayout } from './PublicLayout'
 
-/**
- * The page that stays blurred behind the sign in and create account window (prototype: the landing page).
- * For now it is the placeholder home page. When the landing page is in main, return it here instead:
- * this is the only place to change.
- */
+/** The page that stays blurred behind the sign in and create account window (prototype: the landing page). */
 export function AuthBackground() {
-  return <HomePage />
+  return (
+    <PublicLayout>
+      <LandingPage />
+    </PublicLayout>
+  )
 }

@@ -33,9 +33,14 @@ sequenceDiagram
 
 **What it shows.** There is no admin UI before the first admin exists, so the backend creates them at startup from `ADMIN_BOOTSTRAP_EMAILS` and `ADMIN_BOOTSTRAP_PASSWORD`. In production it refuses to start if the password is weak or still the placeholder.
 
-Sign-up with email and password is open and Firebase does not verify the email, so someone could register an admin's email before the first startup. That is why, when the account already exists, the backend does not trust it: it sets the bootstrap password and revokes the refresh tokens, so only the person who knows the bootstrap password gets in. The new admins are marked `must_change_password`, and can do nothing else until they change it (section 10).
+Sign-up with email and password is open and Firebase does not verify the email, so someone could register an admin's email before the first startup. That is why the backend never adopts an account that it did not create: it deletes the account and creates a new one, with a new Firebase uid. Setting a new password and revoking the refresh tokens is not enough, because an email change requested before the reset can still be completed after it, and moves the account to another address. For the same reason, a token gets the `ADMIN` role only while its email is the one stored for that administrator. On the Auth emulator this second check is the one that stops the attack, because the emulator ties a pending email change to the address and not to the account. Someone who signed up with the address before becoming an admin starts again with a new profile. The new admins are marked `must_change_password`, and can do nothing else until they change it (section 10).
 
 Bootstrap runs at **every** startup. It skips an admin who already chose a password (`ADMIN` with `must_change_password = false`) to avoid resetting a legitimate password.
+
+The future Admin Panel role-change endpoint must reject demotion of an admin listed in
+`ADMIN_BOOTSTRAP_EMAILS` before updating the database. Admins promoted through the panel
+whose addresses are outside the list may be demoted to `USER`, subject to the last-admin rule.
+Bootstrap processes only configured addresses, so restarting the backend preserves those panel role changes.
 
 ```mermaid
 sequenceDiagram
@@ -53,9 +58,12 @@ sequenceDiagram
                 BE->>DB: Find the user by auth_subject
                 alt already ADMIN and must_change_password is false
                     Note over BE,DB: Skip, this admin already chose a password
-                else
+                else already ADMIN and must_change_password is true
                     BE->>FB: Set the bootstrap password and revoke refresh tokens
-                    BE->>DB: Upsert user (role ADMIN, must_change_password true)
+                    BE->>DB: Update user (must_change_password true)
+                else not created by the backend
+                    BE->>FB: Delete the account, create a new one with the bootstrap password
+                    BE->>DB: INSERT user (role ADMIN, must_change_password true)
                 end
             else
                 BE->>FB: Create the account with the bootstrap password
@@ -99,9 +107,11 @@ The token checks, all of them (so the auth task does not miss one):
 
 ## 4. Submitting code
 
-**What it shows.** The full Submit chain. The browser sends only the source code. Before anything is stored, the backend rejects what it can: a problem that is not published or is locked for this user (the unlock rule is checked on the server), code that is too large, and rate limits. Otherwise it stores a `PENDING` submission and answers `202` immediately. The grader call runs in the background, with a timeout long enough for a sleeping grader to wake up and one retry. Meanwhile the browser polls until the status leaves `PENDING` and `RUNNING`.
+**What it shows.** The full Submit chain. The browser sends only the source code. Before anything is stored, the backend rejects what it can: a problem that is not published or is locked for this user (the unlock rule is checked on the server), code that is too large, and rate limits. Otherwise it stores a `PENDING` submission and answers `202` immediately. The grader call runs in the background, with a 150 s timeout, long enough for a sleeping grader to wake up. It is retried once only when the grader did not accept it; after the timeout the backend gives up and the grader drops the request ([grader.md](grader.md#2-contract-between-the-backend-and-the-grader)). Meanwhile the browser polls until the status leaves `PENDING` and `RUNNING`.
 
-The free host can restart the backend at any time. A cleanup job therefore moves submissions that stay `PENDING` or `RUNNING` for too long to `INTERNAL_ERROR`. "Grader unreachable" always happens in `RUNNING`, because the status is set before the call.
+To shorten the wait after a long pause, the backend wakes the grader early: it calls the grader's `GET /healthz`, without waiting for the answer, when the backend starts and when a user opens a problem page (at most once every 10 minutes).
+
+The free host can restart the backend at any time. The backend therefore moves (on the next submission request) submissions that stay `PENDING` or `RUNNING` for more than 5 minutes to `INTERNAL_ERROR`. "Grader unreachable" always happens in `RUNNING`, because the status is set before the call.
 
 ```mermaid
 sequenceDiagram
@@ -123,14 +133,14 @@ sequenceDiagram
     else accepted for grading
         API->>DB: INSERT submission (PENDING)
         API-->>B: 202 Accepted, Location /api/v1/submissions/id
-        Note over API,DB: A cleanup job moves old PENDING and RUNNING submissions to INTERNAL_ERROR
+        Note over API,DB: Old PENDING and RUNNING submissions become INTERNAL_ERROR on the next submission request
         par background task
             API->>DB: UPDATE status RUNNING
             API->>G: POST /grade (Bearer secret, code, tests with expected values)
             alt grader answers
                 G-->>API: Result per test
                 API->>DB: One transaction: results, final status, XP, streak, badges
-            else grader unreachable after one retry
+            else not accepted after one retry, or no answer within 150 s
                 API->>DB: UPDATE status INTERNAL_ERROR
             end
         and browser polling
@@ -151,7 +161,7 @@ sequenceDiagram
 
 XP follows these rules:
 
-- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. There is no daily XP cap or daily limit on solved problems.
+- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. At most `dailyXpCap` XP is awarded per day of the user's time zone. There is no daily limit on solved problems.
 - The hint penalty counts hints revealed **before the `submitted_at` of the user's first accepted submission** for this problem. A hint opened while that submission was running or after the problem was solved costs nothing.
 - A problem is solved when an `ACCEPTED` submission exists for the user and problem. Unlocks and badges use that record.
 
@@ -306,7 +316,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Admin->>B: Enter the new password
-    B->>API: POST /api/v1/me/password (proposed)
+    B->>API: POST /api/v1/me/password
     API->>FB: Verify the token with the revoked check
     alt token revoked or invalid
         API-->>B: 401
@@ -316,7 +326,8 @@ sequenceDiagram
         API-->>B: 400 ProblemDetail
     else
         API->>FB: Set the new password and revoke refresh tokens
-        API->>DB: UPDATE must_change_password to false
+        API->>DB: Commit must_change_password=false and the next whole second as auth_not_before
+        Note over API: Wait until that second before returning success
         API-->>B: 204 No Content
         B->>FB: Sign in again with the new password
     end

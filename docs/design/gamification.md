@@ -27,9 +27,9 @@ Audience: **beginners in Python**. The design pushes users to go in order, solve
 | 5 | Captain | 250 |
 | 6 | Commander | 400 |
 
-Calibrated for about 30 problems (15 Easy, 10 Medium, 5 Hard = 550 XP). Recalibrate when the real number of problems is known. There is no daily XP cap or daily limit on solved problems.
+Calibrated for about 30 problems (15 Easy, 10 Medium, 5 Hard = 550 XP). Recalibrate when the real number of problems is known. At most `dailyXpCap` XP (start value 200) is awarded per day of the user's time zone; a solve above the cap still counts as solved but gives only what is left, possibly 0. There is no daily limit on solved problems.
 
-**Hints lower the XP.** Each hint revealed before the first accepted solve of a problem reduces that solve's XP (start value: 25% per hint, at most 3 hints, so with all three hints the user gets 25% of the XP). The values are settings. Hints revealed after the problem is solved cost nothing.
+**Hints lower the XP.** Each hint revealed before the first accepted solve of a problem reduces that solve's XP (start value: 25% per hint, at most 3 hints, so with all three hints the user gets 25% of the XP). XP is a whole number, rounded down (10 XP with one hint is 7). The values are settings. Hints revealed after the problem is solved cost nothing.
 
 ## Daily streak
 
@@ -41,8 +41,8 @@ Calibrated for about 30 problems (15 Easy, 10 Medium, 5 Hard = 550 XP). Recalibr
 
 | Unlock | Condition | Notes |
 | --- | --- | --- |
-| **Medium problems** | 10 Easy problems solved | Locked problems stay **visible** with a message such as "4 more Easy problems to unlock". Hard problems: same idea, to be defined when we know how many Medium there are. |
-| **Streak freeze** | Reach level 3 (Navigator) | The user holds at most 1 freeze. It is used **automatically** when exactly one day was missed, and is then gone. A new one is granted when the user reaches the next level that grants one (to be decided; start with level 3 only). |
+| **Medium problems** | 10 Easy problems solved | Locked problems stay **visible** with a message such as "4 more Easy problems to unlock". Hard problems open the same way after 5 Medium solved (`mediumSolvesToUnlockHard`). Solved problems stay open. |
+| **Streak freeze** | Reach level 3 (Navigator) | The user holds at most 1 freeze. It is used **automatically** when exactly one day was missed, and is then gone. It is granted once; more freezes at higher levels are not decided. |
 | **Next stage** | Configured share of the previous stage solved | A stage unlock is recorded permanently in `user_stage_unlocks`. |
 
 ## Badges (first set of 6)
@@ -74,6 +74,5 @@ Languages contain stages, stages contain sectors, and each problem has a positio
 
 ## Open points
 
-- Whether Hard problems unlock (and how).
 - Which levels grant a streak freeze after level 3.
 - Names and art: decided by the frontend teammate in the UI design.

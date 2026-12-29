@@ -52,9 +52,10 @@ describe('protected pages', () => {
   })
 })
 
+// The landing page at "/" has its own header, so these open a page inside the app frame that needs no sign in (the 404).
 describe('navbar', () => {
   it('shows only Home and Sign in to a visitor', () => {
-    renderAt('/', null).report()
+    renderAt('/unknown-sector', null).report()
 
     const nav = within(screen.getByRole('navigation', { name: 'Primary navigation' }))
     expect(nav.getByRole('link', { name: 'Home' })).toBeInTheDocument()
@@ -63,7 +64,7 @@ describe('navbar', () => {
   })
 
   it('shows the name and Sign out to a signed in user, and signing out works', async () => {
-    const { service, report } = renderAt('/', ana)
+    const { service, report } = renderAt('/unknown-sector', ana)
     report()
 
     const nav = within(screen.getByRole('navigation', { name: 'Primary navigation' }))

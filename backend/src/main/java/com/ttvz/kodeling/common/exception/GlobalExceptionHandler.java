@@ -10,12 +10,14 @@ import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -124,6 +126,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request", detail);
     }
 
+    @ExceptionHandler(SubmissionLimitException.class)
+    public ResponseEntity<ProblemDetail> handleSubmissionLimit(SubmissionLimitException ex) {
+        boolean busy = ex.getStatus() == HttpStatus.SERVICE_UNAVAILABLE;
+        ProblemDetail problem = buildProblem(ex.getStatus(),
+            URI.create("https://kodeling/errors/" + (busy ? "grader-busy" : "rate-limited")),
+            busy ? "Grader busy" : "Too many submissions", ex.getMessage());
+        return ResponseEntity.status(ex.getStatus())
+            .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(problem);
+    }
+
+    @ExceptionHandler(ProblemLockedException.class)
+    public ProblemDetail handleProblemLocked(ProblemLockedException ex) {
+        return buildProblem(HttpStatus.FORBIDDEN, URI.create("https://kodeling/errors/problem-locked"),
+            "Problem locked", ex.getMessage());
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
         String detail = ex.getMessage() != null ? ex.getMessage() : "Resource not found";
@@ -151,5 +171,46 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setType(type);
         problem.setTitle(title);
         return problem;
+    }
+
+    @ExceptionHandler(TimeZoneChangeConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ProblemDetail handleTimeZoneChangeConflict(
+        TimeZoneChangeConflictException ex
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT, ex.getMessage()
+        );
+
+        problem.setType(URI.create("https://kodeling/errors/conflict"));
+
+        return problem;
+    }
+
+    @ExceptionHandler(PasswordChangeException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordChange(
+        PasswordChangeException ex
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            ex.getStatus(),
+            ex.getMessage()
+        );
+
+        problem.setType(
+            URI.create("https://kodeling/errors/" + ex.getType())
+        );
+
+        ResponseEntity.BodyBuilder response = ResponseEntity
+            .status(ex.getStatus())
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON);
+
+        if (ex.getStatus() == HttpStatus.UNAUTHORIZED) {
+            response.header(
+                HttpHeaders.WWW_AUTHENTICATE,
+                "Bearer error=\"invalid_token\""
+            );
+        }
+
+        return response.body(problem);
     }
 }

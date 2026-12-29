@@ -139,7 +139,7 @@ Notes:
 
 - The browser talks to **two addresses only**: Firebase (login) and the frontend host (the app and `/api`). It never calls the backend or the grader directly.
 - **Submit is asynchronous:** the backend answers `202` and the browser polls (step 9) until there is a verdict.
-- The grader is a separate service, called only by the backend (with a shared secret). It has no secrets and no database access. If two free services do not fit, the fallback is to run it as a child process of the backend (see [code-execution.md](design/code-execution.md)).
+- The grader is a separate service, called only by the backend (with a shared secret). It has no secrets and no database access. It stays a service of its own: running it inside the backend's service was measured and rejected ([grader.md, section 5.1](design/grader.md#51-the-backend-and-the-grader-in-one-service)). The fallback is Plan B in [deployment.md](design/deployment.md).
 - **In development** the Vite proxy replaces the frontend host, PostgreSQL runs in Docker, the backend runs on the developer's machine, and Firebase is the real project or its local emulator.
 
 This is the context-level view. The architecture diagrams add what happens inside the backend; the deployment diagrams add the real platforms, networks and secrets.
@@ -183,7 +183,7 @@ This is the context-level view. The architecture diagrams add what happens insid
 | **Streak** (days in orbit) | Consecutive days with at least one accepted submission, in the user's time zone. |
 | **Streak freeze** | Unlocked at level 3; saves the streak when exactly one day is missed. |
 | **Badge** | One of 6 achievements, evaluated by the server after each verdict. |
-| **Unlock** | Medium problems after 10 Easy solved; the streak freeze; cosmetics. |
+| **Unlock** | Medium problems after 10 Easy solved, Hard after 5 Medium, the next stage, the streak freeze, cosmetics. |
 | **Hint** | Help text on a problem; max 3; each one revealed before solving lowers the XP. |
 | **Preview** | Admin view of a draft problem as users see it. |
 | **Settings** | Values editable in the admin panel (`app_settings`). |
@@ -191,12 +191,11 @@ This is the context-level view. The architecture diagrams add what happens insid
 
 ## Still undecided
 
-- Hosting platforms.
-- Whether the grader proposal is approved, and if two free services fit.
-- Problem style: function (`def solve(...)`) or stdin and stdout.
+- Hosting platforms. The grader's hosting test is running ([grader.md](design/grader.md#5-hosting-decision-and-test)).
+- Problem style: a function, with its name stored per problem, is proposed in [grader.md](design/grader.md#10-decisions-to-confirm-with-the-team) (decision 6). It replaces stdin and stdout.
 - Product name and logo, and the final look of the theme.
 - Language of the user interface (English or Romanian), desktop-first or mobile-first, light and dark themes.
 - Code editor: Monaco or CodeMirror.
-- Small gamification numbers: daily XP cap, hard problem unlock, extra streak freezes.
+- Small gamification numbers: extra streak freezes.
 
 The full list is under "Open decisions" in [CLAUDE.md](../CLAUDE.md) and in the "Open points" of each design document.

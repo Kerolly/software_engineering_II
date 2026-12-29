@@ -3,7 +3,7 @@
 # Stages: pyodide (download and verify), base (code and snapshot), test (unit tests, lint),
 # runtime (the image that runs). Both base images are pinned by digest; Dependabot proposes updates.
 
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS pyodide
+FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS pyodide
 # The same version as the browser's Run. Bump both together, in one pull request (section 6.2).
 ARG PYODIDE_VERSION=314.0.8
 # npm view pyodide@314.0.8 dist.integrity
@@ -15,7 +15,7 @@ RUN npm pack "pyodide@${PYODIDE_VERSION}" --silent \
  && tar -xzf "pyodide-${PYODIDE_VERSION}.tgz" \
  && mv package /pyodide
 
-FROM denoland/deno:2.9.6@sha256:2014dc167ece617ef7e7ba40631ac2234c59e75ce693e7cc2dc2602b3c87859d AS base
+FROM denoland/deno:2.9.9@sha256:e67caa938875cd44bfa65eb1eca61b5a3f8468da63180d0bdbec293523af3458 AS base
 COPY --from=pyodide /pyodide /opt/pyodide
 COPY deno.json /opt/grader/
 COPY child/ /opt/grader/child/

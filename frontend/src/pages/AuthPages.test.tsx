@@ -113,7 +113,7 @@ describe('sign in and create account screens', () => {
     report(null)
 
     expect(screen.getByRole('dialog', { name: 'Welcome back' })).toHaveAttribute('aria-modal', 'true')
-    const behind = screen.getByText('Welcome to Kodeling', { ignore: 'never' }).closest('[inert]')
+    const behind = document.querySelector('.hero-sky')!.closest('[inert]')
     expect(behind).not.toBeNull()
     expect(behind).toHaveAttribute('aria-hidden', 'true')
   })

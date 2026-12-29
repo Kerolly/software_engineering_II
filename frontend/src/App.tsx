@@ -1,11 +1,12 @@
 import { Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
+import { PublicLayout } from './components/PublicLayout'
 import { CreateAccountPage } from './pages/CreateAccountPage'
+import { LandingPage } from './pages/LandingPage'
 import { SignInPage } from './pages/SignInPage'
 import {
   AdminPage,
-  HomePage,
   NotFoundPage,
   ProblemsPage,
   ProblemWorkspacePage,
@@ -15,10 +16,12 @@ import {
 export function AppRoutes() {
   return (
     <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<LandingPage />} />
+      </Route>
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<CreateAccountPage />} />
       <Route element={<Layout />}>
-        <Route path="/" element={<HomePage />} />
         <Route element={<RequireAuth />}>
           <Route path="/problems" element={<ProblemsPage />} />
           <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
