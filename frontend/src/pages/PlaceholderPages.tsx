@@ -42,6 +42,10 @@ export function ProblemWorkspacePage() {
   )
 }
 
+export function LeaderboardPage() {
+  return <PlaceholderShell title="Leaderboard" description="Leaderboard placeholder." />
+}
+
 export function ProfilePage() {
   return (
     <PlaceholderShell

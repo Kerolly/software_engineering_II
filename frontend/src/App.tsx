@@ -7,6 +7,7 @@ import { LandingPage } from './pages/LandingPage'
 import { SignInPage } from './pages/SignInPage'
 import {
   AdminPage,
+  LeaderboardPage,
   NotFoundPage,
   ProblemsPage,
   ProblemWorkspacePage,
@@ -25,6 +26,7 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/problems" element={<ProblemsPage />} />
           <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
         </Route>

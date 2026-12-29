@@ -88,6 +88,15 @@ export function BulbIcon({ className }: IconProps) {
   )
 }
 
+export function SearchIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="11" cy="11" r="6.2" />
+      <path d="m20 20-4.6-4.6" />
+    </Icon>
+  )
+}
+
 export function ArrowRightIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
