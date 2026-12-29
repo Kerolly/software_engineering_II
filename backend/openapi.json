@@ -1405,6 +1405,10 @@
             "type" : "string",
             "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]
           },
+          "rankXp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "newRank" : {
             "type" : "string",
             "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]

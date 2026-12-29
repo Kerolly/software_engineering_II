@@ -4,8 +4,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ttvz.kodeling.gamification.Rank;
 import java.util.List;
 
-/** What one accepted submission gave. {@code newRank} is present only when the rank changed. */
-public record Reward(int xpEarned, int totalXp, Rank rank, @JsonInclude(JsonInclude.Include.NON_NULL) Rank newRank,
+/**
+ * What one accepted submission gave. {@code newRank} is present only when the rank changed. {@code rankXp} is the total
+ * XP where {@code rank} starts; rewards stored before it existed do not have it.
+ */
+public record Reward(int xpEarned, int totalXp, Rank rank,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) Integer rankXp,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) Rank newRank,
                      @JsonInclude(JsonInclude.Include.NON_NULL) ProgressResponse.NextRank nextRank,
                      List<EarnedBadge> newBadges, int streak, List<Unlock> unlocked) {
     public record EarnedBadge(String code, String name) {
