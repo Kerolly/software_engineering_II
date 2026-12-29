@@ -36,7 +36,7 @@ The severity is our rating of the risk for this application, with the same level
 | ID | Title | Severity | Status | Vulnerable | Fixed |
 | --- | --- | --- | --- | --- | --- |
 | [F-01](#f-01-error-responses-disclose-framework-internals) | Error responses disclose framework internals | Low | Fixed in #13 | `audit/F-01-vulnerable` (`3f10685`) | `audit/F-01-fixed` (`c8d799d`) |
-| [F-02](#f-02-the-firebase-session-is-readable-from-the-run-worker) | The Firebase session is readable from the Run worker | Medium, High once Run exists | Open (fix requested in #28) | `audit/F-02-vulnerable` (`0f25014`) | — |
+| [F-02](#f-02-the-firebase-session-is-readable-from-the-run-worker) | The Firebase session is readable from the Run worker | Medium, High once Run exists | Fixed in #76 | `audit/F-02-vulnerable` (`0f25014`) | `audit/F-02-fixed` (`24ee851`) |
 | [F-03](#f-03-the-admin-bootstrap-adopts-a-strangers-account) | The admin bootstrap adopts a stranger's account | High | Fixed in #65 | `audit/F-03-vulnerable` (`50a43a4`) | `audit/F-03-fixed` (`5eb463a`) |
 | [F-04](#f-04-the-development-database-is-open-to-the-network) | The development database is open to the network | Medium | Fixed in #66 | `audit/F-04-vulnerable` (`50a43a4`) | `audit/F-04-fixed` (`2798712`) |
 | [F-05](#f-05-the-profile-claims-of-a-token-are-not-validated) | The profile claims of a token are not validated | Low | Fixed in #67 | `audit/F-05-vulnerable` (`50a43a4`) | `audit/F-05-fixed` (`75d4248`) |
@@ -143,7 +143,7 @@ Content-Type: text/html;charset=utf-8
 | Affected | Frontend sign in: `getFirebaseAuth` in `frontend/src/auth/firebase.ts` |
 | Found | Check of the branch of #28, before its pull request |
 | Vulnerable | `audit/F-02-vulnerable` → `0f25014` |
-| Fixed | — |
+| Fixed | `audit/F-02-fixed` → `24ee851`, the merge of #76 |
 
 ### Description
 
@@ -190,7 +190,7 @@ The whole chain was also reproduced locally, against the emulator:
 
 ### Fix
 
-As decided in the spike, in `frontend/src/auth/firebase.ts`:
+#76 creates Firebase Auth as decided in the spike, in `frontend/src/auth/firebase.ts`:
 
 ```ts
 const instance = initializeAuth(app, { persistence: browserLocalPersistence })
@@ -202,7 +202,7 @@ The session then stays in `localStorage`, which workers cannot access. A script 
 
 On `audit/F-02-fixed`, after a sign in with a new browser profile, the same snippet prints `The worker reads: no session`, and the user is still signed in after a reload. A browser that signed in before the fix can keep the old session in IndexedDB: clear the site data first.
 
-The fix above was tried locally on `0f25014` with this result; lint, the 74 frontend tests and the build pass.
+Checked on 29 December 2026 on `a4f52fa`, the last commit of #76 that changes code, with the real backend and the emulator. `firebase.test.ts` checks the setting.
 
 ## F-03: The admin bootstrap adopts a stranger's account
 
