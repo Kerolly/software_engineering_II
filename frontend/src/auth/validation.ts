@@ -1,4 +1,6 @@
 export const MIN_PASSWORD_LENGTH = 8
+/** The first admins need a longer password: the same rule as in the API. */
+export const MIN_ADMIN_PASSWORD_LENGTH = 12
 export const MAX_DISPLAY_NAME_LENGTH = 30
 
 /** One message per field that is not valid. An empty object means the form can be sent. */
