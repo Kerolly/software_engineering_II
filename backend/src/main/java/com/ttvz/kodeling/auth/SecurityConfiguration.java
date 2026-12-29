@@ -4,7 +4,9 @@ import com.ttvz.kodeling.users.UserSyncService;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -33,7 +35,8 @@ class SecurityConfiguration {
     SecurityFilterChain apiSecurity(
         HttpSecurity http,
         ObjectMapper mapper,
-        UserSyncService userSyncService
+        UserSyncService userSyncService,
+        @Value("${springdoc.api-docs.enabled}") boolean apiDocs
     ) throws Exception {
 
         AuthenticationEntryPoint unauthorized = (request, response, ex) -> {
@@ -64,15 +67,19 @@ class SecurityConfiguration {
 
         var paths = PathPatternRequestMatcher.withDefaults();
 
-        RequestMatcher publicEndpoints = new OrRequestMatcher(
+        List<RequestMatcher> open = new ArrayList<>(List.of(
             paths.matcher(HttpMethod.GET, "/api/v1/ping"),
-            paths.matcher(HttpMethod.GET, "/healthz"),
-            paths.matcher(HttpMethod.GET, "/v3/api-docs"),
-            paths.matcher(HttpMethod.GET, "/v3/api-docs.yaml"),
-            paths.matcher(HttpMethod.GET, "/v3/api-docs/swagger-config"),
-            paths.matcher(HttpMethod.GET, "/swagger-ui.html"),
-            paths.matcher(HttpMethod.GET, "/swagger-ui/**")
-        );
+            paths.matcher(HttpMethod.GET, "/healthz")
+        ));
+
+        if (apiDocs) {
+            for (String path : List.of("/v3/api-docs", "/v3/api-docs.yaml",
+                "/v3/api-docs/swagger-config", "/swagger-ui.html", "/swagger-ui/**")) {
+                open.add(paths.matcher(HttpMethod.GET, path));
+            }
+        }
+
+        RequestMatcher publicEndpoints = new OrRequestMatcher(open);
 
         UserAuthorizationFilter userAuthorizationFilter =
             new UserAuthorizationFilter(

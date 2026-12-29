@@ -109,7 +109,7 @@ They all run in one terminal with [mprocs](https://github.com/pvolok/mprocs) (`m
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` (local development only) |
 | PostgreSQL | `localhost:5432` | Database `kodeling` |
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
