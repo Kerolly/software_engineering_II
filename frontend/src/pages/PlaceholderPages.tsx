@@ -55,13 +55,8 @@ export function ProfilePage() {
   )
 }
 
-export function AdminPage() {
-  return (
-    <PlaceholderShell
-      title="Admin Control"
-      description="Admin panel placeholder for managing problems, hints, users, settings, and audit logs."
-    />
-  )
+export function AdminPlaceholderPage({ title }: { title: string }) {
+  return <PlaceholderShell title={title} description="This admin page is not built yet." />
 }
 
 export function NotFoundPage() {

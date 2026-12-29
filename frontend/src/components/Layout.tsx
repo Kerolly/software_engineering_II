@@ -15,8 +15,11 @@ const PAGES = [
 ]
 const ADMIN_PAGE = { to: '/admin', label: 'Admin' }
 
-/** Frame for the pages of the app: the header of the prototype, the page and a footer. */
-export function Layout() {
+/**
+ * Frame for the pages of the app: the header of the prototype, the page and a footer.
+ * `wide` gives the page the whole width under the header, without the footer (the admin area).
+ */
+export function Layout({ wide = false }: { wide?: boolean }) {
   const signedIn = useAuth().status === 'authenticated'
   const { data: me } = useMe()
   const { theme, toggleTheme } = useTheme()
@@ -79,13 +82,17 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1400px] flex-1 px-[max(3vw,16px)] py-8">
+      <main
+        className={wide ? 'flex flex-1 flex-col' : 'mx-auto w-full max-w-[1400px] flex-1 px-[max(3vw,16px)] py-8'}
+      >
         <Outlet />
       </main>
 
-      <footer className="border-t border-line p-4 text-center text-sm text-muted">
-        Kodeling — Python learning platform (Team TTVZ)
-      </footer>
+      {!wide && (
+        <footer className="border-t border-line p-4 text-center text-sm text-muted">
+          Kodeling — Python learning platform (Team TTVZ)
+        </footer>
+      )}
     </div>
   )
 }

@@ -104,3 +104,40 @@ export function ArrowRightIcon({ className }: IconProps) {
     </Icon>
   )
 }
+
+export function DocIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+      <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+    </Icon>
+  )
+}
+
+export function OrbitIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="4" />
+      <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-22 12 12)" />
+    </Icon>
+  )
+}
+
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="9.5" cy="9" r="3.2" />
+      <path d="M3.5 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6M15.8 6a3 3 0 0 1 0 5.8M17.5 14.6c1.6.6 2.6 2 3 4.4" />
+    </Icon>
+  )
+}
+
+export function SlidersIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </Icon>
+  )
+}
