@@ -27,6 +27,8 @@ describe('the first password of an admin', () => {
       return { data: { ...learner, role: 'ADMIN' }, status: 200, statusText: 'OK', headers: {}, config }
     }
     report(ana)
+    expect(screen.getByText('Checking your session…')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Leaderboard' })).not.toBeInTheDocument()
     const user = userEvent.setup()
 
     const password = await screen.findByLabelText('New password')

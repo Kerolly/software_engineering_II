@@ -15,9 +15,10 @@ const PASSWORD_CHANGE_REQUIRED = 'https://kodeling/errors/password-change-requir
 export function RequireAuth() {
   const { status } = useAuth()
   const location = useLocation()
-  const { error } = useMe()
+  const { error, isLoading } = useMe()
 
-  if (status === 'loading') {
+  // Also while the API is asked who this is, so no page shows before the password check below.
+  if (status === 'loading' || isLoading) {
     return (
       <p role="status" className="flex items-center gap-3 py-8 text-base-content/70">
         <span className="loading loading-spinner loading-sm" aria-hidden="true" />

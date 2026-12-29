@@ -31,9 +31,9 @@ describe('protected pages', () => {
     expect(await screen.findByRole('heading', { name: 'Cadet Profile' })).toBeInTheDocument()
   })
 
-  it('let a signed in user open them', () => {
+  it('let a signed in user open them', async () => {
     renderApp('/problems').report(ana)
 
-    expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Missions' })).toBeInTheDocument()
   })
 })
