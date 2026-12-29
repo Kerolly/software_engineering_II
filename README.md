@@ -138,7 +138,7 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just test-grader` | Build the grader and run its tests, the malicious payloads included |
 | `just lint` | Run the linters (frontend: oxlint) |
 | `just lint-backend` | Run Checkstyle on the backend |
-| `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec |
+| `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec, and the frontend API client from it |
 | `just db-shell` | Open `psql` in the application database |
 | `just db-reset` | **Delete all local data** (asks for confirmation) |
 | `just setup` | Check and install what the project needs |

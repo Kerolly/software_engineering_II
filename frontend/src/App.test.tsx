@@ -1,25 +1,22 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
-import { AppRoutes } from './App'
 import { ProblemDetailAlert } from './components/ProblemDetailAlert'
+import { ana } from './test/fakeAuthService'
+import { renderApp } from './test/renderApp'
 
 afterEach(() => {
   cleanup()
 })
 
-function renderAt(initialEntries: string[] = ['/']) {
-  return render(
-    <MemoryRouter initialEntries={initialEntries}>
-      <AppRoutes />
-    </MemoryRouter>,
-  )
+// The pages of the app need a signed in user, so the tests start with one (a fake login service, no Firebase).
+function renderAt(path: string) {
+  renderApp(path).report(ana)
 }
 
 describe('App Layout and Branding', () => {
   it('renders Kodeling header, primary navigation, and footer', () => {
-    renderAt(['/problems'])
+    renderAt('/problems')
 
     expect(screen.getByRole('link', { name: 'Kodeling' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument()
@@ -30,16 +27,16 @@ describe('App Layout and Branding', () => {
 describe('App Router', () => {
   it('navigates between MVP routes', async () => {
     const user = userEvent.setup()
-    renderAt(['/problems'])
+    renderAt('/problems')
 
     expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', { name: 'Profile' }))
     expect(screen.getByRole('heading', { name: 'Cadet Profile' })).toBeInTheDocument()
   })
 
   it('renders the 404 page for unknown routes', () => {
-    renderAt(['/unknown-sector'])
+    renderAt('/unknown-sector')
 
     expect(screen.getByRole('heading', { name: /404/i })).toBeInTheDocument()
   })
