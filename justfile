@@ -117,7 +117,12 @@ auth-smoke:
 lint-backend:
     {{mvnw}} -B checkstyle:check
 
-# Regenerate backend/openapi.json (starts PostgreSQL if needed)
+# Regenerate backend/openapi.json (starts PostgreSQL if needed) and the frontend API client
 [working-directory('backend')]
-gen-api: db-up
+gen-api: db-up && gen-client
     {{mvnw}} -B test "-Dspring.profiles.active=test" "-Dtest=OpenApiSnapshotTest" "-Dopenapi.write=true"
+
+[private]
+[working-directory('frontend')]
+gen-client: frontend-deps
+    {{npm}} run gen-api

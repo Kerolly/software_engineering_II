@@ -94,7 +94,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | `just db-reset` | **Deletes all local data** in the local database (asks for confirmation) |
 | `just grader` / `just test-grader` | Start the grader in Docker (port 8090) / build it and run all its tests, the malicious payloads included |
 
-Planned: `just gen-api` (regenerates `backend/openapi.json` and the Orval client, once the first API endpoint exists).
+`just gen-api` regenerates `backend/openapi.json` and the Orval client (`frontend/src/api/generated/`).
 
 ## Code execution and security
 
