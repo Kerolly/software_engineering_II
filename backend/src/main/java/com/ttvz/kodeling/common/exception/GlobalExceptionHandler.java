@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -14,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -118,6 +120,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Validation failed");
         problem.setProperty("errors", errors);
         return problem;
+    }
+
+    /** A parameter that is not valid UTF-8 (Tomcat) or contains a NUL character (the firewall). */
+    @ExceptionHandler({InvalidParameterException.class, RequestRejectedException.class})
+    public ProblemDetail handleInvalidCharacters(RuntimeException ex) {
+        return buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request",
+            "The request contains characters that are not allowed");
     }
 
     @ExceptionHandler(BadRequestException.class)

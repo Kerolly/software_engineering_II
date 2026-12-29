@@ -318,6 +318,14 @@ class ProblemControllerTest {
         }
     }
 
+    @Test
+    void answers400ToANulCharacterInAnyParameter() throws Exception {
+        for (String parameter : new String[]{"q", "tag", "sort"}) {
+            list("?" + parameter + "={value}", "a\0b").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("https://kodeling/errors/bad-request"));
+        }
+    }
+
     private ResultActions list(String query, Object... variables) throws Exception {
         return mvc.perform(get(PATH + query, variables).with(jwt().jwt(token -> token.subject(subject))));
     }
