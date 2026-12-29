@@ -44,6 +44,7 @@ The developer prefers **Romanian** in chat. Everything in the repository — cod
 ├── scripts/              # setup scripts used by `just setup`
 ├── docker-compose.yml    # dev infrastructure (Postgres; the grader with `just grader`)
 ├── justfile
+├── mprocs.yaml          # the processes `just dev` shows in one terminal
 ├── .env.example          # committed; copy to .env locally (never commit .env)
 ├── .gitignore
 ├── .gitattributes        # forces LF line endings
@@ -82,7 +83,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | --- | --- |
 | `just` | List all commands |
 | `just setup` | Install and check everything needed for development |
-| `just dev` | Start infrastructure, backend and frontend (Ctrl+C stops the apps) |
+| `just dev` | Start infrastructure, backend, frontend and Auth emulator in one terminal with mprocs (`mprocs.yaml`; `q` stops the apps) |
 | `just infra` / `just down` | Start / stop only PostgreSQL |
 | `just dev-backend` / `just dev-frontend` | Run one app on the host |
 | `just test` | Run all tests (`test-backend` also starts PostgreSQL; `test-frontend` runs Vitest) |
@@ -94,7 +95,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | `just db-reset` | **Deletes all local data** in the local database (asks for confirmation) |
 | `just grader` / `just test-grader` | Start the grader in Docker (port 8090) / build it and run all its tests, the malicious payloads included |
 
-Planned: `just gen-api` (regenerates `backend/openapi.json` and the Orval client, once the first API endpoint exists).
+`just gen-api` regenerates `backend/openapi.json` and the Orval client (`frontend/src/api/generated/`).
 
 ## Code execution and security
 
@@ -175,5 +176,4 @@ Full rules are in `CONTRIBUTING.md`. The issue number must appear in the branch 
 - Problem style: a function whose name is stored per problem (`entryPoint`, `solve` by default) is proposed in `docs/design/grader.md` (decision 6), instead of stdin/stdout
 - Code editor: Monaco vs. CodeMirror
 - Hosting platforms for the frontend, the backend (and grader) and PostgreSQL, all free (decided after the hosting research and a deployment test)
-- Rate limiting: where and how much (waiting for the infrastructure teammate)
-- Exact request and response shape of a submission
+- The daily and per-IP submission limits (the in-flight and per-minute limits are implemented, see `docs/api-conventions.md`)

@@ -111,7 +111,7 @@ The token checks, all of them (so the auth task does not miss one):
 
 To shorten the wait after a long pause, the backend wakes the grader early: it calls the grader's `GET /healthz`, without waiting for the answer, when the backend starts and when a user opens a problem page (at most once every 10 minutes).
 
-The free host can restart the backend at any time. A cleanup job therefore moves submissions that stay `PENDING` or `RUNNING` for more than 5 minutes to `INTERNAL_ERROR`. "Grader unreachable" always happens in `RUNNING`, because the status is set before the call.
+The free host can restart the backend at any time. The backend therefore moves (on the next submission request) submissions that stay `PENDING` or `RUNNING` for more than 5 minutes to `INTERNAL_ERROR`. "Grader unreachable" always happens in `RUNNING`, because the status is set before the call.
 
 ```mermaid
 sequenceDiagram
@@ -133,7 +133,7 @@ sequenceDiagram
     else accepted for grading
         API->>DB: INSERT submission (PENDING)
         API-->>B: 202 Accepted, Location /api/v1/submissions/id
-        Note over API,DB: A cleanup job moves old PENDING and RUNNING submissions to INTERNAL_ERROR
+        Note over API,DB: Old PENDING and RUNNING submissions become INTERNAL_ERROR on the next submission request
         par background task
             API->>DB: UPDATE status RUNNING
             API->>G: POST /grade (Bearer secret, code, tests with expected values)
@@ -161,7 +161,7 @@ sequenceDiagram
 
 XP follows these rules:
 
-- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. There is no daily XP cap or daily limit on solved problems.
+- XP is awarded on the first accepted solve for a user and problem across all revisions. The unique key in the database guards concurrent attempts to award XP. At most `dailyXpCap` XP is awarded per day of the user's time zone. There is no daily limit on solved problems.
 - The hint penalty counts hints revealed **before the `submitted_at` of the user's first accepted submission** for this problem. A hint opened while that submission was running or after the problem was solved costs nothing.
 - A problem is solved when an `ACCEPTED` submission exists for the user and problem. Unlocks and badges use that record.
 

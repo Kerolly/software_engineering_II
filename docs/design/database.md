@@ -56,6 +56,8 @@ All columns are required unless described as optional. Creation, submission and 
 
 ## Users, progress and administration
 
+Flyway V4 adds the nullable `submissions.reward` column (`jsonb`): what an accepted submission gave (XP, new rank, badges, streak, unlocks), written in the verdict transaction.
+
 Flyway V2 adds the nullable `users.auth_not_before` column (`timestamptz`). A null value means
 the user has no additional sign-in cutoff. Admin bootstrap and the initial password change
 set the earliest permitted Firebase sign-in time. The API rejects a token whose `auth_time`
@@ -97,7 +99,7 @@ The two diagrams cover all 21 application tables. Repeated entities link the dia
 
 ### Progress and moderation rules
 
-- Award XP from an accepted first solve once per user and problem across all revisions. Repeated practice can add submissions without awarding more XP. There is no daily XP cap or daily limit on solved problems. The service handles eligibility, hint penalties as of the first solve, ordering of concurrent verdicts, and transactional updates to XP, streak, activity and badges. The database enforces award uniqueness and matching identities, while eligibility requires reading the submission status. A solve can be read from an accepted submission, including a solve that awards zero XP.
+- Award XP from an accepted first solve once per user and problem across all revisions. Repeated practice can add submissions without awarding more XP. At most `dailyXpCap` XP is awarded per local day; there is no daily limit on solved problems. The service handles eligibility, hint penalties as of the first solve, ordering of concurrent verdicts, and transactional updates to XP, streak, activity and badges. The database enforces award uniqueness and matching identities, while eligibility requires reading the submission status. A solve can be read from an accepted submission, including a solve that awards zero XP.
 - Compute activity dates in the user's time zone. `xp_events.awarded_at` supports period-based leaderboard queries. The service calculates level and rank, evaluates badge and stage criteria, and preserves a recorded stage unlock when curriculum or thresholds change. Badge eligibility and hint rules across revisions are service concerns. The unique keys make repeated recording safe to detect.
 - Blocking stores the current reason, optional note, actor and timestamp. Unblocking clears them. The service must verify the actor is an admin, check the last-admin and self-blocking rules, and restrict visibility of blocking details. The self-FK only verifies the actor exists.
 - A dry run records an admin attempt without creating a learner submission or a progress event. Authorization, atomic rate-limit admission and retention belong to the service. `app_settings` retains the last writer and update time. The service validates setting types, ranges and keys. Full audit logging and cosmetics are outside the v0.1.0 schema.

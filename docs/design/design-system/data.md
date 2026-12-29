@@ -47,8 +47,8 @@ Revealing a hint before you solve lowers the Stardust you get. A full run of Sta
 ## Unlocks
 
 - Medium opens after **10 Easy** missions solved.
-- Hard opens after **5 Medium** missions solved (*proposal*).
-- The next stage opens after the previous one is finished (*proposal*).
+- Hard opens after **5 Medium** missions solved.
+- The next stage opens after the previous one is finished (the share is a setting, start value 100%).
 
 ## Days in orbit
 

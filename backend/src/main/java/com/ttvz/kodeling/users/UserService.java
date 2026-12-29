@@ -2,6 +2,7 @@ package com.ttvz.kodeling.users;
 
 import com.ttvz.kodeling.common.exception.BadRequestException;
 import com.ttvz.kodeling.common.exception.TimeZoneChangeConflictException;
+import com.ttvz.kodeling.gamification.GamificationService;
 import com.ttvz.kodeling.users.dto.MeResponse;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,13 +19,16 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserStreakRepository userStreakRepository;
+    private final GamificationService gamification;
 
     public UserService(
         UserRepository userRepository,
-        UserStreakRepository userStreakRepository
+        UserStreakRepository userStreakRepository,
+        GamificationService gamification
     ) {
         this.userRepository = userRepository;
         this.userStreakRepository = userStreakRepository;
+        this.gamification = gamification;
     }
 
     @Transactional(readOnly = true)
@@ -34,10 +38,9 @@ public class UserService {
                 "Authenticated user not found"
             ));
 
-        UserStreak streak = userStreakRepository.findById(userId)
-            .orElseThrow(() -> new IllegalStateException(
-                "User streak not found"
-            ));
+        if (!userStreakRepository.existsById(userId)) {
+            throw new IllegalStateException("User streak not found");
+        }
 
         return new MeResponse(
             user.getId(),
@@ -47,8 +50,8 @@ public class UserService {
             user.getTimeZone(),
             user.isMustChangePassword(),
             user.getXp(),
-            user.getLevel(),
-            streak.getCurrentStreak(),
+            gamification.level(user.getXp()),
+            gamification.currentStreak(userId),
             user.getCreatedAt()
         );
     }
@@ -81,6 +84,8 @@ public class UserService {
         boolean firstChange = "UTC".equals(user.getTimeZone())
             && lastChangedAt == null;
         user.changeTimeZone(timeZone, firstChange ? null : now);
+        // The streak is read with SQL, which must already see the new zone.
+        userRepository.flush();
 
         return getMe(userId);
     }

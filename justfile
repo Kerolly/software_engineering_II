@@ -75,14 +75,10 @@ lint: frontend-deps
 
 mvnw := if os_family() == "windows" { '.\mvnw.cmd' } else { "./mvnw" }
 
-# Start PostgreSQL in Docker and the backend, frontend and Auth emulator on the host
-dev: infra dev-apps
-
-dev-apps: frontend-deps dev-services
-
-[private]
-[parallel]
-dev-services: dev-backend vite auth-emulator
+# Start PostgreSQL in Docker and the backend, frontend and Auth emulator on the host, all in one terminal (mprocs.yaml)
+[working-directory('frontend')]
+dev: infra frontend-deps
+    {{npm}} exec -- mprocs --config ../mprocs.yaml
 
 [private]
 [working-directory('frontend')]
@@ -117,7 +113,12 @@ auth-smoke:
 lint-backend:
     {{mvnw}} -B checkstyle:check
 
-# Regenerate backend/openapi.json (starts PostgreSQL if needed)
+# Regenerate backend/openapi.json (starts PostgreSQL if needed) and the frontend API client
 [working-directory('backend')]
-gen-api: db-up
+gen-api: db-up && gen-client
     {{mvnw}} -B test "-Dspring.profiles.active=test" "-Dtest=OpenApiSnapshotTest" "-Dopenapi.write=true"
+
+[private]
+[working-directory('frontend')]
+gen-client: frontend-deps
+    {{npm}} run gen-api

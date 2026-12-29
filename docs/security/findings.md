@@ -8,7 +8,7 @@ A finding is not a judgement on whoever wrote the code. Most of them are caught 
 
 - Proofs of concept run **only against a local instance** (`just dev`). Never against a hosted service, a teammate's machine or a system that is not ours.
 - No real accounts, passwords, tokens or user data in a proof of concept or in this file.
-- A finding that is still open on `main` and is serious (critical or high) is described here only once it is fixed. Until then it lives in a Jira task `[TTVZ][Security] …`.
+- A finding that is still open on `main` and is serious (critical or high) is described here only once it is fixed. Until then it lives in a private report, never in a public issue. Teammates use the same form as everybody else: see the [security policy](../../SECURITY.md).
 
 ## Git tags
 

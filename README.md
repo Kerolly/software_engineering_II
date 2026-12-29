@@ -81,7 +81,7 @@ just setup
 
 1. checks for **JDK 25** and a **Node.js major version of at least 22** and offers to install what is missing (winget on Windows, Homebrew on macOS; on Linux it tells you what to install),
 2. creates your local `.env` from `.env.example` (never committed),
-3. downloads the Maven and npm dependencies,
+3. downloads the Maven and npm dependencies ([mprocs](https://github.com/pvolok/mprocs), which `just dev` uses, is one of them),
 4. pulls the Docker images, and warns you at the end if Docker is missing or not running.
 
 > If it installed a tool, **open a new terminal and run `just setup` again** to finish.
@@ -96,6 +96,18 @@ just dev
 
 This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spring, Vite and the Firebase Auth emulator on your machine.
 
+They all run in one terminal with [mprocs](https://github.com/pvolok/mprocs) (`mprocs.yaml`): the servers are listed on the left, and the output of the selected one is on the right.
+
+| Key | What it does |
+| --- | --- |
+| `↑` / `↓` | Select a server |
+| `r` | Restart the selected server |
+| `x` / `s` | Stop / start the selected server |
+| `Ctrl+A` | Switch between the list and the output |
+| `q` | Stop everything and quit |
+
+`Ctrl+C` stops only the selected server. After a change in `.env`, quit with `q` and run `just dev` again: `r` restarts the server with the old values.
+
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
@@ -104,7 +116,7 @@ This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spri
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
 
-Press `Ctrl+C` in the `just dev` terminal to stop the host processes. Use `just down` to stop the development PostgreSQL container when you have finished with it.
+Press `q` in the `just dev` terminal, with the list selected, to stop the host processes. Use `just down` to stop the development PostgreSQL container when you have finished with it.
 
 ## Daily workflow
 
@@ -126,7 +138,7 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just test-grader` | Build the grader and run its tests, the malicious payloads included |
 | `just lint` | Run the linters (frontend: oxlint) |
 | `just lint-backend` | Run Checkstyle on the backend |
-| `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec |
+| `just gen-api` | Regenerate `backend/openapi.json` from the backend OpenAPI spec, and the frontend API client from it |
 | `just db-shell` | Open `psql` in the application database |
 | `just db-reset` | **Delete all local data** (asks for confirmation) |
 | `just setup` | Check and install what the project needs |
@@ -206,7 +218,7 @@ The registered web app belongs to **Kodeling** (`kodeling-ttvz`), on the Spark p
 2. On a new checkout, `just setup` creates the local `.env`. If you already have one, edit **only the Firebase block** in your own file to match the demo values in `.env.example`. Preserve your database settings and other local overrides. Leave `FIREBASE_SERVICE_ACCOUNT_JSON` empty.
 3. Run `just dev` from the repository root and wait for the emulator to report ready. In a second terminal at the root, run `just auth-smoke`. To work on Auth alone after setup, use `npm --prefix frontend run auth:emulator`.
 4. Expect `PASS: emulator email/password sign-in`. Each run creates a unique fictitious account, signs in with a separate request and checks the user ID and the presence of an ID token. You can inspect the account in the [local Emulator UI](http://127.0.0.1:4000/auth).
-5. Press `Ctrl+C` in the terminal that started the services. Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
+5. Press `q` in the `just dev` terminal, with the list selected (`Ctrl+C` if you started only the emulator). Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
 
 For the future frontend integration (#28), initialize the Web SDK with the `VITE_FIREBASE_*` app configuration. In development, call `connectAuthEmulator(auth, import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL)` immediately after `getAuth(app)`, before any Auth operation. Fail startup if the development emulator URL is missing. The production build must never connect to the emulator. Vite exposes `VITE_*` values to the browser. The team keeps real Web configuration outside Git even though it is public client configuration.
 
@@ -259,7 +271,7 @@ No service account key has been generated. Local development and CI use the emul
 | Docker is not installed / not running | Install or start Docker Desktop, then run `just infra` again. `just setup` only warns, it does not install Docker. |
 | `port is already allocated` on 5432 | Another PostgreSQL (or an old container) uses the port. Stop it, or set `POSTGRES_PORT` **and** the port inside `SPRING_DATASOURCE_URL` in your `.env`. |
 | Backend cannot connect to the database | Run `just ps` and wait for `postgres` to be `healthy`. Check that `.env` matches `.env.example`. |
-| Auth port 9099 or UI port 4000 is busy | Check for another emulator terminal. Stop your own instance with `Ctrl+C` before restarting. On Windows, `netstat -ano` shows listener PIDs. On macOS/Linux, use `lsof -nP -iTCP:9099 -sTCP:LISTEN` (repeat for 4000). |
+| Auth port 9099 or UI port 4000 is busy | Check for another emulator terminal. Stop your own instance before restarting: `q` in `just dev`, `Ctrl+C` if you started only the emulator. On Windows, `netstat -ano` shows listener PIDs. On macOS/Linux, use `lsof -nP -iTCP:9099 -sTCP:LISTEN` (repeat for 4000). |
 | Auth smoke test cannot connect | Wait for the Auth emulator's ready message. For an isolated check, stop your interactive emulator first, then run `npm --prefix frontend run auth:ci`. |
 | Wrong Java version | Run `java -version` and check your `JAVA_HOME`. The backend needs JDK 25; an older JDK earlier in `PATH` or in `JAVA_HOME` wins. |
 | `Permission denied` on `mvnw` or `setup.sh` (macOS/Linux) | Run `chmod +x backend/mvnw scripts/setup.sh`. |
@@ -274,6 +286,7 @@ No service account key has been generated. Local development and CI use the emul
 | [CLAUDE.md](CLAUDE.md) | Project context for Claude Code and other AI assistants (stack, commands, security rules, open decisions) |
 | [docs/design/code-execution.md](docs/design/code-execution.md) | How code is run and verified, and how we limit cheating |
 | [docs/design/grader.md](docs/design/grader.md) | The grader service: its contract with the backend, limits, security controls, hosting test and implementation outline |
+| [SECURITY.md](SECURITY.md) | How to report a security problem privately, and the rules for testing |
 | [docs/security/findings.md](docs/security/findings.md) | Security findings: proof of concept, fix, and the git tags of the vulnerable and fixed code |
 | [docs/overview.md](docs/overview.md) | **Start here for the app itself**: what it does, user and admin journeys, parts of the system, glossary, and what to read for each kind of work |
 | [docs/design/gamification.md](docs/design/gamification.md) | XP, levels, streak, unlocks and badges |
