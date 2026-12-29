@@ -53,7 +53,7 @@ fi
 
 step "Frontend dependencies"
 (cd frontend && npm install)
-ok "npm packages installed"
+ok "npm packages installed (mprocs, the terminal view of 'just dev', is one of them)"
 
 step "Backend dependencies"
 (cd backend && ./mvnw -q -B dependency:go-offline)

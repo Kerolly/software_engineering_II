@@ -81,7 +81,7 @@ just setup
 
 1. checks for **JDK 25** and a **Node.js major version of at least 22** and offers to install what is missing (winget on Windows, Homebrew on macOS; on Linux it tells you what to install),
 2. creates your local `.env` from `.env.example` (never committed),
-3. downloads the Maven and npm dependencies,
+3. downloads the Maven and npm dependencies ([mprocs](https://github.com/pvolok/mprocs), which `just dev` uses, is one of them),
 4. pulls the Docker images, and warns you at the end if Docker is missing or not running.
 
 > If it installed a tool, **open a new terminal and run `just setup` again** to finish.
@@ -96,6 +96,16 @@ just dev
 
 This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spring, Vite and the Firebase Auth emulator on your machine.
 
+They all run in one terminal with [mprocs](https://github.com/pvolok/mprocs) (`mprocs.yaml`): the servers are listed on the left, and the output of the selected one is on the right.
+
+| Key | What it does |
+| --- | --- |
+| `↑` / `↓` | Select a server |
+| `r` | Restart the selected server |
+| `x` / `s` | Stop / start the selected server |
+| `Ctrl+A` | Switch between the list and the output |
+| `q` | Stop everything and quit |
+
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
@@ -104,7 +114,7 @@ This starts PostgreSQL in Docker, installs frontend dependencies, then runs Spri
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
 
-Press `Ctrl+C` in the `just dev` terminal to stop the host processes. Use `just down` to stop the development PostgreSQL container when you have finished with it.
+Press `q` in the `just dev` terminal, with the list selected, to stop the host processes. Use `just down` to stop the development PostgreSQL container when you have finished with it.
 
 ## Daily workflow
 

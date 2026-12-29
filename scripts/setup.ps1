@@ -65,7 +65,7 @@ Push-Location frontend
 npm install
 if ($LASTEXITCODE -ne 0) { throw 'npm install failed' }
 Pop-Location
-Write-Ok 'npm packages installed'
+Write-Ok 'npm packages installed (mprocs, the terminal view of "just dev", is one of them)'
 
 Write-Step 'Backend dependencies'
 Push-Location backend
