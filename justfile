@@ -75,14 +75,10 @@ lint: frontend-deps
 
 mvnw := if os_family() == "windows" { '.\mvnw.cmd' } else { "./mvnw" }
 
-# Start PostgreSQL in Docker and the backend, frontend and Auth emulator on the host
-dev: infra dev-apps
-
-dev-apps: frontend-deps dev-services
-
-[private]
-[parallel]
-dev-services: dev-backend vite auth-emulator
+# Start PostgreSQL in Docker and the backend, frontend and Auth emulator on the host, all in one terminal (mprocs.yaml)
+[working-directory('frontend')]
+dev: infra frontend-deps
+    {{npm}} exec -- mprocs --config ../mprocs.yaml
 
 [private]
 [working-directory('frontend')]

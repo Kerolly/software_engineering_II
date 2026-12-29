@@ -1,0 +1,15 @@
+# The processes `just dev` shows in one terminal: the list on the left, the output of the selected one on the right.
+# PostgreSQL is already up when they start (see the `dev` recipe); here you only follow its logs.
+procs:
+  backend:
+    shell: just dev-backend
+    cwd: <CONFIG_DIR>
+  frontend:
+    shell: just vite
+    cwd: <CONFIG_DIR>
+  auth-emulator:
+    shell: just auth-emulator
+    cwd: <CONFIG_DIR>
+  postgres-logs:
+    shell: just logs postgres
+    cwd: <CONFIG_DIR>

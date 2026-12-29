@@ -44,6 +44,7 @@ The developer prefers **Romanian** in chat. Everything in the repository — cod
 ├── scripts/              # setup scripts used by `just setup`
 ├── docker-compose.yml    # dev infrastructure (Postgres; the grader with `just grader`)
 ├── justfile
+├── mprocs.yaml          # the processes `just dev` shows in one terminal
 ├── .env.example          # committed; copy to .env locally (never commit .env)
 ├── .gitignore
 ├── .gitattributes        # forces LF line endings
@@ -82,7 +83,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | --- | --- |
 | `just` | List all commands |
 | `just setup` | Install and check everything needed for development |
-| `just dev` | Start infrastructure, backend and frontend (Ctrl+C stops the apps) |
+| `just dev` | Start infrastructure, backend, frontend and Auth emulator in one terminal with mprocs (`mprocs.yaml`; `q` stops the apps) |
 | `just infra` / `just down` | Start / stop only PostgreSQL |
 | `just dev-backend` / `just dev-frontend` | Run one app on the host |
 | `just test` | Run all tests (`test-backend` also starts PostgreSQL; `test-frontend` runs Vitest) |
