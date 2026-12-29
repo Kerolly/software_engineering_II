@@ -1,60 +1,98 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { useMe } from '../auth/useMe'
+import { useTheme } from '../theme/useTheme'
+import { AccountMenu } from './AccountMenu'
+import { FlameIcon, StarIcon } from './landing/icons'
+import { Logo } from './Logo'
+import { SearchDialog } from './SearchDialog'
+import { ThemeToggle } from './ThemeToggle'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/problems', label: 'Missions' },
+const PAGES = [
+  { to: '/problems', label: 'Mission Control' },
+  { to: '/leaderboard', label: 'Leaderboard' },
   { to: '/profile', label: 'Profile' },
-  { to: '/admin', label: 'Admin' },
 ]
+const ADMIN_PAGE = { to: '/admin', label: 'Admin' }
 
-export function Layout() {
+/**
+ * Frame for the pages of the app: the header of the prototype, the page and a footer.
+ * `wide` gives the page the whole width under the header, without the footer (the admin area).
+ */
+export function Layout({ wide = false }: { wide?: boolean }) {
+  const signedIn = useAuth().status === 'authenticated'
+  const { data: me } = useMe()
+  const { theme, toggleTheme } = useTheme()
+  const isAdmin = me?.role === 'ADMIN'
+  // Hiding the link is only a convenience: the API checks the role on every admin request.
+  const pages = isAdmin ? [...PAGES, ADMIN_PAGE] : PAGES
+
   return (
     <div className="flex min-h-screen flex-col bg-base-100 text-base-content">
-      <header className="border-b border-base-300 bg-base-200">
-        <div className="navbar mx-auto max-w-6xl px-4">
-          <div className="flex-1">
-            <Link to="/" className="btn btn-ghost text-xl font-bold tracking-tight">
-              Kodeling
-            </Link>
-          </div>
+      <header className="sticky top-0 z-20 border-b border-line bg-base-100/80 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-7 px-[max(3vw,16px)]">
+          {/* The logo has empty space around the word: -ml-3 puts the word on the container's edge. */}
+          <Link to={signedIn ? '/problems' : '/'} className="-ml-3 shrink-0">
+            <Logo />
+          </Link>
 
-          <nav aria-label="Primary navigation" className="flex-none">
-            <ul className="menu menu-horizontal gap-1 px-1">
-              {NAV_ITEMS.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === '/'}
-                    className={({ isActive }) => (isActive ? 'active font-semibold' : undefined)}
-                  >
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-              <li>
+          {signedIn && (
+            <nav aria-label="Primary navigation" className="hidden gap-7 md:flex">
+              {pages.map((page) => (
                 <NavLink
-                  to="/login"
-                  className={({ isActive }) =>
-                    isActive ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'
-                  }
+                  key={page.to}
+                  to={page.to}
+                  className="flex h-16 items-center border-y-2 border-transparent text-sm text-muted transition-colors hover:text-base-content aria-[current=page]:border-b-primary aria-[current=page]:text-base-content"
                 >
-                  Sign in
+                  {page.label}
                 </NavLink>
-              </li>
-            </ul>
-          </nav>
+              ))}
+            </nav>
+          )}
+
+          <div className="ml-auto flex items-center gap-1.5">
+            {signedIn && <SearchDialog pages={pages} />}
+            {isAdmin && (
+              <span className="flex h-[26px] items-center rounded-full bg-error/10 px-2.5 text-[13px] font-semibold text-error max-[479px]:hidden">
+                Admin
+              </span>
+            )}
+            {me && !isAdmin && (
+              <Link
+                to="/profile"
+                aria-label={`${me.currentStreak} days in orbit, ${me.xp} Stardust`}
+                className="flex h-[34px] items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold tabular-nums hover:border-line-strong"
+              >
+                <FlameIcon className="size-4 text-flame" />
+                {me.currentStreak}
+                <span className="h-4 w-px bg-line-strong" />
+                <StarIcon className="size-4 text-accent" />
+                {me.xp}
+              </Link>
+            )}
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            {signedIn ? (
+              <AccountMenu me={me} pages={pages} />
+            ) : (
+              <Link to="/login" className="btn btn-primary h-9 min-h-9 rounded-[7px] px-3.5 text-sm font-semibold">
+                Sign in
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main
+        className={wide ? 'flex flex-1 flex-col' : 'mx-auto w-full max-w-[1400px] flex-1 px-[max(3vw,16px)] py-8'}
+      >
         <Outlet />
       </main>
 
-      <footer className="footer footer-center border-t border-base-300 bg-base-200 p-4 text-sm text-base-content/70">
-        <aside>
-          <p>Kodeling — Python learning platform (Team TTVZ)</p>
-        </aside>
-      </footer>
+      {!wide && (
+        <footer className="border-t border-line p-4 text-center text-sm text-muted">
+          Kodeling — Python learning platform (Team TTVZ)
+        </footer>
+      )}
     </div>
   )
 }

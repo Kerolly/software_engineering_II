@@ -113,4 +113,22 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
         ).isInstanceOf(BadRequestException.class);
     }
 
+    @Test
+    void rejectsControlCharactersAndTooLongText() {
+        String authSubject = UUID.randomUUID().toString();
+        String longEmail = "a".repeat(250) + "@example.com";
+
+        for (String name : new String[] {"a\u0000b", "a\nb", "a".repeat(101)}) {
+            assertThatThrownBy(() ->
+                userSyncService.sync(authSubject, "test@example.com", name)
+            ).isInstanceOf(BadRequestException.class);
+        }
+
+        assertThatThrownBy(() ->
+            userSyncService.sync(authSubject, longEmail, "Test User")
+        ).isInstanceOf(BadRequestException.class);
+
+        assertThat(userSyncService.sync(authSubject, "test@example.com", "a".repeat(100)).getId()).isNotNull();
+    }
+
 }

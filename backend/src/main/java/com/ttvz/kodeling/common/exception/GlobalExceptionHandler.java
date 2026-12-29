@@ -126,6 +126,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request", detail);
     }
 
+    @ExceptionHandler(SubmissionLimitException.class)
+    public ResponseEntity<ProblemDetail> handleSubmissionLimit(SubmissionLimitException ex) {
+        boolean busy = ex.getStatus() == HttpStatus.SERVICE_UNAVAILABLE;
+        ProblemDetail problem = buildProblem(ex.getStatus(),
+            URI.create("https://kodeling/errors/" + (busy ? "grader-busy" : "rate-limited")),
+            busy ? "Grader busy" : "Too many submissions", ex.getMessage());
+        return ResponseEntity.status(ex.getStatus())
+            .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(problem);
+    }
+
     @ExceptionHandler(ProblemLockedException.class)
     public ProblemDetail handleProblemLocked(ProblemLockedException ex) {
         return buildProblem(HttpStatus.FORBIDDEN, URI.create("https://kodeling/errors/problem-locked"),

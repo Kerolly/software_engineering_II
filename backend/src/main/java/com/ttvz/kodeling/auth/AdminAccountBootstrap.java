@@ -48,11 +48,7 @@ class AdminAccountBootstrap {
         UserRecord account;
 
         if (existing.isEmpty()) {
-            account = firebaseAdminService.createUser(
-                email,
-                properties.getPassword(),
-                DEFAULT_DISPLAY_NAME
-            );
+            account = createAccount(email);
         } else {
             account = existing.get();
 
@@ -69,10 +65,19 @@ class AdminAccountBootstrap {
                 );
             }
 
-            firebaseAdminService.changePasswordAndRevoke(
-                account.getUid(),
-                properties.getPassword()
-            );
+            if (localUser.isPresent() && isPendingAdmin(localUser.get())) {
+                firebaseAdminService.changePasswordAndRevoke(
+                    account.getUid(),
+                    properties.getPassword()
+                );
+            } else {
+                // Sign-up is open and the address is not verified, so anyone may have created this
+                // account. A new password is not enough: an email change requested before it can
+                // still be completed after it. The Auth emulator ties that change to the address, so
+                // there it reaches the new account too, and UserAuthorizationFilter refuses it.
+                firebaseAdminService.deleteUser(account.getUid());
+                account = createAccount(email);
+            }
         }
 
         String displayName = StringUtils.hasText(account.getDisplayName())
@@ -85,6 +90,19 @@ class AdminAccountBootstrap {
             displayName,
             Instant.now()
         );
+    }
+
+    private UserRecord createAccount(String email) throws FirebaseAuthException {
+        return firebaseAdminService.createUser(
+            email,
+            properties.getPassword(),
+            DEFAULT_DISPLAY_NAME
+        );
+    }
+
+    /** Created by an earlier bootstrap, and still waiting for the first password change. */
+    private static boolean isPendingAdmin(User user) {
+        return user.getRole() == UserRole.ADMIN && user.isMustChangePassword();
     }
 
     private boolean shouldSkip(User user) {

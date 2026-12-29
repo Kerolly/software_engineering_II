@@ -2,7 +2,7 @@
 
 Shared working rules for team TTVZ. Every task, branch, commit and pull request follows the same structure, so the task list and the Git history always match.
 
-To set up your machine, see [Running locally](README.md#running-locally) (`just setup`).
+To set up your machine, see [Quick start](README.md#quick-start) (`just setup`).
 
 ## Workflow
 
@@ -27,6 +27,7 @@ The old Jira codes (`SCRUM-58`) stay valid in the history, in the documents and 
   `backend`, `frontend`, `devsecops` or `docs`.
 - **Task** is internal technical work. **Story** is user-visible functionality ("As a user, I want… so that…").
 - `[TTVZ]` and `[Area]` are used **only** in issue titles, never in branches, commits or pull requests.
+- **A security problem that is still open and serious (critical or high) is never a public issue.** Send it as a private report: see [SECURITY.md](SECURITY.md).
 - Every pull request starts from an issue. If there is none, create one first, even for a small change: the number is what links the branch, the pull request and the task.
 
 ## Branches
@@ -157,7 +158,7 @@ CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) looks for 
 ### Handle an alert
 
 1. **Check whether it is real.** Can untrusted data actually reach this code? Does something on the path already make it safe, such as validation, escaping or a parameterized query?
-2. **Real:** fix it in the same pull request. For an alert on `main`, create an issue `[TTVZ][Security] …` with the link to the alert, and fix it in a `fix(security): …` pull request. The alert closes by itself when the next analysis no longer finds it.
+2. **Real:** fix it in the same pull request. For an alert on `main`, create an issue `[TTVZ][Security] …` with the link to the alert, and fix it in a `fix(security): …` pull request. The issue is public and the alert is not, so for a critical or high alert send a private report instead (see [SECURITY.md](SECURITY.md)). The alert closes by itself when the next analysis no longer finds it.
 3. **Not real:** use **Dismiss alert**, pick the closest reason (*False positive*, *Used in tests* or *Won't fix*) and write in the comment why. The comment is all the next reader has, so "not relevant" is not enough.
 4. **Not sure:** ask in the pull request and mention the DevSecOps teammate.
 

@@ -400,7 +400,8 @@ class AdminPublicationTest {
     }
 
     private ResultActions admin(MockHttpServletRequestBuilder request, String body) throws Exception {
-        return mvc.perform(request.with(jwt().jwt(t -> t.subject(admin))).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(request.with(jwt().jwt(t -> t.subject(admin).claim("email", "a@test")))
+            .contentType(MediaType.APPLICATION_JSON)
             .content(body));
     }
 

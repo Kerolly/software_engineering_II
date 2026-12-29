@@ -1,8 +1,11 @@
 package com.ttvz.kodeling.problems;
 
 import com.ttvz.kodeling.problems.dto.ProblemResponse.TestCase;
+import com.ttvz.kodeling.settings.IntegerSetting;
+import com.ttvz.kodeling.settings.SettingsReader;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,11 +18,38 @@ import tools.jackson.databind.ObjectReader;
 
 @Repository
 class ProblemReadRepository {
-    private static final String SOLVED_EASY = """
+    // The difficulty is the one of the revision that was solved, so reclassifying keeps earned credit.
+    private static final String SOLVED = """
         SELECT count(DISTINCT s.problem_id)
         FROM submissions s
         JOIN problem_revisions evaluated ON evaluated.id = s.problem_revision_id
-        WHERE s.user_id = :userId AND s.status = 'ACCEPTED' AND evaluated.difficulty = 'EASY'
+        WHERE s.user_id = :userId AND s.status = 'ACCEPTED' AND evaluated.difficulty = :difficulty
+        """;
+
+    private static final String STAGES = """
+        SELECT st.id, st.name, l.id AS language_id, count(p.id) AS total,
+               count(p.id) FILTER (WHERE EXISTS (SELECT 1 FROM submissions s WHERE s.user_id = :userId
+                   AND s.problem_id = p.id AND s.status = 'ACCEPTED')) AS solved,
+               EXISTS (SELECT 1 FROM user_stage_unlocks u WHERE u.user_id = :userId AND u.stage_id = st.id)
+                   AS recorded
+        FROM stages st
+        JOIN languages l ON l.id = st.language_id
+        LEFT JOIN sectors sec ON sec.stage_id = st.id AND sec.archived_at IS NULL
+        LEFT JOIN problems p ON p.sector_id = sec.id AND p.status = 'PUBLISHED' AND EXISTS (
+            SELECT 1 FROM problem_revisions r WHERE r.problem_id = p.id AND r.status = 'PUBLISHED')
+        WHERE st.status = 'LIVE' AND l.enabled AND l.archived_at IS NULL
+        GROUP BY st.id, l.id
+        ORDER BY l.position, st.position
+        """;
+
+    // Positions, not hint ids: a new revision has new hints, and the earlier reveals still count.
+    private static final String REVEALED = """
+        SELECT count(DISTINCT h.position)
+        FROM hint_reveals hr
+        JOIN hints h ON h.id = hr.hint_id
+        JOIN problem_revisions r ON r.id = h.problem_revision_id
+        WHERE hr.user_id = :userId AND r.problem_id = (SELECT problem_id FROM problem_revisions
+            WHERE id = :revisionId)
         """;
 
     // Both queries start from one row per problem. Tags and submissions only qualify rows.
@@ -41,7 +71,9 @@ class ProblemReadRepository {
             WHERE p.status = 'PUBLISHED' AND l.enabled AND l.archived_at IS NULL
               AND st.status = 'LIVE' AND sec.archived_at IS NULL
         ), progress AS (
-            SELECT published.*, (difficulty = 'MEDIUM' AND NOT solved AND :remaining > 0) AS locked
+            SELECT published.*, (NOT solved AND (stage_id NOT IN (:openStages)
+                OR (difficulty = 'MEDIUM' AND :remainingEasy > 0)
+                OR (difficulty = 'HARD' AND :remainingMedium > 0))) AS locked
             FROM published
         )
         """;
@@ -69,28 +101,64 @@ class ProblemReadRepository {
         """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final SettingsReader settings;
     private final ObjectReader argsReader;
     private final ObjectReader expectedReader;
 
-    ProblemReadRepository(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper) {
+    ProblemReadRepository(NamedParameterJdbcTemplate jdbc, SettingsReader settings, ObjectMapper mapper) {
         this.jdbc = jdbc;
+        this.settings = settings;
         this.argsReader = mapper.readerForListOf(Object.class).with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
         this.expectedReader = mapper.readerFor(Object.class).with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     }
 
-    long countSolvedEasy(UUID userId) {
-        return jdbc.queryForObject(SOLVED_EASY, new MapSqlParameterSource("userId", userId), Long.class);
+    long countSolved(UUID userId, ProblemDifficulty difficulty) {
+        return jdbc.queryForObject(SOLVED, new MapSqlParameterSource("userId", userId)
+            .addValue("difficulty", difficulty.name()), Long.class);
     }
 
-    private MapSqlParameterSource accessParameters(UUID userId, long remaining) {
+    List<StageProgress> stages(UUID userId) {
+        return jdbc.query(STAGES, new MapSqlParameterSource("userId", userId), (rs, index) -> new StageProgress(
+            rs.getObject("id", UUID.class), rs.getString("name"), rs.getObject("language_id", UUID.class),
+            rs.getLong("total"), rs.getLong("solved"), rs.getBoolean("recorded")));
+    }
+
+    int revealedHints(UUID userId, UUID revisionId) {
+        return jdbc.queryForObject(REVEALED, new MapSqlParameterSource("userId", userId)
+            .addValue("revisionId", revisionId), Integer.class);
+    }
+
+    Optional<String> hint(UUID revisionId, int position) {
+        return jdbc.query("SELECT coalesce(text, '') FROM hints "
+                + "WHERE problem_revision_id = :revisionId AND position = :position",
+            new MapSqlParameterSource("revisionId", revisionId).addValue("position", position),
+            (rs, index) -> rs.getString(1)).stream().findFirst();
+    }
+
+    void reveal(UUID userId, UUID revisionId, int position) {
+        jdbc.update("""
+            INSERT INTO hint_reveals (user_id, hint_id)
+            SELECT :userId, id FROM hints WHERE problem_revision_id = :revisionId AND position = :position
+            ON CONFLICT (user_id, hint_id) DO NOTHING
+            """, new MapSqlParameterSource("userId", userId).addValue("revisionId", revisionId)
+                .addValue("position", position));
+    }
+
+    private MapSqlParameterSource accessParameters(UUID userId, Access access) {
+        var open = new ArrayList<>(access.openStages());
+        // IN () is not valid SQL; this id matches no stage.
+        open.add(new UUID(0, 0));
         return new MapSqlParameterSource("userId", userId)
-            .addValue("easyXp", ProblemDifficulty.EASY.baseXp())
-            .addValue("mediumXp", ProblemDifficulty.MEDIUM.baseXp())
-            .addValue("hardXp", ProblemDifficulty.HARD.baseXp()).addValue("remaining", remaining);
+            .addValue("easyXp", settings.getInt(IntegerSetting.EASY_XP))
+            .addValue("mediumXp", settings.getInt(IntegerSetting.MEDIUM_XP))
+            .addValue("hardXp", settings.getInt(IntegerSetting.HARD_XP))
+            .addValue("openStages", open)
+            .addValue("remainingEasy", access.remainingEasy())
+            .addValue("remainingMedium", access.remainingMedium());
     }
 
-    private MapSqlParameterSource parameters(UUID userId, ProblemListQuery query, long remaining) {
-        return accessParameters(userId, remaining)
+    private MapSqlParameterSource parameters(UUID userId, ProblemListQuery query, Access access) {
+        return accessParameters(userId, access)
             .addValue("stageId", query.stageId()).addValue("sectorId", query.sectorId())
             .addValue("difficulty", query.difficulty() == null ? null : query.difficulty().name())
             .addValue("tag", query.tag()).addValue("q", query.q())
@@ -99,9 +167,9 @@ class ProblemReadRepository {
             .addValue("offset", (long) query.page() * query.size());
     }
 
-    Matches find(UUID userId, ProblemListQuery query, long remaining) {
+    Matches find(UUID userId, ProblemListQuery query, Access access) {
         String order = query.orderBy();
-        var params = parameters(userId, query, remaining);
+        var params = parameters(userId, query, access);
         long total = jdbc.queryForObject(FILTERED + "SELECT count(*) FROM filtered", params, Long.class);
         if ((long) query.page() * query.size() >= total) {
             return new Matches(total, List.of());
@@ -114,8 +182,8 @@ class ProblemReadRepository {
         return new Matches(total, jdbc.query(sql, params, (rs, index) -> readRow(rs)));
     }
 
-    Optional<Row> findBySlug(UUID userId, String slug, long remaining) {
-        var params = accessParameters(userId, remaining).addValue("slug", slug);
+    Optional<Row> findBySlug(UUID userId, String slug, Access access) {
+        var params = accessParameters(userId, access).addValue("slug", slug);
         return jdbc.query(CATALOG + SELECT_WITH_TAGS + "FROM progress catalog WHERE slug = :slug",
             params, (rs, index) -> readRow(rs)).stream().findFirst();
     }
@@ -139,6 +207,9 @@ class ProblemReadRepository {
                 return new TestCase(rs.getInt("position"), args == null ? null : argsReader.readValue(args),
                     expected == null ? null : expectedReader.readValue(expected), rs.getString("description"));
             });
+    }
+
+    record StageProgress(UUID id, String name, UUID languageId, long total, long solved, boolean recorded) {
     }
 
     record Content(String statement, String starterCode, int hintCount) {

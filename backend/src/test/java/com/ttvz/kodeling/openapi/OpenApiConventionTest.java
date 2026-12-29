@@ -55,6 +55,14 @@ class OpenApiConventionTest {
         assertThat(ping.path("responses").has("200")).isTrue();
         assertThat(ping.path("responses").has("409")).isFalse();
 
+        JsonNode settings = paths.path("/api/v1/admin/settings").path("get");
+        assertProtectedOperation(settings, "200", "400", "401", "403");
+        for (String path : List.of("/api/v1/admin/settings/{key}", "/api/v1/admin/settings/badges/{code}")) {
+            var update = paths.path(path).path("patch");
+            assertProtectedOperation(update, "204", "400", "401", "403", "404");
+            assertThat(update.at("/responses/204").has("content")).isFalse();
+        }
+
         JsonNode profile = paths.path("/api/v1/me");
         assertProtectedOperation(profile.path("get"), "200", "400", "401", "403");
         assertProtectedOperation(profile.path("patch"), "200", "400", "401", "403", "409");

@@ -98,7 +98,7 @@ class AdminCurriculumConcurrencyTest {
     }
 
     private int call(MockHttpServletRequestBuilder request, String body) throws Exception {
-        return mvc.perform(request.with(jwt().jwt(token -> token.subject(subject)))
+        return mvc.perform(request.with(jwt().jwt(token -> token.subject(subject).claim("email", "a@test")))
             .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getStatus();
     }
 

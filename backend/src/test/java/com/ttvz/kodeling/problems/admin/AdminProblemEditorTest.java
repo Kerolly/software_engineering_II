@@ -235,7 +235,7 @@ class AdminProblemEditorTest {
     }
 
     private ResultActions admin(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(jwt().jwt(t -> t.subject(admin))));
+        return mvc.perform(request.with(jwt().jwt(t -> t.subject(admin).claim("email", "a@test"))));
     }
 
     private ResultActions learner(String suffix) throws Exception {

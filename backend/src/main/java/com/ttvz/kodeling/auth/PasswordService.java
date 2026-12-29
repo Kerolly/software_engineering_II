@@ -30,6 +30,7 @@ public class PasswordService {
     private final UserRepository userRepository;
     private final FirebaseAdminService firebaseAdminService;
     private final AdminBootstrapProperties properties;
+    private final FirebaseConfiguration firebaseConfiguration;
     private final Validator validator;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -38,6 +39,7 @@ public class PasswordService {
         UserRepository userRepository,
         FirebaseAdminService firebaseAdminService,
         AdminBootstrapProperties properties,
+        FirebaseConfiguration firebaseConfiguration,
         Validator validator,
         Clock clock,
         PlatformTransactionManager transactionManager
@@ -45,6 +47,7 @@ public class PasswordService {
         this.userRepository = userRepository;
         this.firebaseAdminService = firebaseAdminService;
         this.properties = properties;
+        this.firebaseConfiguration = firebaseConfiguration;
         this.validator = validator;
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactionManager);
@@ -141,6 +144,11 @@ public class PasswordService {
         var violations = validator.validate(request);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
+        }
+
+        int minLength = AdminBootstrapProperties.minPasswordLength(firebaseConfiguration.isEmulator());
+        if (request.newPassword().length() < minLength) {
+            throw new BadRequestException("New password must contain at least " + minLength + " characters");
         }
 
         if (!StringUtils.hasText(properties.getPassword())) {
