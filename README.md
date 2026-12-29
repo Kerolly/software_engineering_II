@@ -106,6 +106,8 @@ They all run in one terminal with [mprocs](https://github.com/pvolok/mprocs) (`m
 | `Ctrl+A` | Switch between the list and the output |
 | `q` | Stop everything and quit |
 
+`Ctrl+C` stops only the selected server. After a change in `.env`, quit with `q` and run `just dev` again: `r` restarts the server with the old values.
+
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
@@ -216,7 +218,7 @@ The registered web app belongs to **Kodeling** (`kodeling-ttvz`), on the Spark p
 2. On a new checkout, `just setup` creates the local `.env`. If you already have one, edit **only the Firebase block** in your own file to match the demo values in `.env.example`. Preserve your database settings and other local overrides. Leave `FIREBASE_SERVICE_ACCOUNT_JSON` empty.
 3. Run `just dev` from the repository root and wait for the emulator to report ready. In a second terminal at the root, run `just auth-smoke`. To work on Auth alone after setup, use `npm --prefix frontend run auth:emulator`.
 4. Expect `PASS: emulator email/password sign-in`. Each run creates a unique fictitious account, signs in with a separate request and checks the user ID and the presence of an ID token. You can inspect the account in the [local Emulator UI](http://127.0.0.1:4000/auth).
-5. Press `Ctrl+C` in the terminal that started the services. Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
+5. Press `q` in the `just dev` terminal, with the list selected (`Ctrl+C` if you started only the emulator). Emulator accounts are ephemeral. To stop PostgreSQL as well, run `just down`.
 
 For the future frontend integration (#28), initialize the Web SDK with the `VITE_FIREBASE_*` app configuration. In development, call `connectAuthEmulator(auth, import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL)` immediately after `getAuth(app)`, before any Auth operation. Fail startup if the development emulator URL is missing. The production build must never connect to the emulator. Vite exposes `VITE_*` values to the browser. The team keeps real Web configuration outside Git even though it is public client configuration.
 
@@ -269,7 +271,7 @@ No service account key has been generated. Local development and CI use the emul
 | Docker is not installed / not running | Install or start Docker Desktop, then run `just infra` again. `just setup` only warns, it does not install Docker. |
 | `port is already allocated` on 5432 | Another PostgreSQL (or an old container) uses the port. Stop it, or set `POSTGRES_PORT` **and** the port inside `SPRING_DATASOURCE_URL` in your `.env`. |
 | Backend cannot connect to the database | Run `just ps` and wait for `postgres` to be `healthy`. Check that `.env` matches `.env.example`. |
-| Auth port 9099 or UI port 4000 is busy | Check for another emulator terminal. Stop your own instance with `Ctrl+C` before restarting. On Windows, `netstat -ano` shows listener PIDs. On macOS/Linux, use `lsof -nP -iTCP:9099 -sTCP:LISTEN` (repeat for 4000). |
+| Auth port 9099 or UI port 4000 is busy | Check for another emulator terminal. Stop your own instance before restarting: `q` in `just dev`, `Ctrl+C` if you started only the emulator. On Windows, `netstat -ano` shows listener PIDs. On macOS/Linux, use `lsof -nP -iTCP:9099 -sTCP:LISTEN` (repeat for 4000). |
 | Auth smoke test cannot connect | Wait for the Auth emulator's ready message. For an isolated check, stop your interactive emulator first, then run `npm --prefix frontend run auth:ci`. |
 | Wrong Java version | Run `java -version` and check your `JAVA_HOME`. The backend needs JDK 25; an older JDK earlier in `PATH` or in `JAVA_HOME` wins. |
 | `Permission denied` on `mvnw` or `setup.sh` (macOS/Linux) | Run `chmod +x backend/mvnw scripts/setup.sh`. |
