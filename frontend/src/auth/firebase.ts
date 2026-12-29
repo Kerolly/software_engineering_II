@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'
+import { browserLocalPersistence, connectAuthEmulator, initializeAuth, type Auth } from 'firebase/auth'
 
 let auth: Auth | undefined
 
@@ -29,7 +29,8 @@ export function getFirebaseAuth(): Auth {
   }
 
   const app = getApps().length > 0 ? getApp() : initializeApp({ apiKey, authDomain, projectId, appId })
-  const instance = getAuth(app)
+  // Not getAuth(): it keeps the session in IndexedDB, which the user's code in the Run worker could read (finding F-02).
+  const instance = initializeAuth(app, { persistence: browserLocalPersistence })
 
   const emulatorUrl = env.VITE_FIREBASE_AUTH_EMULATOR_URL
   if (emulatorUrl) {
