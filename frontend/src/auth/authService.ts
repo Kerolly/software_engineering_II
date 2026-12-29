@@ -24,6 +24,7 @@ export interface AuthService {
   /**
    * Calls `listener` with the current user (or null) now and after every sign in or sign out.
    * Calls `onError` with a readable reason if the service cannot start (for example, missing settings).
+   * Stays silent while signUp runs: until the name is saved the account is not ready for our API.
    * Returns the unsubscribe function.
    */
   subscribe(listener: (user: AuthUser | null) => void, onError: (message: string) => void): () => void
@@ -40,10 +41,14 @@ function toAuthUser(user: User): AuthUser {
 
 /** The real implementation, on top of Firebase Authentication (email and password). */
 export function createFirebaseAuthService(): AuthService {
+  let signingUp = false
+
   return {
     subscribe(listener, onError) {
       try {
-        return onAuthStateChanged(getFirebaseAuth(), (user) => listener(user ? toAuthUser(user) : null))
+        return onAuthStateChanged(getFirebaseAuth(), (user) => {
+          if (!signingUp) listener(user ? toAuthUser(user) : null)
+        })
       } catch (error) {
         onError(error instanceof Error ? error.message : 'The login service could not start.')
         return () => undefined
@@ -56,10 +61,23 @@ export function createFirebaseAuthService(): AuthService {
     },
 
     async signUp(displayName, email, password) {
-      const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), email, password)
-      // The name is a field of the Firebase profile, so it is set after the account exists.
-      await updateProfile(credential.user, { displayName })
-      return toAuthUser(credential.user)
+      signingUp = true
+      try {
+        const { user } = await createUserWithEmailAndPassword(getFirebaseAuth(), email, password)
+        try {
+          // The name is a field of the Firebase profile, so it is set after the account exists.
+          await updateProfile(user, { displayName })
+          // The first token was issued without the name, and our API refuses a new user without one.
+          await user.getIdToken(true)
+        } catch (error) {
+          // Without a name the account is unusable: remove it, so the person can try again with the same email.
+          await user.delete().catch(() => undefined)
+          throw error
+        }
+        return toAuthUser(user)
+      } finally {
+        signingUp = false
+      }
     },
 
     signOut() {

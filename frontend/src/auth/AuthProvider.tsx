@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { sendTokenFrom } from '../api/httpClient'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './AuthContext'
 import { createFirebaseAuthService, type AuthService, type AuthUser } from './authService'
 
@@ -22,11 +23,17 @@ export function AuthProvider({ children, service = firebaseService }: AuthProvid
   const [state, setState] = useState<AuthState>({ status: 'loading', user: null, configError: null })
 
   useEffect(() => {
-    return service.subscribe(
+    // Before subscribing, so the first request after the session is known already carries the token.
+    const stopSendingToken = sendTokenFrom(() => service.getIdToken())
+    const unsubscribe = service.subscribe(
       (user) => setState({ status: user ? 'authenticated' : 'anonymous', user, configError: null }),
       // For example, the Firebase settings are missing: show the reason instead of a blank page.
       (message) => setState({ status: 'anonymous', user: null, configError: message }),
     )
+    return () => {
+      unsubscribe()
+      stopSendingToken()
+    }
   }, [service])
 
   const value = useMemo<AuthContextValue>(
@@ -37,7 +44,7 @@ export function AuthProvider({ children, service = firebaseService }: AuthProvid
         setState({ status: 'authenticated', user, configError: null })
       },
       async signUp(displayName, email, password) {
-        // The user returned here already has the display name; the subscription may fire before it was set.
+        // The subscription stays silent during a sign up (see AuthService), so the state is set here.
         const user = await service.signUp(displayName, email, password)
         setState({ status: 'authenticated', user, configError: null })
       },
