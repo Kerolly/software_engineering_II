@@ -4,6 +4,7 @@ import type { useRewardRules } from '../../components/admin/adminQueries'
 import { DifficultyTag } from '../../components/admin/ui'
 import { BulbIcon, ChevronLeftIcon, CircleCheckIcon, CloseIcon, DocIcon, EyeIcon, LockIcon, PlayIcon, StarIcon } from '../../components/landing/icons'
 import { Markdown } from '../../components/Markdown'
+import { PythonBadge } from '../../components/PythonBadge'
 import { DryRunSummary } from './DryRunSummary'
 import type { ProblemForm } from './problemForm'
 
@@ -61,7 +62,10 @@ export function LearnerPreview({ form, crumb, sectorName, rules, dryRun, onDryRu
 
         <div className="grid min-h-0 flex-1 max-[900px]:overflow-y-auto min-[900px]:grid-cols-2">
           <section aria-label="Problem" className="border-line px-[clamp(16px,3vw,32px)] pb-14 pt-7 min-[900px]:overflow-y-auto min-[900px]:border-r">
-            <p className="mb-3 text-[13px] text-subtle">{crumb}</p>
+            <p className="mb-3 flex items-center gap-2 text-[13px] text-subtle">
+              <PythonBadge />
+              {crumb}
+            </p>
             <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em]">{form.title || 'Untitled problem'}</h1>
             <p className="mb-6 mt-2 flex flex-wrap items-center gap-4 text-[13px]">
               <DifficultyTag value={form.difficulty} />
