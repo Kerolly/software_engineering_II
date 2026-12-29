@@ -2,7 +2,8 @@
 
 The service that runs a submitted solution against the tests and returns a verdict per test, so the server decides the result and never the browser. Deno with Pyodide (Python 3.14 in WebAssembly), as designed in `docs/design/grader.md` (pull request #12) and reviewed in [submission-verification.md](../docs/design/submission-verification.md).
 
-The backend calls it in the submissions task (#34). Until then, run it on its own:
+The backend calls `POST /grade` for administrator dry runs and reference checks before publication (#42).
+For local development, the grader runs as a separate service:
 
 ```bash
 just grader        # build and start it in Docker on http://localhost:8090

@@ -43,6 +43,12 @@ All columns are required unless described as optional. Creation, submission and 
 
 ### Revisions and publication
 
+V5 adds `problem_draft_placements` for edits to a published problem's slug, sector and position.
+The row is keyed by draft revision ID and stores the full proposed placement, including an optional
+slug. Without this row the editor inherits the stable problem's placement. The learner catalog continues
+to read `problems`. Publication must validate and promote the pending placement in the same transaction
+as the revision change.
+
 - The problem row is the stable identity for navigation, solves and XP. Editing published content creates or updates a separate `DRAFT` revision. Each problem can have at most one `DRAFT` and one current `PUBLISHED` revision, enforced by partial unique indexes on `problem_id`. Earlier published content becomes `SUPERSEDED`. `published_at` is absent on drafts and required in both published states.
 - Publish in one transaction. Supersede the current revision before marking the verified draft as published because the partial unique indexes are checked immediately. Keep publication and the stable problem’s visibility state consistent. The DB checks each row’s allowed states and timestamps. The service owns transitions, immutability and the invariant that a visible problem has a current published revision.
 - Drafts can omit content and test fields. Once supplied, JSON test values must be valid JSON. The service checks a complete statement and title, the ready-to-publish test and hint counts and descriptions, the starter code and the reference solution's grader result for the exact revision being published. The function name is always `solve`. `parameter_signature` is optional editor metadata. Learner responses expose the published content and visible tests, withhold reference solutions and disclose hint text through the reveal flow.

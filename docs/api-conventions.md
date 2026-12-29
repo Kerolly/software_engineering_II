@@ -58,6 +58,118 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 - `DELETE` returns `204`.
 - Work that runs in the background returns `202 Accepted` with the id of the new resource; the client polls it.
 
+## Admin curriculum
+
+The `admin-curriculum` operations manage languages, stages and sectors under `/api/v1/admin`.
+Create languages at `POST /languages`, stages at `POST /languages/{languageId}/stages` and sectors at
+`POST /stages/{stageId}/sectors` relative to that admin path. Creation appends after the last position,
+including archived rows. A language starts disabled unless explicitly enabled. A stage starts in `DRAFT`.
+The response contains the resource and its canonical admin URL in `Location`.
+
+Use `PATCH` on the individual resource to change its name, a language's `enabled` flag or a stage's
+`DRAFT`/`LIVE` status. Omitted fields keep their values. Empty updates, explicit nulls, unknown fields
+and attempts to edit a language code, parent or position return `400`.
+
+Use `PUT` on the creation path followed by `/order`, with `{"orderedIds": [...]}`. Supply every
+unarchived sibling exactly once, including disabled languages and draft stages. Languages form one
+group, stages form a group per language, and sectors form a group per stage. The IDs take the group's
+existing unarchived positions in the supplied order. Archived rows keep their positions. Duplicate IDs
+return `400`. A different membership returns `409`. Successful reorders return `204`.
+
+`DELETE` on an individual resource archives it and returns `204`, including on a retry. Archiving
+a parent hides its branch from the learner catalog. Descendants retain their own states, and historical
+submissions retain their evaluated revisions and results. Editing an archived resource or writing under
+an archived ancestor returns `409`. A missing resource or parent in the URL returns `404`.
+
+### Reading the curriculum
+
+`GET /api/v1/admin/curriculum` returns the complete tree in one consistent snapshot. The root has a
+`languages` array. Each entry contains a `language` resource and a `stages` array. Each stage entry
+contains a `stage` resource and its `sectors` array. Siblings are ordered by position. Empty groups,
+disabled languages, draft stages and archived resources are included. The editor can prepare content in
+a disabled language or draft stage. Archived branches are read-only destinations.
+
+## Admin problem editor
+
+All paths below are relative to `/api/v1/admin` and require the database `ADMIN` role.
+
+| Method and path | Request and result |
+| --- | --- |
+| `POST /problems` | Create a draft. Only `sectorId` is required. Returns `201`, the editor resource and its UUID-based admin URL in `Location`. |
+| `GET /problems/{id}` | Return the editor resource, preferring the pending draft. Reading an editor never creates a revision. Archived problems can be inspected. |
+| `PATCH /problems/{id}` | Save a non-empty partial edit. Returns `200` with the saved draft. Repeated saves reuse its revision ID. |
+| `GET /problems?status=DRAFT&page=0&size=20` | Return a page of editor summaries in descending problem ID order. Omit `status` for all problems. Maximum page size is 100. |
+| `DELETE /problems/{id}` | Archive the stable problem, retaining its revisions, submissions and results. Returns `204`, including on a retry. |
+
+The editor response has a `problem` summary (stable ID and status, `hasDraft`, selected revision ID and status,
+title, slug, stage, sector, position and difficulty), plus `statementMarkdown`, `parameterSignature`,
+`starterCode`, `referenceSolution`, `testCases`, `hints` and `tags`. The list returns summaries only.
+For a published problem with pending edits the list shows its draft metadata and `status: "PUBLISHED"`.
+It appears once in the unfiltered list and qualifies for both `DRAFT` and `PUBLISHED`. Archived rows qualify
+only for `ARCHIVED` and the unfiltered list, even when they retain a draft.
+
+Creation and partial editing use a flat request body. For example:
+
+```json
+{
+  "title": "Sum of evens",
+  "slug": "sum-of-evens",
+  "difficulty": "EASY",
+  "testCases": [{"args": [[2, 3]], "expected": 2, "description": "Mixed input"}],
+  "hints": ["Check the remainder after division by two."]
+}
+```
+
+Omitted fields keep their values on a PATCH. A nullable text field (including `slug`) can be cleared with
+`null`. A supplied array replaces that collection. Tests and hints take their positions from array order,
+starting at 1. Each test can omit `args`, `expected` or `description`. A missing expected result represents
+unfinished input; explicit JSON `null` is a valid expected value. Hints contain Markdown strings or null
+placeholders, up to three. Tags are distinct non-blank strings. Test arguments must be JSON arrays when supplied.
+Drafts may have no tests, hints, statement or reference solution. Code is stored as text.
+
+The sector determines the stage. An optional `stageId` must match it. A new problem or a move to a different
+sector defaults to the end of that sector's canonical positions. Other edits keep the existing position.
+A supplied position must be positive and a non-null slug must be lowercase kebab-case. Invalid fields and
+mismatched stages return `400`. Missing resources return `404`. Archived branches, edits to archived
+problems and conflicts with a canonical slug or slot return `409`.
+
+The first edit of published content copies the revision, including tests, hints and tags. Pending slug,
+sector and position changes are stored with that draft. Two unpublished proposals can target the same future
+slot or slug. The publishing transaction rechecks availability before promoting a proposal.
+The learner catalog always uses the canonical placement and current published revision.
+
+### Grading and publishing
+
+| ADMIN operation | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/admin/problems/{id}/dry-run` | JSON `{"code":"def solve(x): return x"}` runs the supplied code. JSON `{}` runs the selected revision's saved reference solution. | `200` with `requestId`, `outcome`, `compileError`, `runtime` and ordered per-test results (`index`, `status`, `actualOutput`, `stdout`, `error`, `runtimeMs`). |
+| `POST /api/v1/admin/problems/{id}/publish` | No body. The backend grades the saved reference solution of the pending draft on every request. | `200` with the newly published editor resource. |
+
+Dry run uses the editor's selected revision, pending sector's language and stored test positions. It accepts
+unfinished editorial content once there is runnable code and at least one test with an argument array and
+an expected JSON value (including explicit JSON null). The current runner supports `PYTHON` and entry point
+`solve`. Each admitted evaluation records one `admin_dry_runs` attempt. No submission, test result or
+progress event is written. Both routes share the per-admin minute allowance from `submissionsPerUserPerMinute`,
+defaulting to five when the setting is absent.
+
+Publishing requires a non-blank title, lowercase kebab-case slug, non-blank statement and reference solution,
+3–50 valid tests with non-blank descriptions, and 1–3 non-blank hints. Every test must pass within the
+500 ms reference-solution budget in the grader design. A previous report cannot authorize publication.
+After grading, a short write transaction checks the draft identity, version, editor content, language and test
+positions again. It checks the destination slug and sector slot, supersedes the former published revision,
+promotes the evaluated draft and applies its pending placement atomically. Submissions and historical test
+results keep their original revision and test IDs.
+
+An editorial conflict returns `409`. Incomplete input includes `checks`; a failing reference solution includes
+the admin-only `report`. Unsupported languages and stale drafts also return `409`. Invalid grader input
+returns `400`. A malformed or mismatched grader response returns `502`, an unavailable grader returns
+`503`, and a grading timeout returns `504`. The minute limit returns `429` with `Retry-After`.
+
+The backend sends authenticated JSON to `GRADER_URL/grade` using `GRADER_SHARED_SECRET`. By default it
+uses the local `GRADER_PORT` (8090). Set `GRADER_URL` to the grader's HTTPS origin for remote hosting.
+The default deadline per attempt is 150 seconds, with a 180-second total budget and at most one retry
+for connection failure or HTTP 429, 500, 502 or 503. A grading deadline expires without a retry.
+
 ## Lists, filtering, sorting
 
 - Pagination: `?page=0&size=20`. The maximum `size` is **100**.

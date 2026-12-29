@@ -63,6 +63,23 @@ class OpenApiConventionTest {
         assertThat(password.at("/responses/204").has("content")).isFalse();
     }
 
+    @Test
+    void distinguishesAdminCurriculumResourcesFromTheLearnerCatalog() throws Exception {
+        JsonNode spec = readSpec();
+        JsonNode schemas = spec.at("/components/schemas");
+        assertThat(schemas.at("/Stage/properties/sectors/items/$ref").asString())
+            .isEqualTo("#/components/schemas/Sector");
+        assertThat(schemas.at("/Sector/properties/problems/items/$ref").asString())
+            .isEqualTo("#/components/schemas/Summary");
+        for (String resource : List.of("Language", "Stage", "Sector")) {
+            JsonNode edit = spec.path("paths").path("/api/v1/admin/" + resource.toLowerCase(java.util.Locale.ROOT)
+                + "s/{id}").path("patch");
+            assertProtectedOperation(edit, "200", "400", "401", "403", "404", "409");
+            assertThat(edit.at("/responses/200/content/application~1json/schema/$ref").asString())
+                .isEqualTo("#/components/schemas/Admin" + resource);
+        }
+    }
+
     private static void assertProtectedOperation(JsonNode operation, String success, String... failures) {
         assertThat(operation.at("/security/0").has("bearerAuth")).isTrue();
         JsonNode responses = operation.path("responses");

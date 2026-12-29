@@ -1,11 +1,13 @@
 package com.ttvz.kodeling.problems;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -15,6 +17,8 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -267,6 +271,57 @@ class ProblemControllerTest {
             "sort=title,sideways", "sort=title,asc,desc", "stageId=bad", "difficulty=BAD", "locked=unknown"}) {
             list("?" + query).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"languages", "stages", "sectors"})
+    void archivingCurriculumHidesOnlyItsBranchAndPreservesEvaluatedResults(String level) throws Exception {
+        var target = problem(sector, 1, "target", "Target", "EASY");
+        UUID test = id("""
+            INSERT INTO test_cases (problem_revision_id, position, args, expected, description)
+            VALUES (?, 1, '[1]', '1', 'Historical test') RETURNING id
+            """, target.revision());
+        submit(user, target, "ACCEPTED");
+        UUID submission = id("SELECT id FROM submissions WHERE problem_revision_id = ?", target.revision());
+        UUID result = id("""
+            INSERT INTO test_results (submission_id, problem_revision_id, test_case_id, test_index, status)
+            VALUES (?, ?, ?, 1, 'PASSED') RETURNING id
+            """, submission, target.revision(), test);
+
+        UUID neighborSector = switch (level) {
+            case "languages" -> {
+                UUID neighbor = id("INSERT INTO languages (code, name, position, enabled) "
+                    + "VALUES ('OTHER', 'Other', 2, true) RETURNING id");
+                yield sector(stage(neighbor, 1, "LIVE"), 1);
+            }
+            case "stages" -> sector(stage(language, 2, "LIVE"), 1);
+            default -> sector(stage, 2);
+        };
+        problem(neighborSector, 1, "neighbor", "Neighbor", "EASY");
+        list("/target").andExpect(status().isOk()).andExpect(jsonPath("$.solved").value(true));
+        list("").andExpect(jsonPath("$.totalItems").value(2));
+        String admin = UUID.randomUUID().toString();
+        db.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", user(admin));
+        UUID parent = switch (level) {
+            case "languages" -> language;
+            case "stages" -> stage;
+            default -> sector;
+        };
+        mvc.perform(delete("/api/v1/admin/" + level + "/" + parent).with(jwt().jwt(t -> t.subject(admin))))
+            .andExpect(status().isNoContent());
+
+        list("").andExpect(jsonPath("$.totalItems").value(1)).andExpect(jsonPath(FIRST + ".slug").value("neighbor"));
+        list("/target").andExpect(status().isNotFound());
+        list("/neighbor").andExpect(status().isOk());
+        assertThat(id("""
+            SELECT s.problem_revision_id FROM submissions s
+            JOIN test_results r ON r.submission_id = s.id
+            WHERE s.id = ? AND s.problem_id = ? AND s.status = 'ACCEPTED' AND r.id = ?
+              AND r.problem_revision_id = s.problem_revision_id AND r.test_case_id = ?
+              AND r.test_index = 1 AND r.status = 'PASSED'
+            """, submission, target.id(), result, test)).isEqualTo(target.revision());
+        assertThat(db.queryForObject("SELECT status FROM problems WHERE id = ?", String.class, target.id()))
+            .isEqualTo("PUBLISHED");
     }
 
     private ResultActions list(String query, Object... variables) throws Exception {
