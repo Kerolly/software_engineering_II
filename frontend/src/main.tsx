@@ -12,7 +12,8 @@ import './index.css'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      {/* Navigations apply at once: as transitions, the end of a sign out overtakes them and lands on /login. */}
+      <BrowserRouter useTransitions={false}>
         <AuthProvider>
           <App />
         </AuthProvider>
