@@ -22,8 +22,8 @@ export function AuthField({ id, label, error, ref, className, ...input }: AuthFi
         ref={ref}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`input h-12 w-full rounded-lg border-transparent bg-base-300 text-base focus:[--input-color:var(--color-primary)]! ${
-          error ? 'input-error' : ''
+        className={`input h-12 w-full rounded-lg bg-neutral text-base focus:outline-hidden focus:ring-4 ${
+          error ? 'border-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20'
         } ${className ?? ''}`}
         {...input}
       />
