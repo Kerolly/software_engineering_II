@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet } from 'react-router-dom'
+import { getAdminProblemCounts, getAdminUserSummary } from '../api/mock/adminApi'
+import { ADMIN_KEY } from './admin/adminQueries'
 import { DocIcon, OrbitIcon, SlidersIcon, UsersIcon } from './landing/icons'
 
 const SECTIONS = [
@@ -15,6 +18,10 @@ const SECTIONS = [
 
 /** The admin area: its own menu on the left (a scrolling row on phones) and the page. */
 export function AdminLayout() {
+  const { data: problems } = useQuery({ queryKey: [ADMIN_KEY, 'problem-counts'], queryFn: getAdminProblemCounts })
+  const { data: users } = useQuery({ queryKey: [ADMIN_KEY, 'user-summary'], queryFn: getAdminUserSummary })
+  const counts: Record<string, number | undefined> = { '/admin/problems': problems?.all, '/admin/users': users?.accounts }
+
   return (
     <div className="grid flex-1 grid-rows-[auto_1fr] md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-1 lg:grid-cols-[240px_minmax(0,1fr)]">
       <nav
@@ -32,6 +39,11 @@ export function AdminLayout() {
               >
                 <Icon className="size-[18px] text-primary" />
                 {label}
+                {counts[to] !== undefined && (
+                  <span aria-hidden="true" className="ml-auto text-[13px] tabular-nums text-subtle max-md:hidden">
+                    {counts[to]}
+                  </span>
+                )}
               </NavLink>
             ))}
           </div>

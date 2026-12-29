@@ -55,10 +55,6 @@ export function ProfilePage() {
   )
 }
 
-export function AdminPlaceholderPage({ title }: { title: string }) {
-  return <PlaceholderShell title={title} description="This admin page is not built yet." />
-}
-
 export function NotFoundPage() {
   return (
     <PlaceholderShell
