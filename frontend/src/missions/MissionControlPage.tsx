@@ -84,7 +84,7 @@ export function MissionControlPage() {
 
   const stage = stages.find((candidate) => candidate.id === chosenStage) ?? stages.find((candidate) => !isStageLocked(candidate)) ?? stages[0]
   const stageIndex = stages.indexOf(stage)
-  const rows = sortMissions(filterMissions(stage.missions, filters), sort)
+  const rows = sortMissions(filterMissions(stage.missions, filters, t), sort)
   const next = nextMission([stage])
   const openMissions = stage.missions.filter((mission) => !mission.locked)
   const daysInOrbit = progress.data?.currentStreak

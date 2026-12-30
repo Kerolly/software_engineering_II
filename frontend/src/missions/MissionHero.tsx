@@ -6,6 +6,7 @@ import type { CatalogStage, Mission } from './catalog'
 import { isStageLocked, tally } from './catalog'
 import { ShuffleIcon, SignalIcon, LockIcon } from './icons'
 import { planetFor } from './planets'
+import { translateUnlock } from './unlock'
 
 const pill = 'inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors'
 
@@ -19,9 +20,10 @@ interface HeroProps {
 
 /** The deep blue band with the summary, the "Continue" and "Random mission" buttons and the daily transmission. */
 export function MissionHero({ stage, next, daysInOrbit, onRandom, canRandom }: HeroProps) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { solved, total } = tally(stage.missions)
-  const hint = stage.missions.find((mission) => mission.locked && mission.unlockMessage)?.unlockMessage
+  const firstHint = stage.missions.find((mission) => mission.locked && mission.unlockMessage)?.unlockMessage
+  const hint = firstHint ? translateUnlock(firstHint, language, t) : undefined
 
   return (
     <div className="relative flex flex-wrap items-end justify-between gap-5">
@@ -36,13 +38,13 @@ export function MissionHero({ stage, next, daysInOrbit, onRandom, canRandom }: H
           {t('Mission Control')}
         </h1>
         <p className="mt-1.5 text-base text-band-muted">
-          {solved} {t('of')} {total} {t('missions solved in')} {t('Stage')} {stage.position} · {stage.name}.
+          {solved} {t('of')} {total} {t('missions solved in')} {t('Stage')} {stage.position} · {t(stage.name)}.
           {hint ? ` ${hint}` : ''}
         </p>
         <div className="mt-4 flex flex-wrap gap-2.5">
           {next ? (
             <Link to={`/problems/${next.slug}`} className={`${pill} bg-white text-slate-900 hover:bg-slate-200`}>
-              {t('Continue')}: {next.title}
+              {t('Continue')}: {t(next.title)}
               <ArrowRightIcon />
             </Link>
           ) : null}
@@ -131,7 +133,7 @@ export function StageBar({ stages, selected, onSelect }: StageBarProps) {
               <span className={`hidden font-mono text-[10.5px] uppercase tracking-[0.06em] sm:inline ${active ? 'text-accent' : 'text-slate-400'}`}>
                 {t('Stage')} {stage.position}
               </span>
-              <b className="text-sm font-medium">{stage.name}</b>
+              <b className="text-sm font-medium">{t(stage.name)}</b>
               <small className="inline-flex items-center text-[12.5px] tabular-nums text-slate-400">
                 {isStageLocked(stage) ? <LockIcon className="size-[13px]" /> : `${solved} ${t('of')} ${total}`}
               </small>
@@ -152,9 +154,10 @@ interface SectorCardsProps {
 
 /** One card per sector, with its planet and progress. Pressing one shows only its missions. */
 export function SectorCards({ stage, previousStage, selectedSector, onSelect }: SectorCardsProps) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const closed = isStageLocked(stage)
-  const unlockMessage = stage.missions.find((mission) => mission.unlockMessage)?.unlockMessage
+  const firstMessage = stage.missions.find((mission) => mission.unlockMessage)?.unlockMessage
+  const unlockMessage = firstMessage ? translateUnlock(firstMessage, language, t) : undefined
 
   return (
     <div
@@ -171,7 +174,7 @@ export function SectorCards({ stage, previousStage, selectedSector, onSelect }: 
               <small className="block text-xs text-band-muted">
                 {t('Sector')} {String(sector.position).padStart(2, '0')}
               </small>
-              <b className="mt-px block text-base tracking-[-0.01em] text-band-content">{sector.name}</b>
+              <b className="mt-px block text-base tracking-[-0.01em] text-band-content">{t(sector.name)}</b>
             </span>
             <span className="h-1 overflow-hidden rounded-sm bg-white/[0.12]">
               <i
@@ -183,7 +186,7 @@ export function SectorCards({ stage, previousStage, selectedSector, onSelect }: 
               {closed ? (
                 <span className="inline-flex items-center gap-1.5 text-slate-400">
                   <LockIcon className="size-3.5" />
-                  {previousStage ? `${t('Opens after')} ${previousStage.name}` : t('Locked')}
+                  {previousStage ? `${t('Opens after')} ${t(previousStage.name)}` : t('Locked')}
                 </span>
               ) : (
                 <>
@@ -218,8 +221,8 @@ export function SectorCards({ stage, previousStage, selectedSector, onSelect }: 
       })}
       {closed && previousStage ? (
         <div className="col-span-full rounded-[10px] border border-dashed border-white/15 p-4 text-band-muted">
-          <b className="text-band-content">{stage.name}</b>
-          <p className="mt-1 text-sm">{unlockMessage ?? `${t('Finish')} ${previousStage.name} ${t('to open this stage.')}`}</p>
+          <b className="text-band-content">{t(stage.name)}</b>
+          <p className="mt-1 text-sm">{unlockMessage ?? `${t('Finish')} ${t(previousStage.name)} ${t('to open this stage.')}`}</p>
         </div>
       ) : null}
     </div>

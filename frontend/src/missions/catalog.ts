@@ -152,8 +152,12 @@ export interface MissionFilters {
 
 export const NO_FILTERS: MissionFilters = { query: '', difficulty: 'all', status: 'all', tag: 'all', sectorId: 'all' }
 
-/** The search looks in the title, the number (`02.03`) and the tags, like the prototype does. */
-export function filterMissions(missions: readonly Mission[], filters: MissionFilters): Mission[] {
+/** The search looks in the title, the number (`02.03`) and the tags, like the prototype does, in English and in the language of the page. */
+export function filterMissions(
+  missions: readonly Mission[],
+  filters: MissionFilters,
+  translate: (english: string) => string = (english) => english,
+): Mission[] {
   const query = filters.query.trim().toLowerCase()
   return missions.filter((mission) => {
     if (filters.sectorId !== 'all' && mission.sectorId !== filters.sectorId) return false
@@ -162,7 +166,8 @@ export function filterMissions(missions: readonly Mission[], filters: MissionFil
     if (filters.status === 'solved' && !mission.solved) return false
     if (filters.status === 'todo' && (mission.solved || mission.locked)) return false
     if (!query) return true
-    return `${mission.title} ${mission.code} ${mission.tags.join(' ')}`.toLowerCase().includes(query)
+    const words = [mission.title, mission.code, ...mission.tags]
+    return [...words, ...words.map(translate)].join(' ').toLowerCase().includes(query)
   })
 }
 

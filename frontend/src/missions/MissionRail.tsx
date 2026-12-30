@@ -83,10 +83,12 @@ export function ProgressPanel({ missions }: { missions: readonly Mission[] }) {
 
 /** "Days in orbit": the current streak, the best one, this week and the last four weeks. */
 export function StreakPanel({ progress, now }: { progress: ProgressResponse | undefined; now: Date }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const locale = language === 'ro' ? 'ro-RO' : 'en-US'
+  const initials = language === 'ro' ? 'LMMJVSD' : 'MTWTFSS'
   const activity = progress?.activity ?? []
-  const week = currentWeek(now, activity)
-  const strip = lastFourWeeks(now, activity)
+  const week = currentWeek(now, activity, locale)
+  const strip = lastFourWeeks(now, activity, locale)
   const streak = progress?.currentStreak ?? 0
   const countedToday = week.some((day) => day.today && day.active)
 
@@ -121,7 +123,7 @@ export function StreakPanel({ progress, now }: { progress: ProgressResponse | un
             >
               {day.active ? <CheckIcon className="size-3.5" /> : null}
             </i>
-            <span className="text-[11px] text-subtle">{day.today ? t('Today') : 'MTWTFSS'[index]}</span>
+            <span className="text-[11px] text-subtle">{day.today ? t('Today') : initials[index]}</span>
           </div>
         ))}
       </div>

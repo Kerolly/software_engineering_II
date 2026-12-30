@@ -11,6 +11,7 @@ import {
   type StatusFilter,
 } from './catalog'
 import { BookmarkIcon, CircleIcon, LockIcon } from './icons'
+import { translateUnlock } from './unlock'
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' }
 const DIFFICULTY_COLOR: Record<Difficulty, string> = {
@@ -56,7 +57,7 @@ export function TagChips({ tags, total, selected, onSelect }: TagChipsProps) {
   return (
     <div aria-label={t('Topics')} className="flex flex-wrap gap-2">
       {chip('all', t('All tags'), total)}
-      {tags.map(({ tag, count }) => chip(tag, tag, count))}
+      {tags.map(({ tag, count }) => chip(tag, t(tag), count))}
     </div>
   )
 }
@@ -160,7 +161,7 @@ export const MissionTable = forwardRef<HTMLTableElement, { missions: readonly Mi
   { missions },
   ref,
 ) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const head = 'whitespace-nowrap border-b border-line bg-base-200 px-3.5 py-3 text-left text-[13px] font-medium text-subtle'
 
   return (
@@ -200,9 +201,9 @@ export const MissionTable = forwardRef<HTMLTableElement, { missions: readonly Mi
               </td>
               <td className="w-full max-w-0 px-3.5">
                 {mission.locked ? (
-                  <span className="flex items-center gap-2.5 text-[15px] font-medium" title={mission.unlockMessage ?? undefined}>
+                  <span className="flex items-center gap-2.5 text-[15px] font-medium" title={mission.unlockMessage ? translateUnlock(mission.unlockMessage, language, t) : undefined}>
                     <span className="flex-none font-mono text-[12.5px] text-subtle">{mission.code}</span>
-                    <b className="font-medium sm:truncate">{mission.title}</b>
+                    <b className="font-medium sm:truncate">{t(mission.title)}</b>
                   </span>
                 ) : (
                   <Link
@@ -210,17 +211,17 @@ export const MissionTable = forwardRef<HTMLTableElement, { missions: readonly Mi
                     className="group flex items-center gap-2.5 text-[15px] font-medium"
                   >
                     <span className="flex-none font-mono text-[12.5px] text-subtle">{mission.code}</span>
-                    <b className="font-medium transition-colors group-hover:text-accent sm:truncate">{mission.title}</b>
+                    <b className="font-medium transition-colors group-hover:text-accent sm:truncate">{t(mission.title)}</b>
                   </Link>
                 )}
                 <div className="mt-1 flex flex-wrap gap-x-1.5 text-xs text-subtle">
                   {mission.locked ? (
-                    <span className="text-warning">{mission.unlockMessage ?? t('Locked')}</span>
+                    <span className="text-warning">{mission.unlockMessage ? translateUnlock(mission.unlockMessage, language, t) : t('Locked')}</span>
                   ) : (
                     mission.tags.map((tag, index) => (
                       <span key={tag}>
                         {index > 0 ? <span className="mr-1.5">·</span> : null}
-                        {tag}
+                        {t(tag)}
                       </span>
                     ))
                   )}
