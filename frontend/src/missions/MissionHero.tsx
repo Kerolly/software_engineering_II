@@ -6,6 +6,7 @@ import type { CatalogStage, Mission } from './catalog'
 import { isStageLocked, tally } from './catalog'
 import { ShuffleIcon, SignalIcon, LockIcon } from './icons'
 import { planetFor } from './planets'
+import pythonLogo from './python-logo.png'
 import { translateUnlock } from './unlock'
 
 const pill = 'inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors'
@@ -101,12 +102,7 @@ export function StageBar({ stages, selected, onSelect }: StageBarProps) {
   return (
     <div className="mt-7 flex flex-wrap items-stretch gap-2.5 px-1">
       <span className="inline-flex min-h-[42px] items-center gap-2 rounded-[10px] bg-black/20 px-3.5 text-[13.5px] text-band-content ring-1 ring-white/[0.06]">
-        <span
-          aria-hidden="true"
-          className="grid size-5 place-items-center rounded-[5px] bg-[linear-gradient(135deg,#3776ab_50%,#f7c93e_50%)] text-[10.5px] font-bold text-white ring-1 ring-inset ring-white/20"
-        >
-          Py
-        </span>
+        <img src={pythonLogo} alt="" aria-hidden="true" className="size-5" />
         <span className="capitalize">{language}</span>
       </span>
       <div
@@ -130,7 +126,7 @@ export function StageBar({ stages, selected, onSelect }: StageBarProps) {
                   : 'text-band-muted hover:bg-white/[0.04] hover:text-band-content'
               }`}
             >
-              <span className={`hidden font-mono text-[10.5px] uppercase tracking-[0.06em] sm:inline ${active ? 'text-accent' : 'text-slate-400'}`}>
+              <span className={`hidden font-mono text-[10.5px] uppercase tracking-[0.06em] sm:inline ${active ? 'text-primary' : 'text-slate-400'}`}>
                 {t('Stage')} {stage.position}
               </span>
               <b className="text-sm font-medium">{t(stage.name)}</b>
@@ -148,14 +144,17 @@ export function StageBar({ stages, selected, onSelect }: StageBarProps) {
 interface SectorCardsProps {
   stage: CatalogStage
   previousStage: CatalogStage | undefined
+  /** Missions solved and total of the previous stage, for the note of a closed stage. */
+  previousTally: { solved: number; total: number } | undefined
   selectedSector: string
   onSelect: (sectorId: string) => void
 }
 
 /** One card per sector, with its planet and progress. Pressing one shows only its missions. */
-export function SectorCards({ stage, previousStage, selectedSector, onSelect }: SectorCardsProps) {
+export function SectorCards({ stage, previousStage, previousTally, selectedSector, onSelect }: SectorCardsProps) {
   const { t, language } = useLanguage()
   const closed = isStageLocked(stage)
+  if (stage.upcoming) return <UpcomingCards stage={stage} previousStage={previousStage} previousTally={previousTally} />
   const firstMessage = stage.missions.find((mission) => mission.unlockMessage)?.unlockMessage
   const unlockMessage = firstMessage ? translateUnlock(firstMessage, language, t) : undefined
 
@@ -225,6 +224,52 @@ export function SectorCards({ stage, previousStage, selectedSector, onSelect }: 
           <p className="mt-1 text-sm">{unlockMessage ?? `${t('Finish')} ${t(previousStage.name)} ${t('to open this stage.')}`}</p>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+function UpcomingCards({
+  stage,
+  previousStage,
+  previousTally,
+}: Pick<SectorCardsProps, 'stage' | 'previousStage' | 'previousTally'>) {
+  const { t } = useLanguage()
+  const topics = stage.upcoming ?? []
+  const opensAfter = previousStage ? `${t('Opens after')} ${t(previousStage.name)}` : t('Locked')
+  const note =
+    previousTally && previousStage && !previousStage.upcoming
+      ? `${t('Finish the')} ${previousTally.total} ${t('missions in')} ${t(previousStage.name)} ${t('to open this stage.')} ${t('You have')} ${previousTally.total - previousTally.solved} ${t('to go.')}`
+      : `${opensAfter}. ${t('Every stage starts with Easy missions again.')}`
+
+  return (
+    <div
+      aria-label={t('Sectors in this stage')}
+      className="mt-3.5 grid grid-cols-[repeat(5,minmax(190px,1fr))] gap-3 overflow-x-auto p-1 [scrollbar-width:none]"
+    >
+      {topics.map((topic, index) => (
+        <div
+          key={topic.name}
+          aria-disabled="true"
+          className="flex flex-col gap-3.5 rounded-[10px] bg-black/20 p-4 text-left opacity-75 ring-1 ring-inset ring-white/[0.06]"
+        >
+          <SectorPlanet look={planetFor(index + stage.position * 2)} size={44} />
+          <span>
+            <small className="block text-xs text-band-muted">
+              {t('Stage')} {stage.position} · {t('Sector')} {String(index + 1).padStart(2, '0')}
+            </small>
+            <b className="mt-px block text-base tracking-[-0.01em] text-band-content">{t(topic.name)}</b>
+          </span>
+          <span className="text-[13px] text-band-muted">{t(topic.description)}</span>
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+            <LockIcon className="size-3.5" />
+            {opensAfter}
+          </span>
+        </div>
+      ))}
+      <div className="rounded-[10px] border border-dashed border-white/15 p-4 text-band-muted">
+        <b className="text-band-content">{t(stage.name)}</b>
+        <p className="mt-1 text-sm">{note}</p>
+      </div>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import {
   tagCounts,
   tally,
   tallyByDifficulty,
+  withUpcomingStages,
 } from './catalog'
 
 const problem = (slug: string, position: number, extra: Partial<Summary> = {}): Summary => ({
@@ -139,5 +140,25 @@ describe('filtering and sorting', () => {
     expect(sortMissions(missions, 'difficulty').map((m) => m.slug)).toEqual(['even-or-odd', 'sum-to-n', 'sum-even', 'triangle'])
     expect(sortMissions(missions, 'xp').map((m) => m.slug)).toEqual(['triangle', 'even-or-odd', 'sum-to-n', 'sum-even'])
     expect(sortMissions(missions, 'order')).toEqual(missions)
+  })
+})
+
+describe('withUpcomingStages', () => {
+  it('adds the closed stages the API does not have yet, after the ones it has', () => {
+    const shown = withUpcomingStages(buildCatalog(stages.slice(1)))
+
+    expect(shown.map((stage) => [stage.position, stage.name, stage.upcoming !== undefined])).toEqual([
+      [1, 'Foundations', false],
+      [2, 'Core Python', true],
+      [3, 'Algorithms', true],
+    ])
+    expect(shown.filter((stage) => stage.upcoming).every((stage) => isStageLocked(stage))).toBe(true)
+  })
+
+  it('does not repeat a stage the API already lists', () => {
+    const shown = withUpcomingStages(buildCatalog(stages))
+
+    expect(shown.map((stage) => stage.position)).toEqual([1, 2, 3])
+    expect(shown[1].upcoming).toBeUndefined()
   })
 })

@@ -35,6 +35,8 @@ export interface CatalogStage {
   sectors: CatalogSector[]
   /** Every mission of the stage, in the order of the sectors. */
   missions: Mission[]
+  /** A stage the course will have but the API does not list yet: it shows its topics and is closed. */
+  upcoming?: { name: string; description: string }[]
 }
 
 const two = (value: number) => String(value).padStart(2, '0')
@@ -121,7 +123,7 @@ export function tallyByDifficulty(missions: readonly Mission[]): Record<Difficul
 
 /** A stage is closed when none of its missions can be opened yet. */
 export function isStageLocked(stage: CatalogStage): boolean {
-  return stage.missions.length > 0 && stage.missions.every((mission) => mission.locked)
+  return stage.upcoming !== undefined || stage.missions.length > 0 && stage.missions.every((mission) => mission.locked)
 }
 
 /** The first mission, in order, that is not solved and can be opened. It is the "Continue" of the page. */
@@ -179,4 +181,45 @@ export function sortMissions(missions: readonly Mission[], sort: SortKey): Missi
   if (sort === 'difficulty') copy.sort((a, b) => DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty])
   if (sort === 'xp') copy.sort((a, b) => b.baseXp - a.baseXp)
   return copy
+}
+
+/** The next stages of the course (docs/design/prototype): shown, closed, until the API lists them. */
+const UPCOMING_STAGES = [
+  {
+    position: 2,
+    name: 'Core Python',
+    topics: [
+      { name: 'Files', description: 'Read and write text files' },
+      { name: 'Errors', description: 'try, except and your own exceptions' },
+      { name: 'Classes', description: 'Objects, methods, inheritance' },
+      { name: 'Modules', description: 'Split code, import, the standard library' },
+    ],
+  },
+  {
+    position: 3,
+    name: 'Algorithms',
+    topics: [
+      { name: 'Searching', description: 'Linear and binary search' },
+      { name: 'Sorting', description: 'From bubble sort to merge sort' },
+      { name: 'Recursion', description: 'Functions that call themselves' },
+      { name: 'Two pointers', description: 'Walk a list from both ends' },
+    ],
+  },
+]
+
+/** The stages of the API, plus the closed ones of the course that the API does not have yet. */
+export function withUpcomingStages(stages: readonly CatalogStage[]): CatalogStage[] {
+  const language = stages[0]?.language ?? 'python'
+  const upcoming = UPCOMING_STAGES.filter((next) => !stages.some((stage) => stage.position === next.position)).map(
+    (next): CatalogStage => ({
+      id: `upcoming-${next.position}`,
+      name: next.name,
+      position: next.position,
+      language,
+      sectors: [],
+      missions: [],
+      upcoming: next.topics,
+    }),
+  )
+  return [...stages, ...upcoming].sort((a, b) => a.position - b.position)
 }

@@ -9,6 +9,8 @@ import {
   NO_FILTERS,
   sortMissions,
   tagCounts,
+  tally,
+  withUpcomingStages,
   type MissionFilters,
   type SortKey,
 } from './catalog'
@@ -82,11 +84,16 @@ export function MissionControlPage() {
     )
   }
 
-  const stage = stages.find((candidate) => candidate.id === chosenStage) ?? stages.find((candidate) => !isStageLocked(candidate)) ?? stages[0]
-  const stageIndex = stages.indexOf(stage)
-  const rows = sortMissions(filterMissions(stage.missions, filters, t), sort)
-  const next = nextMission([stage])
-  const openMissions = stage.missions.filter((mission) => !mission.locked)
+  // The tabs also show the next stages of the course, closed, even when the API does not list them yet.
+  const shown = withUpcomingStages(stages)
+  const stage = shown.find((candidate) => candidate.id === chosenStage) ?? stages.find((candidate) => !isStageLocked(candidate)) ?? stages[0]
+  const stageIndex = shown.indexOf(stage)
+  // A stage that is not open yet has no missions: the list below keeps showing the stage that is open, like the prototype.
+  const current = stage.upcoming ? (stages.find((candidate) => !isStageLocked(candidate)) ?? stages[0]) : stage
+  const before = stageIndex > 0 ? shown[stageIndex - 1] : undefined
+  const rows = sortMissions(filterMissions(current.missions, filters, t), sort)
+  const next = nextMission([current])
+  const openMissions = current.missions.filter((mission) => !mission.locked)
   const daysInOrbit = progress.data?.currentStreak
 
   function chooseStage(stageId: string) {
@@ -105,16 +112,17 @@ export function MissionControlPage() {
     <div className="pb-24">
       <section className={`relative overflow-hidden rounded-[26px] px-[30px] pb-[26px] pt-[30px] text-band-content ring-1 ring-white/[0.06] ${BAND}`}>
         <MissionHero
-          stage={stage}
+          stage={current}
           next={next}
           daysInOrbit={daysInOrbit}
           onRandom={randomMission}
           canRandom={openMissions.length > 0}
         />
-        <StageBar stages={stages} selected={stage.id} onSelect={chooseStage} />
+        <StageBar stages={shown} selected={stage.id} onSelect={chooseStage} />
         <SectorCards
           stage={stage}
-          previousStage={stageIndex > 0 ? stages[stageIndex - 1] : undefined}
+          previousStage={before}
+          previousTally={before ? tally(before.missions) : undefined}
           selectedSector={filters.sectorId}
           onSelect={(sectorId) => setFilters({ ...filters, sectorId })}
         />
@@ -123,8 +131,8 @@ export function MissionControlPage() {
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <TagChips
-            tags={tagCounts(stage.missions)}
-            total={stage.missions.length}
+            tags={tagCounts(current.missions)}
+            total={current.missions.length}
             selected={filters.tag}
             onSelect={(tag) => setFilters({ ...filters, tag })}
           />
@@ -132,13 +140,13 @@ export function MissionControlPage() {
           <MissionTable missions={rows} />
           <div className="flex flex-wrap justify-between gap-2 px-0.5 py-3 text-[13px] text-subtle">
             <span>
-              {t('Showing')} {rows.length} {t('of')} {stage.missions.length} {t('missions')}
+              {t('Showing')} {rows.length} {t('of')} {current.missions.length} {t('missions')}
             </span>
             <span>{t('Acceptance rates are not available yet.')}</span>
           </div>
         </div>
         <aside className="flex flex-col gap-3.5 lg:sticky lg:top-24">
-          <ProgressPanel missions={stage.missions} />
+          <ProgressPanel missions={current.missions} />
           <StreakPanel progress={progress.data} now={now} />
           <SavedPanel />
         </aside>

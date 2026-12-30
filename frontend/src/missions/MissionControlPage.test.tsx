@@ -179,6 +179,19 @@ describe('Mission Control', () => {
     expect(screen.queryByRole('button', { name: /Files/ })).not.toBeInTheDocument()
   })
 
+  it('shows the next stages of the course, closed, while the list below stays on the open stage', async () => {
+    const onlyFirst = { ...page, items: [page.items![0]] }
+    renderApp('/problems', undefined, server(onlyFirst)).report(ana)
+    const user = userEvent.setup()
+    await screen.findByRole('table')
+
+    await user.click(screen.getByRole('tab', { name: /Algorithms/ }))
+
+    expect(screen.getByText('Linear and binary search')).toBeInTheDocument()
+    expect(screen.getByText(/Opens after Core Python/, { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText('Even or odd')).toBeInTheDocument()
+  })
+
   it('shows what is not available yet, without invented numbers', async () => {
     renderApp('/problems', undefined, server()).report(ana)
     await screen.findByRole('table')
