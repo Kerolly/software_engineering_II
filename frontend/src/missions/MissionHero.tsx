@@ -3,11 +3,13 @@ import { ArrowRightIcon } from '../components/landing/icons'
 import { SectorPlanet } from '../components/landing/SectorPlanet'
 import { useLanguage } from '../i18n/languageContext'
 import type { CatalogStage, Mission } from './catalog'
-import { isStageLocked, tally } from './catalog'
-import { ShuffleIcon, SignalIcon, LockIcon } from './icons'
+import { hoursUntilReset, isStageLocked, tally } from './catalog'
+import { CalendarIcon, ShuffleIcon, SignalIcon, LockIcon } from './icons'
 import { planetFor } from './planets'
 import pythonLogo from './python-logo.png'
 import { translateUnlock } from './unlock'
+
+const DIFFICULTY_NAME = { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' } as const
 
 const pill = 'inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors'
 
@@ -17,10 +19,13 @@ interface HeroProps {
   daysInOrbit: number | undefined
   onRandom: () => void
   canRandom: boolean
+  /** The mission of the day and the sector it is in. */
+  daily: { mission: Mission; sectorName: string; sectorPosition: number } | undefined
+  now: Date
 }
 
 /** The deep blue band with the summary, the "Continue" and "Random mission" buttons and the daily transmission. */
-export function MissionHero({ stage, next, daysInOrbit, onRandom, canRandom }: HeroProps) {
+export function MissionHero({ stage, next, daysInOrbit, onRandom, canRandom, daily, now }: HeroProps) {
   const { t, language } = useLanguage()
   const { solved, total } = tally(stage.missions)
   const firstHint = stage.missions.find((mission) => mission.locked && mission.unlockMessage)?.unlockMessage
@@ -62,27 +67,42 @@ export function MissionHero({ stage, next, daysInOrbit, onRandom, canRandom }: H
       </div>
 
       <div className="relative flex w-full flex-col gap-1.5 overflow-hidden rounded-[10px] bg-black/20 px-5 py-[18px] ring-1 ring-white/[0.06] sm:w-[380px]">
-        <div className="absolute right-3 top-3 opacity-60" aria-hidden="true">
-          <SectorPlanet look={planetFor(2)} size={56} />
+        <div className="absolute right-3 top-3" aria-hidden="true">
+          <SectorPlanet look={planetFor(daily?.sectorPosition ?? 2)} size={56} />
         </div>
         <div className="flex gap-3.5 pr-[70px] text-[13px] text-band-muted">
           <span className="inline-flex items-center gap-1.5 font-semibold text-sky-300">
-            <SignalIcon />
+            {daily ? <CalendarIcon /> : <SignalIcon />}
             {t('Daily transmission')}
           </span>
+          {daily ? (
+            <span>
+              {t('Resets in')} {hoursUntilReset(now)} h
+            </span>
+          ) : null}
         </div>
-        <b className="mt-1.5 pr-[70px] text-[21px] tracking-[-0.025em] text-band-content">{t('Coming soon')}</b>
-        <p className="pr-[60px] text-sm text-band-muted">
-          {t('A new mission every day, with a little extra Stardust. It opens in a later version.')}
-        </p>
-        <button
-          type="button"
-          disabled
-          className={`${pill} mt-2.5 self-start bg-white/10 text-band-content opacity-50`}
-        >
-          <LockIcon />
-          {t('Accept mission')}
-        </button>
+        {daily ? (
+          <>
+            <b className="mt-1.5 pr-[70px] text-[21px] tracking-[-0.025em] text-band-content">{t(daily.mission.title)}</b>
+            <p className="pr-[60px] text-sm text-band-muted">
+              {t(daily.sectorName)} · {t(DIFFICULTY_NAME[daily.mission.difficulty])} · {daily.mission.baseXp} Stardust.{' '}
+              {t('A new mission every day.')}
+            </p>
+            <Link to={`/problems/${daily.mission.slug}`} className={`${pill} mt-2.5 self-start bg-white text-slate-900 hover:bg-slate-200`}>
+              {t('Accept mission')}
+              <ArrowRightIcon />
+            </Link>
+          </>
+        ) : (
+          <>
+            <b className="mt-1.5 pr-[70px] text-[21px] tracking-[-0.025em] text-band-content">{t('Coming soon')}</b>
+            <p className="pr-[60px] text-sm text-band-muted">{t('A new mission every day.')}</p>
+            <button type="button" disabled className={`${pill} mt-2.5 self-start bg-white/10 text-band-content opacity-50`}>
+              <LockIcon />
+              {t('Accept mission')}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

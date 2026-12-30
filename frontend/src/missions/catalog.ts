@@ -223,3 +223,20 @@ export function withUpcomingStages(stages: readonly CatalogStage[]): CatalogStag
   )
   return [...stages, ...upcoming].sort((a, b) => a.position - b.position)
 }
+
+/**
+ * The mission of the day: one of the open missions, picked by the date, so everyone sees the same one all day.
+ * The API has no daily mission yet, so this is only a suggestion (it gives the normal Stardust).
+ */
+export function dailyMission(missions: readonly Mission[], now: Date): Mission | undefined {
+  const open = missions.filter((mission) => !mission.locked)
+  if (open.length === 0) return undefined
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000)
+  return open[day % open.length]
+}
+
+/** Whole hours until the next midnight, at least 1: the "Resets in 9 h" of the daily mission. */
+export function hoursUntilReset(now: Date): number {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / 3_600_000))
+}

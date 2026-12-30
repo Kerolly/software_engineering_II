@@ -229,4 +229,6 @@ export const RO: Record<string, string> = {
   'Classes': 'Clase',
   'Modules': 'Module',
   'Searching': 'Căutare',
+  'Resets in': 'Se resetează în',
+  'A new mission every day.': 'O misiune nouă în fiecare zi.',
 }

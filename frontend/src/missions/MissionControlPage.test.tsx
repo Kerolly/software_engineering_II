@@ -189,7 +189,7 @@ describe('Mission Control', () => {
 
     expect(screen.getByText('Linear and binary search')).toBeInTheDocument()
     expect(screen.getByText(/Opens after Core Python/, { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByText('Even or odd')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Even or odd')).toBeInTheDocument()
   })
 
   it('shows what is not available yet, without invented numbers', async () => {
@@ -197,10 +197,18 @@ describe('Mission Control', () => {
     await screen.findByRole('table')
 
     expect(screen.getByText('Daily transmission')).toBeInTheDocument()
-    expect(screen.getByText('Coming soon')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Accept mission' })).toBeDisabled()
+    expect(screen.getByText(/^Resets in \d+ h$/)).toBeInTheDocument()
     expect(screen.getByText('0 missions')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Save mission' })[0]).toBeDisabled()
+  })
+
+  it('suggests one open mission as the mission of the day, and links to it', async () => {
+    renderApp('/problems', undefined, server()).report(ana)
+    await screen.findByRole('table')
+
+    const link = screen.getByRole('link', { name: /Accept mission/ })
+
+    expect(link.getAttribute('href')).toMatch(/^\/problems\/(even-or-odd|leap-year|sum-to-n)$/)
   })
 
   it('explains an empty catalog', async () => {

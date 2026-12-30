@@ -10,6 +10,8 @@ import {
   tagCounts,
   tally,
   tallyByDifficulty,
+  dailyMission,
+  hoursUntilReset,
   withUpcomingStages,
 } from './catalog'
 
@@ -160,5 +162,34 @@ describe('withUpcomingStages', () => {
 
     expect(shown.map((stage) => stage.position)).toEqual([1, 2, 3])
     expect(shown[1].upcoming).toBeUndefined()
+  })
+})
+
+describe('the mission of the day', () => {
+  const missions = buildCatalog(stages)[0].missions
+
+  it('is one of the open missions, never a locked one', () => {
+    for (let day = 1; day <= 30; day++) {
+      const pick = dailyMission(missions, new Date(2026, 11, day, 10))
+      expect(pick?.locked).toBe(false)
+    }
+  })
+
+  it('stays the same all day and changes with the date', () => {
+    const morning = dailyMission(missions, new Date(2026, 11, 30, 6))
+    const night = dailyMission(missions, new Date(2026, 11, 30, 23))
+    const next = dailyMission(missions, new Date(2026, 11, 31, 6))
+
+    expect(morning).toBe(night)
+    expect(next).not.toBe(morning)
+  })
+
+  it('does not exist when nothing is open', () => {
+    expect(dailyMission(buildCatalog(stages)[1].missions, new Date())).toBeUndefined()
+  })
+
+  it('counts the hours to the next midnight', () => {
+    expect(hoursUntilReset(new Date(2026, 11, 30, 15, 0))).toBe(9)
+    expect(hoursUntilReset(new Date(2026, 11, 30, 23, 59))).toBe(1)
   })
 })

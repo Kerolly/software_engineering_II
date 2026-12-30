@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ProblemDetailAlert } from '../components/ProblemDetailAlert'
 import { useLanguage } from '../i18n/languageContext'
 import {
+  dailyMission,
   filterMissions,
   isStageLocked,
   nextMission,
@@ -93,6 +94,8 @@ export function MissionControlPage() {
   const before = stageIndex > 0 ? shown[stageIndex - 1] : undefined
   const rows = sortMissions(filterMissions(current.missions, filters, t), sort)
   const next = nextMission([current])
+  const dailyPick = dailyMission(current.missions, now)
+  const dailySector = current.sectors.find((sector) => sector.id === dailyPick?.sectorId)
   const openMissions = current.missions.filter((mission) => !mission.locked)
   const daysInOrbit = progress.data?.currentStreak
 
@@ -117,6 +120,8 @@ export function MissionControlPage() {
           daysInOrbit={daysInOrbit}
           onRandom={randomMission}
           canRandom={openMissions.length > 0}
+          daily={dailyPick && dailySector ? { mission: dailyPick, sectorName: dailySector.name, sectorPosition: dailySector.position } : undefined}
+          now={now}
         />
         <StageBar stages={shown} selected={stage.id} onSelect={chooseStage} />
         <SectorCards
