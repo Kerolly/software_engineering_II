@@ -111,6 +111,7 @@ export const GetSubmissionResponse = zod.object({
   "xpEarned": zod.int().optional(),
   "totalXp": zod.int().optional(),
   "rank": zod.enum(['CADET', 'PILOT', 'NAVIGATOR', 'ENGINEER', 'CAPTAIN', 'COMMANDER']).optional(),
+  "rankXp": zod.int().optional(),
   "newRank": zod.enum(['CADET', 'PILOT', 'NAVIGATOR', 'ENGINEER', 'CAPTAIN', 'COMMANDER']).optional(),
   "nextRank": zod.object({
   "rank": zod.enum(['CADET', 'PILOT', 'NAVIGATOR', 'ENGINEER', 'CAPTAIN', 'COMMANDER']).optional(),
