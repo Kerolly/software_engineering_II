@@ -67,7 +67,7 @@ just dev     # every day: PostgreSQL + backend + frontend
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server with HMR; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` (local development only) |
 | Postgres | localhost:5432 | DB `kodeling` |
 
 ### Docker Compose notes
