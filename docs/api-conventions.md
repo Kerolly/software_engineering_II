@@ -8,7 +8,7 @@ Rules for the HTTP API, shared by backend and frontend. Every endpoint must foll
 
 - All application endpoints live under `/api/v1/...`.
 - The prefix is configured in **one place** (a path prefix applied to the REST controllers), never repeated in each `@RequestMapping`.
-- `/healthz` and `/v3/api-docs` stay at the root.
+- `/healthz` and `/v3/api-docs` stay at the root. The API docs are on only in local development and in the tests, never in production.
 - There is no CORS configuration: the browser always talks to a single origin (Vite proxy in dev, a `/api/*` rewrite on the frontend host in production (the rule file depends on the chosen host).
 
 ## Resources and URLs
@@ -194,7 +194,7 @@ for connection failure or HTTP 429, 500, 502 or 503. A grading deadline expires 
 ## Authentication and roles
 
 - Requests carry `Authorization: Bearer <JWT>`. The backend validates the token as a standard OIDC/JWT, so it does not depend on one provider. The provider is Firebase Authentication (email and password; the frontend gets an ID token with the Firebase SDK and sends it to the API): the backend checks the signature, the issuer **and the audience** (`aud` = Firebase project id). Spring does not check the audience by default, so add a validator.
-- Token checks (all of them): `alg` is RS256 and `kid` is one of Google's public keys; the signature is valid; `exp` is in the future and `iat` and `auth_time` are in the past; `aud` is the Firebase project id; `iss` is `https://securetoken.google.com/<projectId>`; `sub` is not empty.
+- Token checks (all of them): `alg` is RS256 and `kid` is one of Google's public keys; the signature is valid; `exp` is in the future and `iat` and `auth_time` are in the past (up to 30 seconds ahead is accepted, for a difference between the clocks); `aud` is the Firebase project id; `iss` is `https://securetoken.google.com/<projectId>`; `sub` is not empty.
 - The `users` table has its own `id` (UUID v7) and a unique **`authSubject`** column holding the token's `sub`.
 - **RBAC** with two roles, `USER` and `ADMIN`, stored in our database, not in the auth provider.
 - Routes under `/api/v1/admin/**` require `ADMIN`.
