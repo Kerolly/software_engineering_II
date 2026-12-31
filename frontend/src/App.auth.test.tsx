@@ -31,9 +31,10 @@ describe('protected pages', () => {
     expect(await screen.findByRole('heading', { name: 'Cadet Profile' })).toBeInTheDocument()
   })
 
-  it('let a signed in user open them', () => {
-    renderApp('/problems').report(ana)
+  it('let a signed in user open them', async () => {
+    // The page asks for the list of problems; an empty one is enough to see the page.
+    renderApp('/problems', undefined, (config) => (config.url === '/api/v1/problems' ? { items: [], page: 0, size: 100, totalItems: 0, totalPages: 0 } : undefined)).report(ana)
 
-    expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mission Control' })).toBeInTheDocument()
   })
 })

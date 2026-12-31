@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpServer;
+import com.ttvz.kodeling.grader.GraderTransport;
 import com.ttvz.kodeling.problems.dto.ProblemResponse.TestCase;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -17,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.ObjectMapper;
 
 class HttpGraderTest {
@@ -53,9 +56,10 @@ class HttpGraderTest {
         server.stop(0);
     }
 
-    @Test
-    void sendsTheContractAndRetriesOnceWhenNotAccepted() {
-        answers.add(new Answer(503, "", 0));
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503})
+    void sendsTheContractAndRetriesOnceWhenNotAccepted(int status) {
+        answers.add(new Answer(status, "", 0));
         answers.add(new Answer(200, verdict(id, 1), 0));
 
         var verdict = grader(5000).grade(id, "code", tests);
@@ -87,6 +91,23 @@ class HttpGraderTest {
     }
 
     @Test
+    void neverRepostsWhenTheAcceptedResponseEndsEarly() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        server.removeContext("/grade");
+        server.createContext("/grade", exchange -> {
+            try (exchange) {
+                calls.incrementAndGet();
+                exchange.getRequestBody().readAllBytes();
+                exchange.sendResponseHeaders(200, 100);
+                exchange.getResponseBody().write('{');
+                exchange.getResponseBody().flush();
+            }
+        });
+        assertThatThrownBy(() -> grader(5000).grade(id, "code", tests)).hasMessageContaining("connection failed");
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
     void theTimeoutAlsoCoversABodyThatStalls() {
         server.removeContext("/grade");
         server.createContext("/grade", exchange -> {
@@ -114,8 +135,8 @@ class HttpGraderTest {
     }
 
     private HttpGrader grader(int timeoutMs) {
-        return new HttpGrader(new ObjectMapper(), "http://127.0.0.1:" + server.getAddress().getPort(), "secret",
-            Duration.ofMillis(timeoutMs), Duration.ofSeconds(10), Duration.ZERO);
+        var transport = new GraderTransport("http://127.0.0.1:" + server.getAddress().getPort(), "secret");
+        return new HttpGrader(new ObjectMapper(), transport, Duration.ofMillis(timeoutMs));
     }
 
     private static String verdict(UUID requestId, int index) {

@@ -63,4 +63,3 @@ export const UpdateAdminSettingBody = zod.object({
 })
 
 export const UpdateAdminSettingResponse = zod.void()
-

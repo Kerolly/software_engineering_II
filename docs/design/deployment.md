@@ -214,6 +214,10 @@ flowchart LR
   - A `render.yaml` with the two free web services in `frankfurt`, a build filter per folder, and `/healthz` as the health check.
   - A `wrangler.jsonc` with `frontend/dist` as the assets, the single-page-app fallback and `run_worker_first` for `/api/*`, plus the proxy Worker itself, about twenty lines.
   - `GRADER_URL`, `GRADER_SHARED_SECRET` and `BACKEND_ORIGIN` added to `.env.example`.
+- **Security headers:** they are in `frontend/public/_headers`, and Cloudflare sends them with every static file. The content security policy lets only our own scripts run, and the app can send data only to us and to Firebase. `just preview` applies the same policy to the built app. `just dev` blocks nothing: the browser console shows what production would block.
+  - The Run worker (#35) needs its own policy, in a rule for its file that starts with `! Content-Security-Policy`. Without that line both policies apply, and Python does not start.
+  - The code editor (#35) adds its styles from JavaScript, so it needs `'unsafe-inline'` in `style-src`. Never add it to `script-src`.
+  - A new outside service, such as Google sign in or reCAPTCHA, needs its addresses in the policy.
 - **Backend:**
   - Add `Cache-Control: no-store` on `/api` responses.
   - Add a tiny public endpoint the frontend can call to wake the backend, for example `GET /api/v1/ping`.

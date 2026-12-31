@@ -299,9 +299,3 @@ export function useGetSubmission<TData = Awaited<ReturnType<typeof getSubmission
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-

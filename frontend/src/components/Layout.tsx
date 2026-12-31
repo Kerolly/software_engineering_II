@@ -1,9 +1,12 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useMe } from '../auth/useMe'
+import { LanguageProvider } from '../i18n/LanguageProvider'
+import { useLanguage } from '../i18n/languageContext'
 import { useTheme } from '../theme/useTheme'
 import { AccountMenu } from './AccountMenu'
 import { FlameIcon, StarIcon } from './landing/icons'
+import { LanguageSwitch } from './LanguageSwitch'
 import { Logo } from './Logo'
 import { SearchDialog } from './SearchDialog'
 import { ThemeToggle } from './ThemeToggle'
@@ -15,8 +18,20 @@ const PAGES = [
 ]
 const ADMIN_PAGE = { to: '/admin', label: 'Admin' }
 
-/** Frame for the pages of the app: the header of the prototype, the page and a footer. */
-export function Layout() {
+/**
+ * Frame for the pages of the app: the header of the prototype, the page and a footer.
+ * `wide` gives the page the whole width under the header, without the footer (the admin area).
+ */
+export function Layout({ wide = false }: { wide?: boolean }) {
+  return (
+    <LanguageProvider>
+      <LayoutFrame wide={wide} />
+    </LanguageProvider>
+  )
+}
+
+function LayoutFrame({ wide }: { wide: boolean }) {
+  const { t } = useLanguage()
   const signedIn = useAuth().status === 'authenticated'
   const { data: me } = useMe()
   const { theme, toggleTheme } = useTheme()
@@ -41,7 +56,7 @@ export function Layout() {
                   to={page.to}
                   className="flex h-16 items-center border-y-2 border-transparent text-sm text-muted transition-colors hover:text-base-content aria-[current=page]:border-b-primary aria-[current=page]:text-base-content"
                 >
-                  {page.label}
+                  {t(page.label)}
                 </NavLink>
               ))}
             </nav>
@@ -67,6 +82,7 @@ export function Layout() {
                 {me.xp}
               </Link>
             )}
+            <LanguageSwitch />
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
             {signedIn ? (
               <AccountMenu me={me} pages={pages} />
@@ -79,13 +95,17 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1400px] flex-1 px-[max(3vw,16px)] py-8">
+      <main
+        className={wide ? 'flex flex-1 flex-col' : 'mx-auto w-full max-w-[1400px] flex-1 px-[max(3vw,16px)] py-8'}
+      >
         <Outlet />
       </main>
 
-      <footer className="border-t border-line p-4 text-center text-sm text-muted">
-        Kodeling — Python learning platform (Team TTVZ)
-      </footer>
+      {!wide && (
+        <footer className="border-t border-line p-4 text-center text-sm text-muted">
+          Kodeling — Python learning platform (Team TTVZ)
+        </footer>
+      )}
     </div>
   )
 }

@@ -25,6 +25,8 @@ final class FirebaseTokens {
     static final String GOOGLE_JWKS =
         "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
     private static final String INVALID = "Invalid Firebase ID token";
+    /** How far Google's clock may be ahead of ours. Only for the times of issue: the expiry stays strict. */
+    private static final Duration CLOCK_DIFFERENCE = Duration.ofSeconds(30);
     private static final MappedJwtClaimSetConverter CLAIMS = MappedJwtClaimSetConverter.withDefaults(Map.of());
 
     private FirebaseTokens() {
@@ -77,11 +79,12 @@ final class FirebaseTokens {
         return new DelegatingOAuth2TokenValidator<>(new JwtIssuerValidator("https://securetoken.google.com/" + project),
             timestamps, jwt -> {
                 Instant now = clock.instant();
+                Instant latestIssue = now.plus(CLOCK_DIFFERENCE);
                 Object authTime = jwt.getClaims().get("auth_time");
                 return result(List.of(project).equals(jwt.getAudience()) && StringUtils.hasText(jwt.getSubject())
-                    && jwt.getExpiresAt().isAfter(now) && !jwt.getIssuedAt().isAfter(now)
+                    && jwt.getExpiresAt().isAfter(now) && !jwt.getIssuedAt().isAfter(latestIssue)
                     && (authTime instanceof Long || authTime instanceof Integer)
-                    && ((Number) authTime).longValue() <= now.getEpochSecond());
+                    && ((Number) authTime).longValue() <= latestIssue.getEpochSecond());
             });
     }
 

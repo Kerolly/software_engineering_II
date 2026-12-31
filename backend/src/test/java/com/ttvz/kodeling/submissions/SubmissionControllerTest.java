@@ -196,6 +196,12 @@ class SubmissionControllerTest {
     }
 
     @Test
+    void answers400ToANulCharacterInTheSlug() throws Exception {
+        submit("a\0b", "x = 1").andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).param("problemSlug", "a\0b").with(token(subject))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void allowsOneSubmissionInFlightPerUserAndFiveInTotal() throws Exception {
         holdGrading();
         submit("double", "x = 1").andExpect(status().isAccepted());
