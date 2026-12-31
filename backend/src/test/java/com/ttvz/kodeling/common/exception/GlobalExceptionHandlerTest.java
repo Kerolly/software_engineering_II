@@ -11,6 +11,7 @@ import com.ttvz.kodeling.config.ApiNoStoreCacheFilter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -51,6 +52,11 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/api/v1/test/type-mismatch")
         void typeMismatch(@RequestParam UUID id) {
+        }
+
+        @GetMapping("/api/v1/test/invalid-characters")
+        void invalidCharacters() {
+            throw new InvalidParameterException("character decoding failed");
         }
 
         @GetMapping("/api/v1/test/boom")
@@ -110,6 +116,14 @@ class GlobalExceptionHandlerTest {
             .andExpect(jsonPath("$.type").value("https://kodeling/errors/bad-request"))
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.detail").value("Invalid value for parameter 'id'"));
+    }
+
+    @Test
+    void undecodableParameterReturnsProblemDetail400() throws Exception {
+        mockMvc.perform(get("/api/v1/test/invalid-characters"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.type").value("https://kodeling/errors/bad-request"))
+            .andExpect(jsonPath("$.detail").value("The request contains characters that are not allowed"));
     }
 
     @Test

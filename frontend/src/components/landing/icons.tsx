@@ -88,10 +88,115 @@ export function BulbIcon({ className }: IconProps) {
   )
 }
 
+export function SearchIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="11" cy="11" r="6.2" />
+      <path d="m20 20-4.6-4.6" />
+    </Icon>
+  )
+}
+
 export function ArrowRightIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
       <path d="M5 12h14M13 6l6 6-6 6" />
+    </Icon>
+  )
+}
+
+export function DocIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+      <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+    </Icon>
+  )
+}
+
+export function OrbitIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="4" />
+      <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-22 12 12)" />
+    </Icon>
+  )
+}
+
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="9.5" cy="9" r="3.2" />
+      <path d="M3.5 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6M15.8 6a3 3 0 0 1 0 5.8M17.5 14.6c1.6.6 2.6 2 3 4.4" />
+    </Icon>
+  )
+}
+
+export function SlidersIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </Icon>
+  )
+}
+
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  )
+}
+
+export function CloseIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </Icon>
+  )
+}
+
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.2 5.1A.8.8 0 0 0 8 5.8Z" />
+    </Icon>
+  )
+}
+
+export function EditIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4.5 19.5h4l10-10-4-4-10 10Z" />
+      <path d="m13 7 4 4" />
+    </Icon>
+  )
+}
+
+export function EyeIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </Icon>
+  )
+}
+
+export function LockIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </Icon>
+  )
+}
+
+export function MoreIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path strokeWidth="3" d="M6 12h.01M12 12h.01M18 12h.01" />
     </Icon>
   )
 }
