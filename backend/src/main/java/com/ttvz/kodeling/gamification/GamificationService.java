@@ -23,9 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GamificationService {
     private static final int ACTIVITY_DAYS = 26 * 7;
-    private static final List<IntegerSetting> THRESHOLDS = List.of(IntegerSetting.CADET_TOTAL_XP,
-        IntegerSetting.PILOT_TOTAL_XP, IntegerSetting.NAVIGATOR_TOTAL_XP, IntegerSetting.ENGINEER_TOTAL_XP,
-        IntegerSetting.CAPTAIN_TOTAL_XP, IntegerSetting.COMMANDER_TOTAL_XP);
 
     private final GamificationRepository repository;
     private final ProblemService problems;
@@ -117,16 +114,12 @@ public class GamificationService {
 
     /** Levels are computed when read, so a changed threshold applies at once. */
     public int level(int xp) {
-        int level = 1;
-        while (level < THRESHOLDS.size() && xp >= settings.getInt(THRESHOLDS.get(level))) {
-            level++;
-        }
-        return level;
+        return Rank.level(xp, settings.rankThresholds());
     }
 
     private ProgressResponse.NextRank nextRank(int level) {
         return level == Rank.values().length ? null
-            : new ProgressResponse.NextRank(Rank.values()[level], settings.getInt(THRESHOLDS.get(level)));
+            : new ProgressResponse.NextRank(Rank.values()[level], settings.getInt(IntegerSetting.RANKS.get(level)));
     }
 
     @Transactional(readOnly = true)

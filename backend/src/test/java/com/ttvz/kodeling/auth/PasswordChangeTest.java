@@ -198,7 +198,8 @@ class PasswordChangeTest {
         userSyncService.sync(
             authSubject,
             "test@example.com",
-            "Test User"
+            "Test User",
+            false
         );
 
         String token = testToken();

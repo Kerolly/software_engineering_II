@@ -2,6 +2,7 @@ package com.ttvz.kodeling.auth;
 
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.UserRecord;
+import com.ttvz.kodeling.users.AdminUserLock;
 import com.ttvz.kodeling.users.User;
 import com.ttvz.kodeling.users.UserRepository;
 import com.ttvz.kodeling.users.UserRole;
@@ -9,7 +10,6 @@ import com.ttvz.kodeling.users.UserStatus;
 import com.ttvz.kodeling.users.UserSyncService;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,25 +23,25 @@ class AdminAccountBootstrap {
     private final FirebaseAdminService firebaseAdminService;
     private final UserRepository userRepository;
     private final UserSyncService userSyncService;
-    private final JdbcTemplate jdbcTemplate;
+    private final AdminUserLock adminUserLock;
 
     AdminAccountBootstrap(
         AdminBootstrapProperties properties,
         FirebaseAdminService firebaseAdminService,
         UserRepository userRepository,
         UserSyncService userSyncService,
-        JdbcTemplate jdbcTemplate
+        AdminUserLock adminUserLock
     ) {
         this.properties = properties;
         this.firebaseAdminService = firebaseAdminService;
         this.userRepository = userRepository;
         this.userSyncService = userSyncService;
-        this.jdbcTemplate = jdbcTemplate;
+        this.adminUserLock = adminUserLock;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = FirebaseAuthException.class)
     public void bootstrapAdmin(String email) throws FirebaseAuthException {
-        jdbcTemplate.execute("SELECT pg_advisory_xact_lock(260026)");
+        adminUserLock.acquire();
         Optional<UserRecord> existing =
             firebaseAdminService.findByEmail(email);
 

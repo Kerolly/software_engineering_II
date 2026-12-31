@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -154,6 +155,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleConflict(ConflictException ex) {
         String detail = ex.getMessage() != null ? ex.getMessage() : "Conflict with current state";
         return buildProblem(HttpStatus.CONFLICT, CONFLICT_TYPE, "Conflict", detail);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        return buildProblem(HttpStatus.FORBIDDEN, URI.create("https://kodeling/errors/forbidden"),
+            "Forbidden", "Access denied");
     }
 
     @ExceptionHandler(Exception.class)

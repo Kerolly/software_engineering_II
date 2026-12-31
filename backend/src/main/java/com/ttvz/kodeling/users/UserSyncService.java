@@ -1,6 +1,7 @@
 package com.ttvz.kodeling.users;
 
 import com.ttvz.kodeling.common.exception.BadRequestException;
+import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -15,25 +16,36 @@ public class UserSyncService {
 
     private final UserRepository userRepository;
     private final UserStreakRepository userStreakRepository;
+    private final EntityManager entityManager;
 
     public UserSyncService(
         UserRepository userRepository,
-        UserStreakRepository userStreakRepository
+        UserStreakRepository userStreakRepository,
+        EntityManager entityManager
     ) {
         this.userRepository = userRepository;
         this.userStreakRepository = userStreakRepository;
+        this.entityManager = entityManager;
     }
 
     @Transactional
-    public User sync(String authSubject, String email, String displayName) {
-        return userRepository.findByAuthSubject(authSubject)
-            .orElseGet(() -> createUser(authSubject, email, displayName));
+    public User sync(String authSubject, String email, String displayName, boolean tokenEmailVerified) {
+        User user = userRepository.findByAuthSubject(authSubject)
+            .orElseGet(() -> createUser(authSubject, email, displayName, tokenEmailVerified));
+        boolean verified = tokenEmailVerified && user.hasEmail(email);
+        if (user.isEmailVerified() != verified) {
+            userRepository.updateEmailVerified(user.getId(), verified);
+            // The targeted SQL bypasses JPA. Return the current row to the authorization filter.
+            entityManager.refresh(user);
+        }
+        return user;
     }
 
     private User createUser(
         String authSubject,
         String email,
-        String displayName
+        String displayName,
+        boolean emailVerified
     ) {
         if (!isProfileText(email, MAX_EMAIL_LENGTH) || !isProfileText(displayName, MAX_DISPLAY_NAME_LENGTH)) {
             throw new BadRequestException(
@@ -44,7 +56,8 @@ public class UserSyncService {
         int inserted = userRepository.insertIfAbsent(
             authSubject,
             email,
-            displayName
+            displayName,
+            emailVerified
         );
 
         User user = userRepository.findLockedByAuthSubject(authSubject)
@@ -76,7 +89,8 @@ public class UserSyncService {
             .orElseGet(() -> createUser(
                 authSubject,
                 email,
-                displayName
+                displayName,
+                false
             ));
 
         user.markForAdminBootstrap(authNotBefore);

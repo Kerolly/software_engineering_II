@@ -49,6 +49,6 @@ public enum IntegerSetting {
     }
 
     // Ascending level, from Cadet through Commander.
-    static final List<IntegerSetting> RANKS = Arrays.stream(values())
+    public static final List<IntegerSetting> RANKS = Arrays.stream(values())
         .filter(setting -> setting.group == Group.RANKS).toList();
 }

@@ -84,7 +84,7 @@ class SubmissionService {
 
         // Committed before the grader is called, which can take minutes and must hold no connection.
         UUID id = transaction.execute(status -> {
-            repository.lockAdmission();
+            repository.lockAdmission(userId);
             repository.expireStale();
             checkLimits(userId);
             return repository.insert(userId, target.revisionId(), code, tests.size());

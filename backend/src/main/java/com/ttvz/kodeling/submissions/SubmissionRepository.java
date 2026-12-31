@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
@@ -27,8 +28,13 @@ class SubmissionRepository {
     }
 
     /** Serializes admissions until the transaction ends, so two requests cannot both pass a limit. */
-    void lockAdmission() {
+    void lockAdmission(UUID userId) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtext('kodeling.submissions'))").query((rs, row) -> 0).single();
+        // The account could have been blocked after the request passed the authorization filter.
+        if (!jdbc.sql("SELECT status = 'ACTIVE' FROM users WHERE id = :id FOR SHARE")
+            .param("id", userId).query(Boolean.class).single()) {
+            throw new AccessDeniedException("Access denied");
+        }
     }
 
     /** Gives up on submissions lost with a restart, which would otherwise stay in flight forever. */

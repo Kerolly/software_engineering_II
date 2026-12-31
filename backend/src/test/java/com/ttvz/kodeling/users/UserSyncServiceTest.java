@@ -39,7 +39,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
         // Act
         User user = userSyncService.sync(
-            authSubject, email, displayName
+            authSubject, email, displayName, true
         );
 
         // Assert
@@ -47,6 +47,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
         assertThat(user.getId().version()).isEqualTo(7);
         assertThat(user.getAuthSubject()).isEqualTo(authSubject);
         assertThat(user.getEmail()).isEqualTo(email);
+        assertThat(user.isEmailVerified()).isTrue();
         assertThat(user.getDisplayName()).isEqualTo(displayName);
         assertThat(user.getRole()).isEqualTo(UserRole.USER);
         assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
@@ -62,7 +63,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
         String authSubject = UUID.randomUUID().toString();
 
         User user = userSyncService.sync(
-            authSubject, "test@example.com", "Test User"
+            authSubject, "test@example.com", "Test User", false
         );
 
         UserStreak streak = userStreakRepository
@@ -81,11 +82,11 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
         String authSubject = UUID.randomUUID().toString();
 
         User first = userSyncService.sync(
-            authSubject, "test@example.com", "Test User"
+            authSubject, "test@example.com", "Test User", false
         );
 
         User second = userSyncService.sync(
-            authSubject, "test@example.com", "Another Name"
+            authSubject, "test@example.com", "Another Name", false
         );
 
         assertThat(second.getId()).isEqualTo(first.getId());
@@ -100,7 +101,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
         String authSubject = UUID.randomUUID().toString();
 
         assertThatThrownBy(() ->
-            userSyncService.sync(authSubject, null, "Test User")
+            userSyncService.sync(authSubject, null, "Test User", false)
         ).isInstanceOf(BadRequestException.class);
     }
 
@@ -109,7 +110,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
         String authSubject = UUID.randomUUID().toString();
 
         assertThatThrownBy(() ->
-            userSyncService.sync(authSubject, "test@example.com", "")
+            userSyncService.sync(authSubject, "test@example.com", "", false)
         ).isInstanceOf(BadRequestException.class);
     }
 
@@ -120,15 +121,15 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
         for (String name : new String[] {"a\u0000b", "a\nb", "a".repeat(101)}) {
             assertThatThrownBy(() ->
-                userSyncService.sync(authSubject, "test@example.com", name)
+                userSyncService.sync(authSubject, "test@example.com", name, false)
             ).isInstanceOf(BadRequestException.class);
         }
 
         assertThatThrownBy(() ->
-            userSyncService.sync(authSubject, longEmail, "Test User")
+            userSyncService.sync(authSubject, longEmail, "Test User", false)
         ).isInstanceOf(BadRequestException.class);
 
-        assertThat(userSyncService.sync(authSubject, "test@example.com", "a".repeat(100)).getId()).isNotNull();
+        assertThat(userSyncService.sync(authSubject, "test@example.com", "a".repeat(100), false).getId()).isNotNull();
     }
 
 }

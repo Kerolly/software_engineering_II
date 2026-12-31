@@ -25,6 +25,9 @@ public class User {
     @Column(nullable = false)
     private String email;
 
+    @Column(name = "email_verified", nullable = false, updatable = false)
+    private boolean emailVerified;
+
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
@@ -89,6 +92,14 @@ public class User {
 
     public String getEmail() {
         return email;
+    }
+
+    public boolean hasEmail(String tokenEmail) {
+        return email.equalsIgnoreCase(tokenEmail);
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
     }
 
     public String getDisplayName() {
