@@ -6,6 +6,7 @@ import { Layout } from './components/Layout'
 import { PublicLayout } from './components/PublicLayout'
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage'
 import { CreateAccountPage } from './pages/CreateAccountPage'
+import { TestsPage } from './pages/dev/TestsPage'
 import { MissionControlPage } from './missions/MissionControlPage'
 import { LandingPage } from './pages/LandingPage'
 import { SignInPage } from './pages/SignInPage'
@@ -32,6 +33,7 @@ export function AppRoutes() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
+        {import.meta.env.DEV && <Route path="/tests" element={<TestsPage />} />}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route element={<Layout wide />}>

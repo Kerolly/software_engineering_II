@@ -143,7 +143,8 @@ describe('Mission Control', () => {
     await user.click(screen.getByRole('button', { name: /Conditionals/ }))
 
     expect(screen.getByText('Showing 1 of 4 missions')).toBeInTheDocument()
-    expect(screen.getByText('Leap year')).toBeInTheDocument()
+    // Only the table: the mission of the day depends on the date and can show the same title.
+    expect(within(screen.getByRole('table')).getByText('Leap year')).toBeInTheDocument()
   })
 
   it('sorts by Stardust, the most first', async () => {
