@@ -129,4 +129,3 @@ export const GetSubmissionResponse = zod.object({
 })).optional()
 }).optional()
 })
-

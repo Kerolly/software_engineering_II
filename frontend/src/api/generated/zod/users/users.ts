@@ -90,4 +90,3 @@ export const GetProgressResponse = zod.object({
   "freezeUsed": zod.boolean().optional()
 })).optional()
 })
-
