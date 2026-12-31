@@ -16,21 +16,6 @@ function PlaceholderShell({ title, description, children }: PageShellProps) {
   )
 }
 
-export function ProblemsPage() {
-  return (
-    <PlaceholderShell
-      title="Missions"
-      description="Problem catalog placeholder grouped by topic (variables, loops, strings, lists, dictionaries, functions)."
-    >
-      <div className="pt-2">
-        <Link to="/problems/two-sum" className="btn btn-sm btn-secondary">
-          Open sample mission (two-sum)
-        </Link>
-      </div>
-    </PlaceholderShell>
-  )
-}
-
 export function ProblemWorkspacePage() {
   const { slug } = useParams<{ slug: string }>()
 
