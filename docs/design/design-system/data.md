@@ -81,7 +81,7 @@ The fields follow `docs/problem-template.md`. A problem moves from Draft to Publ
 6. Dry run: the grader runs the reference solution against every test. It is not stored as a submission and gives no Stardust.
 7. Preview the problem as a learner, then publish. Publish stays disabled until every check passes.
 
-Blocking a user always asks for a reason (submission spamming, cheating or shared solutions, abusive content, other) and an optional note. An admin cannot block or demote themselves or the last admin.
+Blocking a user asks for an optional reason (submission spamming, cheating or shared solutions, abusive content, other). An admin cannot block themselves. Self-demotion is allowed when another active admin remains and the account is outside the bootstrap email list.
 
 ## Sample user (prototype)
 

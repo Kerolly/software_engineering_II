@@ -29,7 +29,8 @@ import type {
   AdminUserPage,
   BlockUserRequest,
   ListAdminUsersParams,
-  ProblemDetail
+  ProblemDetail,
+  UpdateUserRoleRequest
 } from '../model';
 
 import { customInstance } from '../../../httpClient';
@@ -304,6 +305,72 @@ export const useBlockUser = <TError = ProblemDetail,
         TContext
       > => {
       return useMutation(getBlockUserMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Set a user's local role
+ */
+export const updateUserRole = (
+    id: string,
+    updateUserRoleRequest: UpdateUserRoleRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/v1/admin/users/${id}/role`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateUserRoleRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateUserRoleMutationKey = () => ['updateUserRole'] as const;
+
+export const getUpdateUserRoleMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,UpdateUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,UpdateUserRoleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateUserRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateUserRole>>, UpdateUserRoleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateUserRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateUserRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateUserRole>>>
+    export type UpdateUserRoleMutationBody = UpdateUserRoleRequest
+    export type UpdateUserRoleMutationError = ProblemDetail
+    export type UpdateUserRoleMutationVariables = {id: string;data: UpdateUserRoleRequest}
+
+    /** @summary Set a user's local role */
+export const useUpdateUserRole = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,UpdateUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateUserRole>>,
+        TError,
+        UpdateUserRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateUserRoleMutationOptions(options), queryClient);
     }
     /**
  * @summary Unblock a user and clear the blocking details

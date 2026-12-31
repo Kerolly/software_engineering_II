@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,6 +19,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -35,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest
+@SpringBootTest(properties = "ADMIN_BOOTSTRAP_EMAILS= other@example.test , Root@Example.Test ")
 @DirtiesContext
 class AdminUserStatusTest {
     private static final String SCHEMA = "admin_status_" + UUID.randomUUID().toString().replace("-", "");
@@ -123,7 +126,64 @@ class AdminUserStatusTest {
     }
 
     @Test
-    void concurrentReciprocalBlocksKeepOneActiveAdmin() throws Exception {
+    @Transactional
+    void roleChangesRequireAnAdminExistingTargetAndValidRole() throws Exception {
+        var before = db.queryForMap("SELECT * FROM users WHERE id = ?", learner);
+        mvc.perform(patch(PATH, learner, "role").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"role\":\"ADMIN\"}")).andExpect(status().isUnauthorized());
+        change(learner, learner, "role", "{\"role\":\"ADMIN\"}").andExpect(status().isForbidden());
+        change(admin, UUID.randomUUID(), "role", "{\"role\":\"USER\"}").andExpect(status().isNotFound());
+        for (String invalid : new String[]{null, "null", "{}", "{\"role\":null}", "{\"role\":\"MODERATOR\"}",
+            "{\"role\":\"admin\"}", "{\"role\":0}", "{\"role\":\"ADMIN\",\"status\":\"ACTIVE\"}"}) {
+            change(admin, learner, "role", invalid).andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+        assertThat(db.queryForMap("SELECT * FROM users WHERE id = ?", learner)).isEqualTo(before);
+    }
+
+    @Test
+    @Transactional
+    void onlyRoleChangesEvenWhenTheTargetIsBlocked() throws Exception {
+        change(admin, learner, "block", "{\"reason\":\"test\"}").andExpect(status().isNoContent());
+        db.update("UPDATE users SET xp = 42, email_verified = true, blocked_note = 'note' WHERE id = ?", learner);
+        var expected = db.queryForMap("SELECT * FROM users WHERE id = ?", learner);
+        for (String role : List.of("ADMIN", "ADMIN", "USER")) {
+            change(admin, learner, "role", "{\"role\":\"" + role + "\"}").andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+            expected.put("role", role);
+            assertThat(db.queryForMap("SELECT * FROM users WHERE id = ?", learner)).isEqualTo(expected);
+        }
+    }
+
+    @Test
+    @Transactional
+    void selfDemotionRequiresAnotherActiveAdmin() throws Exception {
+        UUID other = account("ADMIN");
+        change(admin, other, "block", null).andExpect(status().isNoContent());
+        var before = db.queryForMap("SELECT * FROM users WHERE id = ?", admin);
+        change(admin, admin, "role", "{\"role\":\"USER\"}").andExpect(status().isConflict())
+            .andExpect(jsonPath("$.type").value("https://kodeling/errors/conflict"));
+        assertThat(db.queryForMap("SELECT * FROM users WHERE id = ?", admin)).isEqualTo(before);
+        change(admin, other, "unblock", null).andExpect(status().isNoContent());
+        change(admin, admin, "role", "{\"role\":\"USER\"}").andExpect(status().isNoContent());
+        assertActiveWithoutBlock(admin);
+        assertThat(db.queryForObject("SELECT role FROM users WHERE id = ?", String.class, admin)).isEqualTo("USER");
+    }
+
+    @Test
+    @Transactional
+    void protectsBootstrapAdminsUsingTheirNormalizedLocalEmail() throws Exception {
+        UUID root = account("ADMIN");
+        db.update("UPDATE users SET email = '  rOoT@example.test  ' WHERE id = ?", root);
+        var before = db.queryForMap("SELECT * FROM users WHERE id = ?", root);
+        change(admin, root, "role", "{\"role\":\"USER\"}").andExpect(status().isConflict())
+            .andExpect(jsonPath("$.type").value("https://kodeling/errors/conflict"));
+        assertThat(db.queryForMap("SELECT * FROM users WHERE id = ?", root)).isEqualTo(before);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"block", "role"})
+    void concurrentAdminChangesKeepOneActiveAdmin(String secondAction) throws Exception {
         UUID other = account("ADMIN");
         // Both HTTP requests have passed authorization before either transaction acquires the PostgreSQL lock.
         var barrier = new CyclicBarrier(2);
@@ -134,16 +194,26 @@ class AdminUserStatusTest {
         }).when(lockTarget).acquire();
         try (var pool = Executors.newFixedThreadPool(2)) {
             var first = pool.submit(() -> change(admin, other, "block", null).andReturn().getResponse().getStatus());
-            var second = pool.submit(() -> change(other, admin, "block", null).andReturn().getResponse().getStatus());
+            String body = secondAction.equals("role") ? "{\"role\":\"USER\"}" : null;
+            var second = pool.submit(() ->
+                change(other, admin, secondAction, body).andReturn().getResponse().getStatus());
             int firstStatus = first.get(20, TimeUnit.SECONDS);
             assertThat(List.of(firstStatus, second.get(20, TimeUnit.SECONDS))).containsExactlyInAnyOrder(204, 403);
             UUID winner = firstStatus == 204 ? admin : other;
             UUID loser = firstStatus == 204 ? other : admin;
             assertActiveWithoutBlock(winner);
-            assertThat(db.queryForObject("SELECT blocked_by FROM users WHERE id = ? AND status = 'BLOCKED'",
-                UUID.class, loser)).isEqualTo(winner);
+            if (firstStatus != 204 && secondAction.equals("role")) {
+                assertActiveWithoutBlock(loser);
+                assertThat(db.queryForObject("SELECT role FROM users WHERE id = ?", String.class, loser))
+                    .isEqualTo("USER");
+            } else {
+                assertThat(db.queryForObject("SELECT blocked_by FROM users WHERE id = ? AND status = 'BLOCKED'"
+                    + " AND role = 'ADMIN'", UUID.class, loser)).isEqualTo(winner);
+            }
             assertThat(db.queryForObject("SELECT count(*) FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE'",
                 Long.class)).isOne();
+        } finally {
+            db.update("DELETE FROM users WHERE id IN (?, ?, ?)", admin, other, learner);
         }
     }
 
@@ -165,7 +235,7 @@ class AdminUserStatusTest {
     private ResultActions change(UUID actor, UUID target, String action, String body) throws Exception {
         RequestPostProcessor token = jwt().jwt(jwt -> jwt.subject(actor.toString()).claim("email",
             actor + "@example.test"));
-        var request = post(PATH, target, action).with(token);
+        var request = (action.equals("role") ? patch(PATH, target, action) : post(PATH, target, action)).with(token);
         if (body != null) {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }

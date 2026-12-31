@@ -3,6 +3,7 @@ package com.ttvz.kodeling.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -149,6 +151,28 @@ class UserAuthorizationTest {
         mockMvc.perform(get("/api/v1/admin/example")
                 .header(HttpHeaders.AUTHORIZATION, testBearer(false)))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void promotionAndDemotionApplyOnTheNextRequestWithTheSameBearer() throws Exception {
+        String path = "/api/v1/admin/users";
+        String operatorEmail = "operator@example.test";
+        User operator = userSyncService.sync(adminSubject, operatorEmail, "Operator", false);
+        jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", operator.getId());
+        String actorBearer = testBearer(adminSubject, false, operatorEmail, null);
+        String targetBearer = testBearer(false);
+        mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, targetBearer)).andExpect(status().isForbidden());
+        User target = userRepository.findByAuthSubject(authSubject).orElseThrow();
+        assertThat(target.isEmailVerified()).isFalse();
+        String rolePath = path + "/" + target.getId() + "/role";
+        mockMvc.perform(patch(rolePath).header(HttpHeaders.AUTHORIZATION, actorBearer)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, targetBearer)).andExpect(status().isOk());
+        mockMvc.perform(patch(rolePath).header(HttpHeaders.AUTHORIZATION, actorBearer)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"USER\"}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, targetBearer)).andExpect(status().isForbidden());
     }
 
     @Test
@@ -320,10 +344,14 @@ class UserAuthorizationTest {
         String email,
         Object emailVerified
     ) {
+        return testBearer(authSubject, adminClaim, email, emailVerified);
+    }
+
+    private String testBearer(String subject, boolean adminClaim, String email, Object emailVerified) {
         Instant now = Instant.now();
 
         JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
-            .subject(authSubject)
+            .subject(subject)
             .audience("demo-kodeling")
             .issuer("https://securetoken.google.com/demo-kodeling")
             .issueTime(Date.from(now.minusSeconds(30)))

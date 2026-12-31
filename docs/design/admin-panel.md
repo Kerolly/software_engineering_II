@@ -52,8 +52,8 @@ The dry run is an admin-only endpoint. The service uses `admin_dry_runs` to enfo
   - the account is marked `mustChangePassword`: after the first login the app forces a new password before anything else works;
   - the backend **refuses to start** in production if the password is still the placeholder or is shorter than 12 characters;
   - on restart, an admin who completed the initial password change keeps their chosen password. Bootstrap also skips blocked local users. See [the bootstrap flow](flows.md#2-creating-the-first-admins-at-startup).
-- The future role-management endpoint must reject demotion of any admin whose email is in `ADMIN_BOOTSTRAP_EMAILS`. The backend must compare the target account's email with the configured list using the same trimming and case normalization as bootstrap.
-- Admins promoted through the panel may be demoted to `USER` when their email is outside that list. The last admin cannot be demoted.
+- The role endpoint rejects demotion of any admin whose local email is in `ADMIN_BOOTSTRAP_EMAILS`, using the same trimming and case normalization as bootstrap.
+- An admin outside that list may demote themselves if another active admin remains. Blocking and demotion share the same active-admin check.
 
 ## Settings instead of constants
 

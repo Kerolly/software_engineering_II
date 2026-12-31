@@ -4,6 +4,7 @@ import com.ttvz.kodeling.auth.UserPrincipal;
 import com.ttvz.kodeling.users.dto.AdminUser;
 import com.ttvz.kodeling.users.dto.AdminUserPage;
 import com.ttvz.kodeling.users.dto.BlockUserRequest;
+import com.ttvz.kodeling.users.dto.UpdateUserRoleRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -94,5 +96,18 @@ public class AdminUserController {
         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public void unblock(@PathVariable UUID id, @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal actor) {
         statuses.unblock(actor.id(), id);
+    }
+
+    @PatchMapping("/{id}/role")
+    @Operation(operationId = "updateUserRole", summary = "Set a user's local role")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "204", description = "Requested role is set", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Unknown user", content = @Content(
+        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Bootstrap or last active administrator", content = @Content(
+        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public void updateRole(@PathVariable UUID id, @RequestBody UpdateUserRoleRequest body,
+                           @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal actor) {
+        statuses.updateRole(actor.id(), id, body.role());
     }
 }

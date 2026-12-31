@@ -65,3 +65,5 @@ export * from './testCaseExpected';
 export * from './unlock';
 export * from './unlockType';
 export * from './updateTimeZoneRequest';
+export * from './updateUserRoleRequest';
+export * from './updateUserRoleRequestRole';

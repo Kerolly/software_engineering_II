@@ -84,7 +84,8 @@ All errors are `ProblemDetail` (RFC 9457), produced by one global `@RestControll
 - XP and streaks are awarded only from verdicts computed by the server.
 - `users.email` is unverified profile data and must never be used
   as proof of email ownership, for identity matching or authorization.
-  Users are identified by their internal ID or Firebase `auth_subject`.
+  Users are identified by their internal ID or Firebase `auth_subject`.git status --short --branch
+  git log -3 --oneline
 ## DTOs
 
 Controllers never return JPA entities, only DTOs (Java records). Mapping is manual at first.
@@ -209,14 +210,17 @@ GET /api/v1/me
 POST /api/v1/admin/problems     (ADMIN only)  →  201, Location: /api/v1/problems/two-sum
 ```
 
-**Admin user status**
+**Admin user status and role**
 
-Both operations require an active administrator and use the local user UUID.
+These operations require an active administrator and use the local user UUID.
 
 | Endpoint | Request | Success |
 | --- | --- | --- |
 | `POST /api/v1/admin/users/{id}/block` | Optional JSON object with optional nullable string `reason` | `204` |
 | `POST /api/v1/admin/users/{id}/unblock` | No body | `204` |
+| `PATCH /api/v1/admin/users/{id}/role` (`updateUserRole`) | Required JSON object with `"role":"ADMIN"` or `"role":"USER"` | `204` |
+
+Role changes update only the local role. Repeating the current role succeeds. The existing bearer token sees the change on its next protected request. Promotion is allowed for unverified and blocked accounts; a blocked account remains blocked. A missing, null or unknown role returns `400`. Demoting the last active administrator or any administrator listed in `ADMIN_BOOTSTRAP_EMAILS` returns `409`. Self-demotion follows these same rules. Role and status changes share a transaction-level lock and recheck the caller after acquiring it.
 
 Omitting the block body, sending `{}`, or sending `{"reason":null}` stores a null reason. A supplied reason must contain non-whitespace text and have at most 500 Unicode code points. Invalid input returns `400`. Blocking records the authenticated administrator and server timestamp. Repeating a block preserves the original metadata. Unblock clears the reason, note, actor and timestamp and can be repeated. Unknown users return `404`. Self-blocking and removing the last active administrator return `409`. Authentication and access failures use the standard `401` and `403` responses.
 

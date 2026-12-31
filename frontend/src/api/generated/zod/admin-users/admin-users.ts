@@ -86,6 +86,19 @@ export const BlockUserBody = zod.object({
 export const BlockUserResponse = zod.void()
 
 /**
+ * @summary Set a user's local role
+ */
+export const UpdateUserRoleParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const UpdateUserRoleBody = zod.object({
+  "role": zod.enum(['USER', 'ADMIN'])
+})
+
+export const UpdateUserRoleResponse = zod.void()
+
+/**
  * @summary Unblock a user and clear the blocking details
  */
 export const UnblockUserParams = zod.object({

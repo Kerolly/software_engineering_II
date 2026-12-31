@@ -37,7 +37,7 @@ Sign-up with email and password is open and Firebase does not verify the email, 
 
 Bootstrap runs at **every** startup. It skips an admin who already chose a password (`ADMIN` with `must_change_password = false`) to avoid resetting a legitimate password.
 
-The future Admin Panel role-change endpoint must reject demotion of an admin listed in
+The admin role-change endpoint rejects demotion of an admin listed in
 `ADMIN_BOOTSTRAP_EMAILS` before updating the database. Admins promoted through the panel
 whose addresses are outside the list may be demoted to `USER`, subject to the last-admin rule.
 Bootstrap processes only configured addresses, so restarting the backend preserves those panel role changes.
