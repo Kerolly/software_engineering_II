@@ -92,6 +92,19 @@
   --k-code-bg: #fbfcfe;
 }
 
+@keyframes mission-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes rank-fill {
+  from {
+    width: var(--from);
+  }
+}
+
 @theme inline {
   --font-sans: "Geist Variable", Inter, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "JetBrains Mono", ui-monospace, monospace;

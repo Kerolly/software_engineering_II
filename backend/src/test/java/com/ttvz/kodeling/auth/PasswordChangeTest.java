@@ -41,6 +41,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -68,6 +69,9 @@ class PasswordChangeTest {
 
     @MockitoBean
     private Clock clock;
+
+    @MockitoSpyBean
+    private FirebaseConfiguration firebaseConfiguration;
 
     @Autowired
     private UserSyncService userSyncService;
@@ -230,6 +234,27 @@ class PasswordChangeTest {
         assertThat(currentUser().isMustChangePassword()).isTrue();
 
         verify(firebaseAdminService, never()).changePasswordAndRevoke(anyString(), anyString());
+    }
+
+    @Test
+    void asksForTwelveCharactersInProductionAndSixWithTheEmulator() throws Exception {
+        createPendingAdmin();
+
+        String token = testToken();
+        when(firebaseAdminService.verifyNonRevokedToken(token)).thenReturn(authSubject);
+
+        when(firebaseConfiguration.isEmulator()).thenReturn(false);
+        changePassword(token, "elevenchars")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("New password must contain at least 12 characters"));
+        verify(firebaseAdminService, never()).changePasswordAndRevoke(anyString(), anyString());
+        assertThat(currentUser().isMustChangePassword()).isTrue();
+
+        when(firebaseConfiguration.isEmulator()).thenReturn(true);
+        doAnswer(invocation -> when(clock.instant()).thenReturn(CHANGE_SECOND, CHANGE_SECOND.plusSeconds(1)))
+            .when(firebaseAdminService).changePasswordAndRevoke(authSubject, "sixsix");
+        changePassword(token, "sixsix").andExpect(status().isNoContent());
+        verify(firebaseAdminService).changePasswordAndRevoke(authSubject, "sixsix");
     }
 
     @Test

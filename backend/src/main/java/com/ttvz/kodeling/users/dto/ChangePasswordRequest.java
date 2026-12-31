@@ -6,7 +6,8 @@ import jakarta.validation.constraints.Size;
 
 public record ChangePasswordRequest(
     @NotBlank
-    @Size(min = 12, max = 128)
+    // The minimum with the Auth emulator. PasswordService asks for more in production.
+    @Size(min = 6, max = 128)
     @Schema(accessMode = Schema.AccessMode.WRITE_ONLY, format = "password")
     String newPassword
 ) {
