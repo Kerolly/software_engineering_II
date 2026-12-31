@@ -107,4 +107,3 @@ export const RevealHintResponse = zod.object({
   "text": zod.string().optional(),
   "xpIfSolved": zod.int().optional()
 })
-

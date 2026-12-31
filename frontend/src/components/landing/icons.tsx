@@ -141,3 +141,62 @@ export function SlidersIcon({ className }: IconProps) {
     </Icon>
   )
 }
+
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  )
+}
+
+export function CloseIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </Icon>
+  )
+}
+
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.2 5.1A.8.8 0 0 0 8 5.8Z" />
+    </Icon>
+  )
+}
+
+export function EditIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4.5 19.5h4l10-10-4-4-10 10Z" />
+      <path d="m13 7 4 4" />
+    </Icon>
+  )
+}
+
+export function EyeIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </Icon>
+  )
+}
+
+export function LockIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </Icon>
+  )
+}
+
+export function MoreIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path strokeWidth="3" d="M6 12h.01M12 12h.01M18 12h.01" />
+    </Icon>
+  )
+}

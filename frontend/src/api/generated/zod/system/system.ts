@@ -15,4 +15,3 @@ export const GetPingResponse = zod.object({
   "status": zod.string().optional(),
   "timestamp": zod.iso.datetime({"offset":true}).optional()
 })
-

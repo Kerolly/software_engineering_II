@@ -15,6 +15,7 @@ export interface Reward {
   xpEarned?: number;
   totalXp?: number;
   rank?: RewardRank;
+  rankXp?: number;
   newRank?: RewardNewRank;
   nextRank?: NextRank;
   newBadges?: EarnedBadge[];

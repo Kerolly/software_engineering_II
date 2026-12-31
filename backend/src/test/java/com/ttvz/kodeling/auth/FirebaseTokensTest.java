@@ -97,14 +97,23 @@ class FirebaseTokensTest {
 
     @Test
     void enforcesTimeProjectAndSubject() throws Exception {
-        for (var entry : Map.of("exp", Date.from(NOW), "iat", Date.from(NOW.plusSeconds(1)),
-                "auth_time", NOW.plusSeconds(1).getEpochSecond(), "aud", "other", "iss", "https://example.test",
+        for (var entry : Map.of("exp", Date.from(NOW), "iat", Date.from(NOW.plusSeconds(31)),
+                "auth_time", NOW.plusSeconds(31).getEpochSecond(), "aud", "other", "iss", "https://example.test",
                 "sub", "  ").entrySet()) {
             assertRejectedInBothModes(new JWTClaimsSet.Builder(claims()).claim(entry.getKey(), entry.getValue())
                 .build());
         }
         assertRejectedInBothModes(new JWTClaimsSet.Builder(claims()).expirationTime(Date.from(NOW.minusSeconds(1)))
             .build());
+    }
+
+    @Test
+    void acceptsATokenIssuedAFewSecondsAheadOfOurClock() throws Exception {
+        JWTClaimsSet ahead = new JWTClaimsSet.Builder(claims()).issueTime(Date.from(NOW.plusSeconds(30)))
+            .claim("auth_time", NOW.plusSeconds(30).getEpochSecond()).build();
+        assertThat(decoder.decode(sign(ahead, key, JWSAlgorithm.RS256, "test")).getSubject()).isEqualTo("user");
+        assertThat(FirebaseTokens.emulator(PROJECT, CLOCK).decode(new PlainJWT(ahead).serialize()).getSubject())
+            .isEqualTo("user");
     }
 
     private static void assertRejectedInBothModes(JWTClaimsSet invalid) throws Exception {
