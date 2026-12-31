@@ -4,14 +4,17 @@ import { RequireAuth } from './auth/RequireAuth'
 import { AdminLayout } from './components/AdminLayout'
 import { Layout } from './components/Layout'
 import { PublicLayout } from './components/PublicLayout'
+import { AdminCurriculumPage } from './pages/admin/AdminCurriculumPage'
+import { AdminProblemEditorPage } from './pages/admin/AdminProblemEditorPage'
+import { AdminProblemsPage } from './pages/admin/AdminProblemsPage'
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage'
+import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { CreateAccountPage } from './pages/CreateAccountPage'
 import { TestsPage } from './pages/dev/TestsPage'
 import { MissionControlPage } from './missions/MissionControlPage'
 import { LandingPage } from './pages/LandingPage'
 import { SignInPage } from './pages/SignInPage'
 import {
-  AdminPlaceholderPage,
   LeaderboardPage,
   NotFoundPage,
   ProblemWorkspacePage,
@@ -40,11 +43,11 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route element={<RequireAdmin />}>
             <Route path="/admin" element={<AdminLayout />}>
-              {/* Settings is the only finished page; Problems becomes the first one when it exists. */}
-              <Route index element={<Navigate to="settings" replace />} />
-              <Route path="problems" element={<AdminPlaceholderPage title="Problems" />} />
-              <Route path="curriculum" element={<AdminPlaceholderPage title="Curriculum" />} />
-              <Route path="users" element={<AdminPlaceholderPage title="Users" />} />
+              <Route index element={<Navigate to="problems" replace />} />
+              <Route path="problems" element={<AdminProblemsPage />} />
+              <Route path="problems/:id" element={<AdminProblemEditorPage />} />
+              <Route path="curriculum" element={<AdminCurriculumPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />
             </Route>
           </Route>
