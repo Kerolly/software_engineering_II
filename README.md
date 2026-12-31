@@ -127,6 +127,7 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just dev` | Start PostgreSQL, backend, frontend and Auth emulator |
 | `just auth-smoke` | Register a fictitious account and sign in to the running emulator |
 | `just dev-backend` / `just dev-frontend` | Run only one of the apps on your machine |
+| `just preview` | Build the frontend and serve it on `localhost:4173` with the security headers of production (needs `just dev` running) |
 | `just infra` (alias `just up`) | Start only PostgreSQL |
 | `just down` | Stop the Docker services |
 | `just restart [service]` | Restart the Docker services, or just one |
