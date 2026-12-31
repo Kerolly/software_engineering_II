@@ -12,6 +12,8 @@ class AdminBootstrapProperties {
 
     private static final String PLACEHOLDER_PASSWORD = "change-me-now";
     private static final int MIN_PASSWORD_LENGTH = 12;
+    /** The minimum that Firebase itself accepts. */
+    private static final int MIN_EMULATOR_PASSWORD_LENGTH = 6;
 
     private final List<String> emails;
     private final String password;
@@ -43,15 +45,20 @@ class AdminBootstrapProperties {
         return password;
     }
 
+    static int minPasswordLength(boolean emulator) {
+        return emulator ? MIN_EMULATOR_PASSWORD_LENGTH : MIN_PASSWORD_LENGTH;
+    }
+
     void validate(boolean emulator) {
         if (!isEnabled()) {
             return;
         }
 
         if (!StringUtils.hasText(password)
-            || password.length() < MIN_PASSWORD_LENGTH) {
+            || password.length() < minPasswordLength(emulator)) {
             throw new IllegalStateException(
-                "Admin bootstrap password must contain at least 12 characters"
+                "Admin bootstrap password must contain at least "
+                    + minPasswordLength(emulator) + " characters"
             );
         }
 

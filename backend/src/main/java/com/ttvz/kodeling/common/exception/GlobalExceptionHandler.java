@@ -64,8 +64,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         HttpHeaders headers,
         HttpStatusCode status,
         WebRequest request) {
+        for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof RequestTooLargeException) {
+                return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(requestTooLarge());
+            }
+        }
         return ResponseEntity.badRequest().body(
             buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request", "Malformed request body"));
+    }
+
+    /** Also written by RequestBodyLimitFilter, which runs before the controllers. */
+    public static ProblemDetail requestTooLarge() {
+        return buildProblem(HttpStatus.CONTENT_TOO_LARGE, URI.create("https://kodeling/errors/request-too-large"),
+            "Request too large", "The request body is too large");
     }
 
     @Override
@@ -175,7 +186,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             "An unexpected error occurred");
     }
 
-    private ProblemDetail buildProblem(HttpStatus status, URI type, String title, String detail) {
+    private static ProblemDetail buildProblem(HttpStatus status, URI type, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(type);
         problem.setTitle(title);

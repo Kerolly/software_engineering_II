@@ -275,6 +275,25 @@ class AdminBootstrapServiceTest {
         verifyNoInteractions(jdbcTemplate, firebaseAdminService, userSyncService);
     }
 
+    @Test
+    void acceptsAShorterPasswordOnlyWithTheEmulator() throws Exception {
+        assertThatThrownBy(() -> run(EMAIL, "elevenchars"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("at least 12 characters");
+
+        when(firebaseConfiguration.isEmulator()).thenReturn(true);
+        assertThatThrownBy(() -> run(EMAIL, "five5"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("at least 6 characters");
+        verifyNoInteractions(firebaseAdminService);
+
+        UserRecord account = account();
+        when(firebaseAdminService.findByEmail(EMAIL)).thenReturn(Optional.empty());
+        when(firebaseAdminService.createUser(EMAIL, "sixsix", "Administrator")).thenReturn(account);
+        run(EMAIL, "sixsix");
+        verify(firebaseAdminService).createUser(EMAIL, "sixsix", "Administrator");
+    }
+
     private UserRecord account() {
         return account(UID);
     }

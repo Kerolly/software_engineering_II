@@ -1,10 +1,10 @@
+import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import logoOnDark from '../assets/logo/kodeling-logo-on-dark.svg'
-import logoOnLight from '../assets/logo/kodeling-logo-on-light.svg'
 import { LanguageProvider } from '../i18n/LanguageProvider'
 import { useLanguage } from '../i18n/languageContext'
 import { useTheme } from '../theme/useTheme'
 import { LanguageSwitch } from './LanguageSwitch'
+import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 
 // The landing page sections get these ids (step 2), so the header links scroll to them.
@@ -46,21 +46,21 @@ const FOOTER_COLUMNS = [
 ]
 
 /**
- * Frame for the pages a visitor can see (landing, and later sign in and create account):
+ * Frame for the pages a visitor can see (the landing page):
  * a header with the logo, section links, theme toggle and the two account buttons, and a footer.
+ * It shows the current route, or `children` when given (the blurred page behind the sign in window).
  */
-export function PublicLayout() {
+export function PublicLayout({ children }: { children?: ReactNode }) {
   return (
     <LanguageProvider>
-      <PublicFrame />
+      <PublicFrame>{children}</PublicFrame>
     </LanguageProvider>
   )
 }
 
-function PublicFrame() {
+function PublicFrame({ children }: { children?: ReactNode }) {
   const { theme, toggleTheme } = useTheme()
   const { t } = useLanguage()
-  const logo = theme === 'kodeling-dark' ? logoOnDark : logoOnLight
 
   return (
     <div className="flex min-h-screen flex-col bg-base-100 text-base-content">
@@ -68,7 +68,7 @@ function PublicFrame() {
         <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-7 px-[max(3vw,16px)]">
           {/* The logo file has empty space around the word: -ml-3 puts the word on the container's edge. */}
           <Link to="/" aria-label={t('Kodeling home')} className="-ml-3 flex shrink-0 items-center">
-            <img src={logo} alt="Kodeling" width="93" height="46" />
+            <Logo />
           </Link>
 
           <nav aria-label={t('Sections')} className="-ml-[21px] hidden items-center gap-1 md:flex">
@@ -101,14 +101,14 @@ function PublicFrame() {
       </header>
 
       <main className="flex-1">
-        <Outlet />
+        {children ?? <Outlet />}
       </main>
 
       <footer className="text-sm text-muted">
         <div className="mx-auto w-full max-w-[1400px] px-[max(3vw,16px)] pb-[110px] pt-14">
           <div className="grid grid-cols-2 gap-8 border-b border-line pb-8 md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]">
             <div className="col-span-2 md:col-span-1">
-              <img src={logo} alt="Kodeling" width="93" height="46" className="-ml-3" />
+              <Logo className="-ml-3" />
               <p className="mt-3 max-w-[280px]">{t('Learn to code by doing. One mission at a time.')}</p>
             </div>
 
