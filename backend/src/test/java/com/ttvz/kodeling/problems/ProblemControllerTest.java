@@ -322,6 +322,14 @@ class ProblemControllerTest {
         }
     }
 
+    @Test
+    void answers400ToANulCharacterInAnyParameter() throws Exception {
+        for (String parameter : new String[]{"q", "tag", "sort"}) {
+            list("?" + parameter + "={value}", "a\0b").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("https://kodeling/errors/bad-request"));
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"languages", "stages", "sectors"})
     void archivingCurriculumHidesOnlyItsBranchAndPreservesEvaluatedResults(String level) throws Exception {

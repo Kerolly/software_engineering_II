@@ -103,6 +103,12 @@ vite:
 auth-emulator:
     {{npm}} run auth:emulator
 
+# Build the frontend and serve it with the security headers of production (needs `just dev` running)
+[working-directory('frontend')]
+preview: frontend-deps
+    {{npm}} run build
+    {{npm}} run preview
+
 # Test email/password sign-in against the running local Auth emulator
 [working-directory('frontend')]
 auth-smoke:
