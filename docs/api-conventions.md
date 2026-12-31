@@ -209,6 +209,17 @@ GET /api/v1/me
 POST /api/v1/admin/problems     (ADMIN only)  →  201, Location: /api/v1/problems/two-sum
 ```
 
+**Admin user status**
+
+Both operations require an active administrator and use the local user UUID.
+
+| Endpoint | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/admin/users/{id}/block` | Optional JSON object with optional nullable string `reason` | `204` |
+| `POST /api/v1/admin/users/{id}/unblock` | No body | `204` |
+
+Omitting the block body, sending `{}`, or sending `{"reason":null}` stores a null reason. A supplied reason must contain non-whitespace text and have at most 500 Unicode code points. Invalid input returns `400`. Blocking records the authenticated administrator and server timestamp. Repeating a block preserves the original metadata. Unblock clears the reason, note, actor and timestamp and can be repeated. Unknown users return `404`. Self-blocking and removing the last active administrator return `409`. Authentication and access failures use the standard `401` and `403` responses.
+
 **Other endpoints from the backend design** (*proposed*, to be confirmed with `admin-panel.md`)
 
 ```http
@@ -216,14 +227,11 @@ PATCH /api/v1/me                                   { "timeZone": "Europe/Buchare
 POST  /api/v1/me/password                          { "newPassword": "..." }             →  204 (only while must_change_password is true)
 POST  /api/v1/problems/{slug}/hints/{position}/reveal                                   →  200 { "position": 2, "text": "...", "xpIfSolved": 5 }
 GET   /api/v1/me/progress                                                               →  200 (XP, rank, streak, badges, activity)
-POST  /api/v1/admin/users/{id}/block               { "reason": "..." }                 →  204 (400 without a reason, 409 for yourself or the last active admin)
-POST  /api/v1/admin/users/{id}/unblock                                                  →  204 (clears the reason)
 POST  /api/v1/admin/problems/{id}/dry-run          { "code": "..." }                    →  200 (nothing stored, no XP)
 POST  /api/v1/admin/problems/{id}/publish                                               →  200, or 409 with the failing tests
 ```
 
 - The first change of the time zone from the default `UTC` does not start the 7-day limit.
-- The block `reason` is required, not blank, at most 500 characters. It is stored as `blockedReason` on the user and is returned only by the admin endpoints, never by `/api/v1/me` or in the `403` that a blocked user receives.
 - The problem detail returns only the number of hints; the text comes from the reveal endpoint, which records the reveal before it answers.
 
 ## Open points

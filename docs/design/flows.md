@@ -228,7 +228,7 @@ sequenceDiagram
 
 ## 8. Blocking a user
 
-An admin must give a nonblank reason of at most 500 characters. The user row records the current reason, optional note, blocking administrator and timestamp. Unblocking clears those fields. An admin cannot block themselves or the last active admin. The check runs in the same transaction as the block, with the active admin rows locked. The Firebase account is also disabled and its refresh tokens revoked. If the Firebase call fails, the block still works because the status is checked on every request (section 3).
+An admin may supply a nonblank reason of at most 500 characters. The user row records the authenticated administrator, server timestamp and optional reason. Unblocking clears all blocking metadata. Block and unblock share a PostgreSQL transaction-level advisory lock with administrator bootstrap. After acquiring it, the service rereads the actor and target. Only an active administrator can proceed, self-blocking is rejected and at least one active administrator must remain.
 
 ```mermaid
 sequenceDiagram
@@ -236,20 +236,18 @@ sequenceDiagram
     participant B as Browser
     participant API as Backend API
     participant DB as PostgreSQL
-    participant FB as Firebase Admin SDK
 
     Admin->>B: Click Block on a user
-    B->>API: POST /api/v1/admin/users/id/block with the reason (proposed)
+    B->>API: POST /api/v1/admin/users/id/block with optional reason
     API->>API: Check the role is ADMIN
-    alt reason missing, blank or too long
+    alt supplied reason invalid
         API-->>B: 400 ProblemDetail
     else
-        API->>DB: Lock the active admin rows and read the target user
+        API->>DB: Acquire admin lock and reread actor and target
         alt target is the caller or the last active admin
             API-->>B: 409 ProblemDetail
         else
             API->>DB: UPDATE status and current blocking details in one transaction
-            API->>FB: Disable the account and revoke refresh tokens
             API-->>B: 204 No Content
             Note over API,DB: The blocked user's next request gets 403, even with a valid token
         end
