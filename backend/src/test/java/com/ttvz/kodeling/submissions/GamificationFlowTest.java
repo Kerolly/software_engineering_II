@@ -132,6 +132,7 @@ class GamificationFlowTest {
         assertThat(number(first, "$.reward.totalXp")).isEqualTo(7);
         assertThat(JsonPath.<String>read(first, "$.reward.rank")).isEqualTo("CADET");
         assertThat(number(first, "$.reward.nextRank.totalXp")).isEqualTo(30);
+        assertThat(number(first, "$.reward.rankXp")).isZero();
 
         perform(post("/api/v1/problems/one/hints/2/reveal"));
         var second = submit("one");
@@ -145,6 +146,11 @@ class GamificationFlowTest {
         assertThat(number(progress, "$.activity[0].acceptedCount")).isEqualTo(2);
         assertThat(JsonPath.<List<String>>read(progress, "$.badges[?(@.earnedAt != null)].code"))
             .containsExactly("KD-01");
+
+        setting("pilotTotalXp", 10);
+        var promoted = submit("two");
+        assertThat(JsonPath.<String>read(promoted, "$.reward.newRank")).isEqualTo("PILOT");
+        assertThat(number(promoted, "$.reward.rankXp")).isEqualTo(10);
     }
 
     @Test

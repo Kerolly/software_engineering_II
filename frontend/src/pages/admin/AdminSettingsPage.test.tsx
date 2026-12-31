@@ -55,7 +55,7 @@ describe('admin area', () => {
 describe('settings page', () => {
   it('saves only what changed, and keeps it on the page', async () => {
     const { api, patches } = fakeServer()
-    renderApp('/admin', admin, api).report(ana)
+    renderApp('/admin/settings', admin, api).report(ana)
     const user = userEvent.setup()
 
     const easy = await screen.findByRole('spinbutton', { name: /Easy mission/ })

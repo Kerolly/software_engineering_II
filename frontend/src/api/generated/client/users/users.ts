@@ -362,9 +362,3 @@ export function useGetProgress<TData = Awaited<ReturnType<typeof getProgress>>, 
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-

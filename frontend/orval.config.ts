@@ -1,8 +1,21 @@
+import { globSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'orval'
+
+// Orval's tag files can end with an extra blank line. Keep repeated generations Git-clean.
+function normalizeFileEndings(directory: string) {
+  for (const name of globSync('**/*.ts', { cwd: directory })) {
+    const path = join(directory, name)
+    const source = readFileSync(path, 'utf8')
+    const normalized = source.replace(/(?:\r?\n){2,}$/, '\n')
+    if (normalized !== source) writeFileSync(path, normalized)
+  }
+}
 
 // `clean` empties the output folder, so the two outputs need separate folders.
 export default defineConfig({
   kodelingApi: {
+    hooks: { afterAllFilesWrite: () => normalizeFileEndings('src/api/generated/client') },
     input: {
       target: '../backend/openapi.json',
     },
@@ -22,6 +35,7 @@ export default defineConfig({
     },
   },
   kodelingZod: {
+    hooks: { afterAllFilesWrite: () => normalizeFileEndings('src/api/generated/zod') },
     input: {
       target: '../backend/openapi.json',
     },

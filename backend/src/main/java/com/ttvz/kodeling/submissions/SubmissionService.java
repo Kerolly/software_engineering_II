@@ -73,6 +73,9 @@ class SubmissionService {
         if (UNSTORABLE.matcher(code).find()) {
             throw new BadRequestException("The code contains a character that is not allowed");
         }
+        if (UNSTORABLE.matcher(request.problemSlug()).find()) {
+            throw new BadRequestException("The problem slug contains a character that is not allowed");
+        }
         var target = problems.gradingTarget(userId, request.problemSlug());
         if (!target.language().equals(request.language())) {
             throw new BadRequestException("This problem is not solved in " + request.language());

@@ -92,7 +92,9 @@ public class GamificationService {
         }
 
         var rank = Rank.values()[level - 1];
-        return new Reward(earned, xp, rank, level > level(learner.xp()) ? rank : null, nextRank(level), badges,
+        int rankXp = settings.getInt(IntegerSetting.RANKS.get(level - 1));
+        var newRank = level > level(learner.xp()) ? rank : null;
+        return new Reward(earned, xp, rank, rankXp, newRank, nextRank(level), badges,
             step.current(), unlocked(userId, before.access, granted));
     }
 

@@ -132,9 +132,3 @@ export function useGetPing<TData = Awaited<ReturnType<typeof getPing>>, TError =
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-

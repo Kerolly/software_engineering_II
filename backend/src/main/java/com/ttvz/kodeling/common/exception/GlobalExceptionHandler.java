@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -15,6 +16,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -63,8 +65,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         HttpHeaders headers,
         HttpStatusCode status,
         WebRequest request) {
+        for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof RequestTooLargeException) {
+                return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(requestTooLarge());
+            }
+        }
         return ResponseEntity.badRequest().body(
             buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request", "Malformed request body"));
+    }
+
+    /** Also written by RequestBodyLimitFilter, which runs before the controllers. */
+    public static ProblemDetail requestTooLarge() {
+        return buildProblem(HttpStatus.CONTENT_TOO_LARGE, URI.create("https://kodeling/errors/request-too-large"),
+            "Request too large", "The request body is too large");
     }
 
     @Override
@@ -121,6 +134,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    /** A parameter that is not valid UTF-8 (Tomcat) or contains a NUL character (the firewall). */
+    @ExceptionHandler({InvalidParameterException.class, RequestRejectedException.class})
+    public ProblemDetail handleInvalidCharacters(RuntimeException ex) {
+        return buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad request",
+            "The request contains characters that are not allowed");
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException ex) {
         String detail = ex.getMessage() != null ? ex.getMessage() : "Invalid request";
@@ -173,7 +193,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             "An unexpected error occurred");
     }
 
-    private ProblemDetail buildProblem(HttpStatus status, URI type, String title, String detail) {
+    private static ProblemDetail buildProblem(HttpStatus status, URI type, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(type);
         problem.setTitle(title);

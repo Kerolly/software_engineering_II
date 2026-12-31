@@ -32,8 +32,9 @@ describe('protected pages', () => {
   })
 
   it('let a signed in user open them', async () => {
-    renderApp('/problems').report(ana)
+    // The page asks for the list of problems; an empty one is enough to see the page.
+    renderApp('/problems', undefined, (config) => (config.url === '/api/v1/problems' ? { items: [], page: 0, size: 100, totalItems: 0, totalPages: 0 } : undefined)).report(ana)
 
-    expect(await screen.findByRole('heading', { name: 'Missions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mission Control' })).toBeInTheDocument()
   })
 })

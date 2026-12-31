@@ -111,7 +111,7 @@ They all run in one terminal with [mprocs](https://github.com/pvolok/mprocs) (`m
 | Service | URL | Notes |
 | --- | --- | --- |
 | Frontend | http://localhost:5173 | Vite dev server; `/api` is proxied to the backend |
-| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` |
+| Backend | http://localhost:8080 | Health: `/healthz`, OpenAPI: `/v3/api-docs` (local development only) |
 | PostgreSQL | `localhost:5432` | Database `kodeling` |
 | Auth emulator | `http://127.0.0.1:9099` | Email/password REST API for `demo-kodeling` |
 | Emulator UI | http://127.0.0.1:4000/auth | Inspect local test accounts |
@@ -127,6 +127,7 @@ Run `just` with no arguments to list every command. The ones you will use most:
 | `just dev` | Start PostgreSQL, backend, frontend and Auth emulator |
 | `just auth-smoke` | Register a fictitious account and sign in to the running emulator |
 | `just dev-backend` / `just dev-frontend` | Run only one of the apps on your machine |
+| `just preview` | Build the frontend and serve it on `localhost:4173` with the security headers of production (needs `just dev` running) |
 | `just infra` (alias `just up`) | Start only PostgreSQL |
 | `just down` | Stop the Docker services |
 | `just restart [service]` | Restart the Docker services, or just one |
