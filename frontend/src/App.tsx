@@ -7,13 +7,13 @@ import { PublicLayout } from './components/PublicLayout'
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage'
 import { CreateAccountPage } from './pages/CreateAccountPage'
 import { TestsPage } from './pages/dev/TestsPage'
+import { MissionControlPage } from './missions/MissionControlPage'
 import { LandingPage } from './pages/LandingPage'
 import { SignInPage } from './pages/SignInPage'
 import {
   AdminPlaceholderPage,
   LeaderboardPage,
   NotFoundPage,
-  ProblemsPage,
   ProblemWorkspacePage,
   ProfilePage,
 } from './pages/PlaceholderPages'
@@ -28,7 +28,7 @@ export function AppRoutes() {
       <Route path="/register" element={<CreateAccountPage />} />
       <Route element={<Layout />}>
         <Route element={<RequireAuth />}>
-          <Route path="/problems" element={<ProblemsPage />} />
+          <Route path="/problems" element={<MissionControlPage />} />
           <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />

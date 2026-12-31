@@ -10,8 +10,9 @@ afterEach(() => {
 })
 
 // The pages of the app need a signed in user, so the tests start with one (a fake login service, no Firebase).
+// The problems page asks for the list of problems; an empty one is enough to see the page.
 function renderAt(path: string) {
-  renderApp(path).report(ana)
+  renderApp(path, undefined, (config) => (config.url === '/api/v1/problems' ? { items: [], page: 0, size: 100, totalItems: 0, totalPages: 0 } : undefined)).report(ana)
 }
 
 describe('App Layout and Branding', () => {
@@ -29,7 +30,7 @@ describe('App Router', () => {
     const user = userEvent.setup()
     renderAt('/problems')
 
-    expect(await screen.findByRole('heading', { name: 'Missions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mission Control' })).toBeInTheDocument()
 
     await user.click(within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', { name: 'Profile' }))
     expect(screen.getByRole('heading', { name: 'Cadet Profile' })).toBeInTheDocument()
