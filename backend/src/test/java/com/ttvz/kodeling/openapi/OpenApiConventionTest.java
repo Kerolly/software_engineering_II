@@ -88,6 +88,27 @@ class OpenApiConventionTest {
         }
     }
 
+    @Test
+    void documentsLeaderboardPeriodsAndSharedEntrySchema() throws Exception {
+        JsonNode spec = readSpec();
+        JsonNode operation = spec.path("paths").path("/api/v1/leaderboard").path("get");
+        assertProtectedOperation(operation, "200", "400", "401", "403");
+        assertThat(operation.path("operationId").asString()).isEqualTo("getLeaderboard");
+        assertThat(operation.at("/tags/0").asString()).isEqualTo("leaderboard");
+        JsonNode period = operation.at("/parameters/0");
+        assertThat(period.path("name").asString()).isEqualTo("period");
+        assertThat(period.path("in").asString()).isEqualTo("query");
+        assertThat(period.path("required").asBoolean()).isFalse();
+        assertThat(period.at("/schema/default").asString()).isEqualTo("week");
+        assertThat(period.at("/schema/enum").values()).extracting(JsonNode::asString)
+            .containsExactlyInAnyOrder("week", "month", "year");
+        JsonNode fields = spec.at("/components/schemas/LeaderboardResponse/properties");
+        assertThat(fields.at("/period/enum").values()).extracting(JsonNode::asString)
+            .containsExactlyInAnyOrder("WEEK", "MONTH", "YEAR");
+        assertThat(fields.at("/me/$ref").asString()).isEqualTo("#/components/schemas/LeaderboardEntry");
+        assertThat(fields.at("/top/items/$ref")).isEqualTo(fields.at("/me/$ref"));
+    }
+
     private static void assertProtectedOperation(JsonNode operation, String success, String... failures) {
         assertThat(operation.at("/security/0").has("bearerAuth")).isTrue();
         JsonNode responses = operation.path("responses");

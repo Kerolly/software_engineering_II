@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +26,13 @@ public class SettingsReader {
             .query((row, index) -> integerValue(row, setting.key()))
             .optional()
             .orElseThrow(() -> new IllegalStateException("Missing setting " + setting.key()));
+    }
+
+    /** One snapshot, ordered from Cadet through Commander. */
+    public List<Integer> rankThresholds() {
+        var values = settings(IntegerSetting.RANKS, false).stream().collect(Collectors.toMap(
+            AdminSettingsResponse.Setting::key, AdminSettingsResponse.Setting::value));
+        return IntegerSetting.RANKS.stream().map(rank -> values.get(rank.key())).toList();
     }
 
     private static int integerValue(ResultSet row, String key) throws SQLException {

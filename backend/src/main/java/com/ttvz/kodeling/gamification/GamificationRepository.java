@@ -62,6 +62,36 @@ class GamificationRepository {
             .single();
     }
 
+    List<Standing> standings(UUID userId, Instant start, Instant end, int topSize) {
+        return jdbc.sql("""
+            WITH scores AS (
+                SELECT u.id, COALESCE(SUM(e.xp_awarded), 0) AS period_xp
+                FROM users u LEFT JOIN xp_events e ON e.user_id = u.id
+                    AND e.awarded_at >= :start AND e.awarded_at < :end
+                WHERE u.status = 'ACTIVE'
+                GROUP BY u.id
+            ), ranked AS (
+                SELECT id, period_xp, ROW_NUMBER() OVER (ORDER BY period_xp DESC, id ASC) AS position
+                FROM scores
+            )
+            SELECT r.position, r.period_xp, r.id, :userId < r.id AS viewer_wins_tie,
+                   u.display_name, u.xp, u.time_zone, s.current_streak, s.last_active_day, s.freezes_available
+            FROM ranked r JOIN users u ON u.id = r.id
+            LEFT JOIN user_streaks s ON s.user_id = r.id
+            WHERE r.position <= :topSize OR r.id = :userId
+            ORDER BY r.position
+            """).param("userId", userId).param("start", Timestamp.from(start)).param("end", Timestamp.from(end))
+            .param("topSize", topSize)
+            .query((rs, row) -> new Standing(rs.getObject("id", UUID.class), rs.getLong("position"),
+                rs.getLong("period_xp"), rs.getBoolean("viewer_wins_tie"), rs.getString("display_name"),
+                rs.getInt("xp"), rs.getString("time_zone"), rs.getInt("current_streak"),
+                rs.getObject("last_active_day", LocalDate.class), rs.getInt("freezes_available") > 0)).list();
+    }
+
+    record Standing(UUID id, long position, long periodXp, boolean viewerWinsTie, String displayName,
+                    int totalXp, String timeZone, int streak, LocalDate lastDay, boolean hasFreeze) {
+    }
+
     Streak streak(UUID userId) {
         return jdbc.sql("SELECT current_streak, longest_streak, last_active_day, freezes_available "
                 + "FROM user_streaks WHERE user_id = :userId")
