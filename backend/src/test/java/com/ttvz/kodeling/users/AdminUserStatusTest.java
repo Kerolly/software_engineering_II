@@ -172,6 +172,29 @@ class AdminUserStatusTest {
 
     @Test
     @Transactional
+    void cannotBlockAnotherBootstrapAdministrator() throws Exception {
+        UUID root = account("ADMIN");
+        db.update("UPDATE users SET email = '  rOoT@example.test  ' WHERE id = ?", root);
+        change(admin, root, "block", "{\"reason\":\"review\"}").andExpect(status().isConflict())
+            .andExpect(jsonPath("$.type").value("https://kodeling/errors/conflict"));
+        assertActiveWithoutBlock(root);
+    }
+
+    @Test
+    @Transactional
+    void canBlockUserWithBootstrapEmail() throws Exception {
+        db.update("UPDATE users SET email = '  rOoT@example.test  ' WHERE id = ?", learner);
+        change(admin, learner, "block", "{\"reason\":\"review\"}").andExpect(status().isNoContent());
+        var row = db.queryForMap("SELECT * FROM users WHERE id = ?", learner);
+        assertThat(row.get("role")).isEqualTo("USER");
+        assertThat(row.get("status")).isEqualTo("BLOCKED");
+        assertThat(row.get("blocked_by")).isEqualTo(admin);
+        assertThat(row.get("blocked_reason")).isEqualTo("review");
+        assertThat(row.get("blocked_at")).isNotNull();
+    }
+
+    @Test
+    @Transactional
     void protectsBootstrapAdminsUsingTheirNormalizedLocalEmail() throws Exception {
         UUID root = account("ADMIN");
         db.update("UPDATE users SET email = '  rOoT@example.test  ' WHERE id = ?", root);

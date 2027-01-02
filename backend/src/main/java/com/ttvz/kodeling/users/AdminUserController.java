@@ -81,8 +81,9 @@ public class AdminUserController {
     @ApiResponse(responseCode = "204", description = "User is blocked", content = @Content)
     @ApiResponse(responseCode = "404", description = "Unknown user", content = @Content(
         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "409", description = "Self-block or last active administrator", content = @Content(
-        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Self-block, bootstrap or last active administrator",
+        content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     public void block(@PathVariable UUID id, @RequestBody(required = false) BlockUserRequest body,
                       @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal actor) {
         statuses.block(actor.id(), id, body == null ? null : body.reason());

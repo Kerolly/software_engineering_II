@@ -28,6 +28,9 @@ class AdminUserStatusService {
         if (actor.equals(target)) {
             throw new ConflictException("An administrator cannot block their own account");
         }
+        if (isBootstrapAdmin(account)) {
+            throw new ConflictException("A bootstrap administrator cannot be blocked");
+        }
         if (account.status() == UserStatus.BLOCKED) {
             return;
         }
@@ -53,13 +56,17 @@ class AdminUserStatusService {
             return;
         }
         if (role == UserRole.USER) {
-            if (bootstrap.isBootstrapEmail(account.email())) {
+            if (isBootstrapAdmin(account)) {
                 throw new ConflictException("A bootstrap administrator cannot be demoted");
             }
             requireAnotherAdminIfActive(target, account);
         }
         jdbc.sql("UPDATE users SET role = :role WHERE id = :id")
             .param("role", role.name()).param("id", target).update();
+    }
+
+    private boolean isBootstrapAdmin(Target account) {
+        return account.role() == UserRole.ADMIN && bootstrap.isBootstrapEmail(account.email());
     }
 
     private void requireAnotherAdminIfActive(UUID target, Target account) {

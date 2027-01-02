@@ -2147,7 +2147,7 @@
             }
           },
           "409" : {
-            "description" : "Self-block or last active administrator",
+            "description" : "Self-block, bootstrap or last active administrator",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
