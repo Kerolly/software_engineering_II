@@ -1,6 +1,7 @@
 export * from './admin-curriculum/admin-curriculum';
 export * from './admin-problems/admin-problems';
 export * from './admin-settings/admin-settings';
+export * from './admin-users/admin-users';
 export * from './leaderboard/leaderboard';
 export * from './problems/problems';
 export * from './submissions/submissions';

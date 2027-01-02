@@ -281,7 +281,7 @@ class DatabaseSchemaTest {
     }
 
     @Test
-    void requiresANonBlankBlockingReasonAndPreservesBlockingDetails() throws SQLException {
+    void acceptsAnOptionalReasonAndRequiresConsistentBlockingDetails() throws SQLException {
         UUID userId = user("USER");
         UUID adminId = user("ADMIN");
         String blockSql = """
@@ -291,10 +291,15 @@ class DatabaseSchemaTest {
             WHERE id = ?
             """;
 
-        assertViolation("23514", "chk_users_blocking", blockSql, null, adminId, userId);
+        execute(blockSql, null, adminId, userId);
+        assertThat(scalar("SELECT blocked_reason FROM users WHERE id = ?", String.class, userId)).isNull();
+        assertViolation("23514", "chk_users_blocking", blockSql, "", adminId, userId);
         assertViolation("23514", "chk_users_blocking", blockSql, "   ", adminId, userId);
         assertViolation("23514", "chk_users_blocking", blockSql, "\t\n", adminId, userId);
-        assertViolation("23514", "chk_users_blocking", blockSql, "Reason", null, userId);
+        assertViolation("23514", "chk_users_blocking", blockSql, "a".repeat(501), adminId, userId);
+        assertViolation("23514", "chk_users_blocking", blockSql, null, null, userId);
+        assertViolation("23514", "chk_users_blocking", "UPDATE users SET blocked_at = NULL WHERE id = ?", userId);
+        assertViolation("23514", "chk_users_blocking", "UPDATE users SET status = 'ACTIVE' WHERE id = ?", userId);
         execute(blockSql, "Reason", adminId, userId);
 
         assertThat(scalar("SELECT blocked_by FROM users WHERE id = ?", UUID.class, userId)).isEqualTo(adminId);

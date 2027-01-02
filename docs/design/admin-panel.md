@@ -39,9 +39,9 @@ The dry run is an admin-only endpoint. The service uses `admin_dry_runs` to enfo
 
 ## Users: block and unblock
 
-- When a user is blocked, the server stores a mandatory reason, optional note, the blocking administrator and the timestamp. Unblocking clears these fields.
+- Blocking records the authenticated administrator, server timestamp and optional reason. A supplied reason must contain non-whitespace text and fit within 500 characters. Unblocking clears all four blocking fields.
 - A Firebase token stays valid for up to an hour, so **the backend checks the status on every request** (a small cache is fine). A blocked user gets `403` with a clear `ProblemDetail`, and cannot submit or earn XP.
-- The backend already holds a Firebase service account (needed for the first-admin bootstrap), so blocking can also disable the account in Firebase and revoke its refresh tokens. The status check on every request stays the rule that counts. The service-account JSON is a secret: environment variable only (`FIREBASE_SERVICE_ACCOUNT_JSON`).
+- Blocking takes effect in PostgreSQL. Unblocking restores access with the same valid Firebase ID token.
 - An admin cannot block themselves or the last admin.
 - Admins are users with the role `ADMIN` in our database.
 - **First admins:** set in environment variables. On startup the backend creates each account in Firebase (Admin SDK) if it does not exist and gives it the role `ADMIN`:
@@ -52,8 +52,8 @@ The dry run is an admin-only endpoint. The service uses `admin_dry_runs` to enfo
   - the account is marked `mustChangePassword`: after the first login the app forces a new password before anything else works;
   - the backend **refuses to start** in production if the password is still the placeholder or is shorter than 12 characters;
   - on restart, an admin who completed the initial password change keeps their chosen password. Bootstrap also skips blocked local users. See [the bootstrap flow](flows.md#2-creating-the-first-admins-at-startup).
-- The future role-management endpoint must reject demotion of any admin whose email is in `ADMIN_BOOTSTRAP_EMAILS`. The backend must compare the target account's email with the configured list using the same trimming and case normalization as bootstrap.
-- Admins promoted through the panel may be demoted to `USER` when their email is outside that list. The last admin cannot be demoted.
+- The role endpoint rejects demotion of any admin whose local email is in `ADMIN_BOOTSTRAP_EMAILS`, using the same trimming and case normalization as bootstrap.
+- An admin outside that list may demote themselves if another active admin remains. Blocking and demotion share the same active-admin check.
 
 ## Settings instead of constants
 

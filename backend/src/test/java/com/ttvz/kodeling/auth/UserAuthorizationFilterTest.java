@@ -2,6 +2,7 @@ package com.ttvz.kodeling.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -28,7 +29,7 @@ class UserAuthorizationFilterTest {
     @Test
     void aDatabaseFailureIsAServerErrorAndNotAnAccessDecision() throws Exception {
         UserSyncService users = mock(UserSyncService.class);
-        when(users.sync(any(), any(), any()))
+        when(users.sync(any(), any(), any(), anyBoolean()))
             .thenThrow(new DataAccessResourceFailureException("jdbc:postgresql://db-host:5432 refused"));
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(
             Jwt.withTokenValue("token").header("alg", "none").subject("someone").build()));

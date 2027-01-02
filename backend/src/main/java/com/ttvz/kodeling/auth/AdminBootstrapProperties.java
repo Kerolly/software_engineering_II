@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 @Component
-class AdminBootstrapProperties {
+public class AdminBootstrapProperties {
 
     private static final String PLACEHOLDER_PASSWORD = "change-me-now";
     private static final int MIN_PASSWORD_LENGTH = 12;
@@ -22,9 +22,8 @@ class AdminBootstrapProperties {
         this.emails = Arrays.stream(
                 environment.getProperty("ADMIN_BOOTSTRAP_EMAILS", "").split(",")
             )
-            .map(String::trim)
+            .map(AdminBootstrapProperties::normalizeEmail)
             .filter(StringUtils::hasText)
-            .map(email -> email.toLowerCase(Locale.ROOT))
             .distinct()
             .toList();
 
@@ -35,6 +34,14 @@ class AdminBootstrapProperties {
 
     boolean isEnabled() {
         return !emails.isEmpty();
+    }
+
+    private static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public boolean isBootstrapEmail(String email) {
+        return emails.contains(normalizeEmail(email));
     }
 
     List<String> getEmails() {

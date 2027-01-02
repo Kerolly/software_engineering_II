@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /** docs/design/flows.md, section 6. Days are calendar days in the user's time zone. */
-final class StreakRules {
+public final class StreakRules {
     private StreakRules() {
     }
 
@@ -31,7 +31,7 @@ final class StreakRules {
     }
 
     /** The streak as of today: 0 once it can no longer be continued. */
-    static int current(int stored, LocalDate lastDay, boolean freeze, LocalDate today) {
+    public static int current(int stored, LocalDate lastDay, boolean freeze, LocalDate today) {
         if (lastDay == null) {
             return 0;
         }

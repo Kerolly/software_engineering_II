@@ -241,9 +241,9 @@ request. Blocked users receive `403`. Administrative routes require the local `A
 While an initial password change is required, the only permitted protected operation is
 `POST /api/v1/me/password`.
 
-The future Admin Panel must reject demotion of an administrator whose email is listed in
+The admin role endpoint rejects demotion of an administrator whose email is listed in
 `ADMIN_BOOTSTRAP_EMAILS`. An administrator promoted through the panel can be demoted to
-`USER` if their email is outside that list and another admin remains.
+`USER` if their email is outside that list and an active admin remains.
 
 With bootstrap emails configured, local startup waits for the Auth emulator to report ready
 before processing accounts. If it stays unavailable, startup fails. Each email has its own

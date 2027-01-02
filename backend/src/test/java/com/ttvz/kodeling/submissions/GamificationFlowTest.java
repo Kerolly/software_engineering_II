@@ -11,12 +11,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
 import com.ttvz.kodeling.problems.dto.ProblemResponse.TestCase;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -36,7 +40,7 @@ import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
 /** From a submission to what it earns. Commits like the app does, so everything is deleted afterwards. */
-@SpringBootTest(properties = "FIREBASE_PROJECT_ID=demo-kodeling")
+@SpringBootTest(properties = {"FIREBASE_PROJECT_ID=demo-kodeling", "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099"})
 class GamificationFlowTest {
     @MockitoBean
     private Grader grader;
@@ -51,6 +55,7 @@ class GamificationFlowTest {
     private List<Map<String, Object>> settings;
     private List<Map<String, Object>> badges;
     private UUID user;
+    private UUID blockingAdmin;
     private UUID stage;
     private UUID sector;
     private final List<UUID> stages = new ArrayList<>();
@@ -92,6 +97,9 @@ class GamificationFlowTest {
             user);
         db.update("DELETE FROM submissions WHERE user_id = ?", user);
         db.update("DELETE FROM users WHERE id = ?", user);
+        if (blockingAdmin != null) {
+            db.update("DELETE FROM users WHERE id = ?", blockingAdmin);
+        }
         for (UUID own : stages) {
             var revisions = db.queryForList("SELECT r.id FROM problem_revisions r "
                 + "JOIN problems p ON p.id = r.problem_id JOIN sectors s ON s.id = p.sector_id WHERE s.stage_id = ?",
@@ -256,9 +264,13 @@ class GamificationFlowTest {
     @Test
     void givesNothingToAUserBlockedWhileGrading() throws Exception {
         problem(sector, 1, "one", "EASY");
+        createBlockingAdmin();
+        db.update("UPDATE users SET xp = 15 WHERE id = ?", user);
+        db.update("INSERT INTO user_streaks (user_id, current_streak, longest_streak, last_active_day) "
+            + "VALUES (?, 3, 3, CURRENT_DATE - 1)", user);
+        var streakBefore = db.queryForMap("SELECT * FROM user_streaks WHERE user_id = ?", user);
         doAnswer(call -> {
-            db.update("UPDATE users SET status = 'BLOCKED', blocked_reason = 'test', blocked_by = id, "
-                + "blocked_at = now() WHERE id = ?", user);
+            changeStatus("block");
             return new Grader.Verdict(call.getArgument(0).toString(), Grader.Outcome.COMPLETED, null,
                 List.of(new Grader.Result(1, TestStatus.PASSED, 1, "", null, 1)));
         }).when(grader).grade(any(), any(), any());
@@ -268,6 +280,43 @@ class GamificationFlowTest {
         assertThat(db.queryForObject("SELECT status FROM submissions WHERE user_id = ?", String.class,
             user)).isEqualTo("ACCEPTED");
         assertThat(db.queryForObject("SELECT count(*) FROM xp_events WHERE user_id = ?", Long.class, user)).isZero();
+        assertThat(db.queryForObject("SELECT xp FROM users WHERE id = ?", Integer.class, user)).isEqualTo(15);
+        assertThat(db.queryForMap("SELECT * FROM user_streaks WHERE user_id = ?", user)).isEqualTo(streakBefore);
+        assertThat(db.queryForObject("SELECT reward IS NULL FROM submissions WHERE user_id = ?",
+            Boolean.class, user)).isTrue();
+    }
+
+    @Test
+    void blockAndUnblockTakeEffectWithTheSameBearer() throws Exception {
+        problem(sector, 1, "one", "EASY");
+        db.update("INSERT INTO user_streaks (user_id) VALUES (?)", user);
+        createBlockingAdmin();
+        Instant now = Instant.now();
+        String bearer = "Bearer " + new PlainJWT(new JWTClaimsSet.Builder().subject(subject)
+            .audience("demo-kodeling").issuer("https://securetoken.google.com/demo-kodeling")
+            .issueTime(Date.from(now.minusSeconds(1))).expirationTime(Date.from(now.plusSeconds(300)))
+            .claim("auth_time", now.minusSeconds(5).getEpochSecond()).claim("email", "player@example.test")
+            .claim("name", "Player").build()).serialize();
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isOk());
+        changeStatus("block");
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/submissions").header(HttpHeaders.AUTHORIZATION, bearer)
+            .contentType(MediaType.APPLICATION_JSON).content(body("one"))).andExpect(status().isForbidden());
+        assertThat(db.queryForObject("SELECT count(*) FROM submissions WHERE user_id = ?", Long.class, user)).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM xp_events WHERE user_id = ?", Long.class, user)).isZero();
+        assertThat(db.queryForObject("SELECT xp FROM users WHERE id = ?", Integer.class, user)).isZero();
+        changeStatus("unblock");
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isOk());
+    }
+
+    private void createBlockingAdmin() {
+        blockingAdmin = id("INSERT INTO users (auth_subject, email, display_name, role) "
+            + "VALUES (?, 'admin@example.test', 'Admin', 'ADMIN') RETURNING id", "admin-" + subject);
+    }
+
+    private void changeStatus(String action) throws Exception {
+        mvc.perform(post("/api/v1/admin/users/" + user + "/" + action).with(jwt().jwt(token ->
+            token.subject("admin-" + subject).claim("email", "admin@example.test")))).andExpect(status().isNoContent());
     }
 
     private void moveXpEvents(Instant at) {

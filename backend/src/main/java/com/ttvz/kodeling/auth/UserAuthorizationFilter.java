@@ -71,14 +71,16 @@ public class UserAuthorizationFilter extends OncePerRequestFilter {
         }
 
         Jwt jwt = jwtAuthentication.getToken();
+        String email = getStringClaim(jwt, "email");
 
         User user;
 
         try {
             user = userSyncService.sync(
                 jwt.getSubject(),
-                getStringClaim(jwt, "email"),
-                getStringClaim(jwt, "name")
+                email,
+                getStringClaim(jwt, "name"),
+                Boolean.TRUE.equals(jwt.getClaims().get("email_verified"))
             );
         } catch (BadRequestException ex) {
             SecurityConfiguration.writeProblem(
@@ -106,8 +108,7 @@ public class UserAuthorizationFilter extends OncePerRequestFilter {
 
         // An administrator is one person with one address. If the address of the account changed,
         // somebody else may be using it, so the role does not follow it.
-        if (user.getRole() == UserRole.ADMIN
-            && !user.getEmail().equalsIgnoreCase(getStringClaim(jwt, "email"))) {
+        if (user.getRole() == UserRole.ADMIN && !user.hasEmail(email)) {
             SecurityConfiguration.writeProblem(
                 response, mapper, HttpStatus.FORBIDDEN,
                 "forbidden", "Access denied"

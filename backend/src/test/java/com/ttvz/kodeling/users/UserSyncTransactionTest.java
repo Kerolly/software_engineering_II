@@ -54,7 +54,7 @@ class UserSyncTransactionTest {
                 start.await();
 
                 return userSyncService.sync(
-                    authSubject, "test@example.com", "Test User"
+                    authSubject, "test@example.com", "Test User", false
                 ).getId();
             });
 
@@ -63,7 +63,7 @@ class UserSyncTransactionTest {
                 start.await();
 
                 return userSyncService.sync(
-                    authSubject, "test@example.com", "Test User"
+                    authSubject, "test@example.com", "Test User", false
                 ).getId();
             });
 
@@ -95,7 +95,7 @@ class UserSyncTransactionTest {
 
         assertThatThrownBy(() ->
             userSyncService.sync(
-                authSubject, "test@example.com", "Test User"
+                authSubject, "test@example.com", "Test User", false
             )
         ).isInstanceOf(IllegalStateException.class);
 
@@ -120,6 +120,7 @@ class UserSyncTransactionTest {
             .orElseThrow();
 
         assertThat(user.getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(user.isEmailVerified()).isFalse();
         assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
         assertThat(user.isMustChangePassword()).isTrue();
         assertThat(user.getAuthNotBefore()).isEqualTo(authNotBefore);

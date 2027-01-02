@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.UserRecord;
+import com.ttvz.kodeling.users.AdminUserLock;
 import com.ttvz.kodeling.users.User;
 import com.ttvz.kodeling.users.UserRepository;
 import com.ttvz.kodeling.users.UserRole;
@@ -27,7 +28,6 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.DefaultApplicationArguments;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.env.MockEnvironment;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,7 +50,7 @@ class AdminBootstrapServiceTest {
     private UserSyncService userSyncService;
 
     @Mock
-    private JdbcTemplate jdbcTemplate;
+    private AdminUserLock adminUserLock;
 
     @Mock
     private FirebaseEmulatorReadiness readiness;
@@ -63,7 +63,7 @@ class AdminBootstrapServiceTest {
             firebaseAdminService,
             userRepository,
             userSyncService,
-            jdbcTemplate,
+            adminUserLock,
             readiness
         );
     }
@@ -259,9 +259,9 @@ class AdminBootstrapServiceTest {
 
         run(EMAIL, PASSWORD);
 
-        InOrder order = inOrder(readiness, jdbcTemplate, firebaseAdminService);
+        InOrder order = inOrder(readiness, adminUserLock, firebaseAdminService);
         order.verify(readiness).awaitReady();
-        order.verify(jdbcTemplate).execute("SELECT pg_advisory_xact_lock(260026)");
+        order.verify(adminUserLock).acquire();
         order.verify(firebaseAdminService).findByEmail(EMAIL);
     }
 
@@ -272,7 +272,7 @@ class AdminBootstrapServiceTest {
 
         assertThatThrownBy(() -> run(EMAIL, PASSWORD)).isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(jdbcTemplate, firebaseAdminService, userSyncService);
+        verifyNoInteractions(adminUserLock, firebaseAdminService, userSyncService);
     }
 
     @Test
@@ -319,7 +319,7 @@ class AdminBootstrapServiceTest {
             firebaseAdminService,
             userRepository,
             userSyncService,
-            jdbcTemplate
+            adminUserLock
         );
 
         new AdminBootstrapService(properties, firebaseConfiguration, readiness, accounts)
