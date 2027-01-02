@@ -2340,6 +2340,68 @@
         } ]
       }
     },
+    "/api/v1/leaderboard" : {
+      "get" : {
+        "tags" : [ "leaderboard" ],
+        "summary" : "Get the top ten and your position by XP earned this period",
+        "operationId" : "getLeaderboard",
+        "parameters" : [ {
+          "name" : "period",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "week",
+            "enum" : [ "week", "month", "year" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Leaderboard in your time zone",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid period",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Authentication required",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Account access is restricted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "tags" : [ "users" ],
@@ -3736,6 +3798,65 @@
             }
           }
         }
+      },
+      "LeaderboardEntry" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "rank" : {
+            "type" : "string",
+            "enum" : [ "CADET", "PILOT", "NAVIGATOR", "ENGINEER", "CAPTAIN", "COMMANDER" ]
+          },
+          "periodXp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "currentStreak" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "currentStreak", "displayName", "periodXp", "position", "rank" ]
+      },
+      "LeaderboardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "period" : {
+            "type" : "string",
+            "enum" : [ "WEEK", "MONTH", "YEAR" ]
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "resetsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "top" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LeaderboardEntry"
+            }
+          },
+          "me" : {
+            "$ref" : "#/components/schemas/LeaderboardEntry"
+          },
+          "xpToTop10" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "me", "period", "resetsAt", "startsAt", "timeZone", "top", "xpToTop10" ]
       },
       "MeResponse" : {
         "type" : "object",
